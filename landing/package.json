@@ -1,0 +1,9 @@
+{
+  "name": "agussolve-landing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Landing page estatica de AgusSolve con captacion de leads en Supabase",
+  "scripts": {
+    "build": "node generate-config.js"
+  }
+}
