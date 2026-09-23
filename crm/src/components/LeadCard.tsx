@@ -1,120 +1,100 @@
 'use client';
 
+import Link from 'next/link';
 import type { DragEvent } from 'react';
 
-import { ESTADOS_VALIDOS, ETIQUETAS_ESTADO, type EstadoOportunidad, type Oportunidad } from '@/types/database';
+import { euros, iniciales, tiempoRelativo } from '@/lib/formato';
+import { TONO_PRIORIDAD } from '@/components/ui';
+import {
+  ESTADOS_VALIDOS, ETIQUETAS_ESTADO,
+  type EstadoOportunidad, type OportunidadConRelaciones,
+} from '@/types/database';
 
 interface Props {
-  oportunidad: Oportunidad;
+  oportunidad: OportunidadConRelaciones;
   chip: string;
   seArrastra: boolean;
+  deshabilitado?: boolean;
   onDragStart: (e: DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
   onCambiarEstado: (estado: EstadoOportunidad) => void;
 }
 
-function iniciales(nombre: string): string {
-  return nombre
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
-function formatearFecha(iso: string): string {
-  return new Intl.DateTimeFormat('es-ES', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(iso));
-}
-
 export function LeadCard({
-  oportunidad,
-  chip,
-  seArrastra,
-  onDragStart,
-  onDragEnd,
-  onCambiarEstado,
+  oportunidad, chip, seArrastra, deshabilitado = false,
+  onDragStart, onDragEnd, onCambiarEstado,
 }: Props) {
+  const responsable = oportunidad.perfiles?.nombre_completo;
+
   return (
     <article
       draggable
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       className={[
-        'group cursor-grab rounded-xl bg-surface-container-lowest p-space-md shadow-tier-1 transition-all',
+        'group cursor-grab rounded-xl bg-surface-container-lowest p-space-sm shadow-tier-1 transition-all',
         'hover:shadow-tier-2 active:cursor-grabbing',
         seArrastra ? 'rotate-1 opacity-40' : 'opacity-100',
       ].join(' ')}
     >
-      {/* Chip de fase + fecha */}
-      <div className="flex items-start justify-between">
-        <span
-          className={`rounded-full px-2 py-0.5 font-label-sm text-[11px] font-bold tracking-wide ${chip}`}
-        >
+      <div className="flex items-start justify-between gap-1">
+        <span className={`rounded-full px-2 py-0.5 font-label-sm text-[10px] font-bold ${chip}`}>
           {ETIQUETAS_ESTADO[oportunidad.estado]}
         </span>
-        <span className="font-body-sm text-[11px] text-on-surface-variant">
-          {formatearFecha(oportunidad.fecha_creacion)}
+        <span className={`rounded px-1.5 py-0.5 font-label-sm text-[10px] font-bold uppercase ${TONO_PRIORIDAD[oportunidad.prioridad]}`}>
+          {oportunidad.prioridad}
         </span>
       </div>
 
-      {/* Identidad */}
-      <div className="mt-space-sm flex items-center gap-space-sm">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-surface">
-          {iniciales(oportunidad.nombre)}
+      <Link href={`/oportunidades/${oportunidad.id}`} className="mt-space-sm block">
+        <h3 className="line-clamp-2 font-title-md text-[14px] font-bold text-on-surface hover:text-secondary">
+          {oportunidad.titulo ?? oportunidad.empresa}
+        </h3>
+        <p className="mt-0.5 truncate font-body-sm text-[12px] text-on-surface-variant">
+          {oportunidad.empresas?.nombre ?? oportunidad.empresa}
+        </p>
+      </Link>
+
+      <div className="mt-space-sm flex items-center gap-space-xs">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-container text-[10px] font-bold text-surface">
+          {iniciales(oportunidad.contactos?.nombre ?? oportunidad.nombre)}
         </span>
-        <div className="flex min-w-0 flex-col">
-          <h3 className="truncate font-title-md text-title-md font-bold text-on-surface">
-            {oportunidad.nombre}
-          </h3>
-          <span className="truncate font-body-sm text-[12px] text-on-surface-variant">
-            {oportunidad.empresa}
-          </span>
+        <span className="truncate font-body-sm text-[11px] text-on-surface-variant">
+          {oportunidad.contactos?.nombre ?? oportunidad.nombre}
+        </span>
+      </div>
+
+      <div className="mt-space-sm flex items-end justify-between border-t border-surface-container-high/60 pt-space-xs">
+        <div>
+          <p className="font-title-md text-[14px] font-bold text-primary">
+            {euros(oportunidad.valor_estimado)}
+          </p>
+          <p className="font-body-sm text-[10px] text-on-surface-variant">
+            {oportunidad.probabilidad}% · {euros(oportunidad.valor_ponderado)}
+          </p>
         </div>
+        <span className="font-body-sm text-[10px] text-on-surface-variant">
+          {tiempoRelativo(oportunidad.fecha_creacion)}
+        </span>
       </div>
 
-      {/* Mensaje del lead */}
-      {oportunidad.mensaje && (
-        <p className="mt-space-sm line-clamp-2 rounded-lg bg-surface-container-low px-2 py-1.5 font-body-sm text-[12px] font-medium text-on-surface-variant">
-          {oportunidad.mensaje}
+      {responsable && (
+        <p className="mt-1 truncate font-body-sm text-[10px] text-on-surface-variant">
+          Responsable: {responsable}
         </p>
       )}
 
-      {/* Contacto */}
-      <div className="mt-space-sm flex flex-col gap-0.5">
-        <a
-          href={`mailto:${oportunidad.email}`}
-          className="truncate font-body-sm text-[12px] text-secondary hover:underline"
-        >
-          {oportunidad.email}
-        </a>
-        {oportunidad.telefono && (
-          <a
-            href={`tel:${oportunidad.telefono}`}
-            className="font-body-sm text-[12px] text-on-surface-variant hover:underline"
-          >
-            {oportunidad.telefono}
-          </a>
-        )}
-      </div>
-
-      {/* Fallback accesible al drag & drop */}
-      <div className="mt-space-md border-t border-surface-container-high/60 pt-space-sm">
-        <label
-          htmlFor={`estado-${oportunidad.id}`}
-          className="font-label-sm text-[10px] uppercase tracking-[0.08em] text-on-surface-variant"
-        >
-          Mover a fase
+      {/* Alternativa accesible al arrastrar: el drag&drop no va con teclado. */}
+      <div className="mt-space-sm">
+        <label htmlFor={`estado-${oportunidad.id}`} className="sr-only">
+          Mover {oportunidad.titulo ?? oportunidad.empresa} a otra fase
         </label>
         <select
           id={`estado-${oportunidad.id}`}
           value={oportunidad.estado}
+          disabled={deshabilitado}
           onChange={(e) => onCambiarEstado(e.target.value as EstadoOportunidad)}
-          className="mt-1 w-full cursor-pointer rounded-lg border border-surface-container-highest bg-surface-container-low px-2 py-1.5 font-label-md text-[13px] font-semibold text-primary outline-none transition-all focus:border-brand-teal focus:ring-[3px] focus:ring-brand-teal/15"
+          className="w-full cursor-pointer rounded-lg border border-surface-container-highest bg-surface-container-low px-2 py-1 font-label-md text-[11px] font-semibold text-primary outline-none transition-all focus:border-brand-teal focus:ring-[3px] focus:ring-brand-teal/15 disabled:opacity-60"
         >
           {ESTADOS_VALIDOS.map((estado) => (
             <option key={estado} value={estado}>
