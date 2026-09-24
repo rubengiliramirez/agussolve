@@ -58,6 +58,14 @@ export function Sidebar({ nombre, email }: Props) {
   function navegar(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
+
+    // `event.detail` vale 0 cuando el "clic" vino del teclado (Enter sobre el
+    // enlace) y >= 1 cuando fue un clic real de ratón. Solo en el segundo
+    // caso soltamos el foco: si no, el enlace se queda enfocado, `focus-within`
+    // sigue activo y la barra no se pliega al retirar el cursor. Quitarlo
+    // siempre dejaría al usuario de teclado sin saber dónde está.
+    if (event.detail > 0) event.currentTarget.blur();
+
     if (activa(href)) return;
     setDestino(href);
     startTransition(() => router.push(href));

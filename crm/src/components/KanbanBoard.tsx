@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 
 import { actualizarEstadoOportunidad } from '@/app/actions/oportunidades';
 import { LeadCard } from '@/components/LeadCard';
@@ -25,6 +25,41 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
     setPropsPrevias(oportunidadesIniciales);
     setOportunidades(oportunidadesIniciales);
   }
+
+  // ------------------------------------------------------------------------
+  // Barra de desplazamiento superior
+  //
+  // La barra nativa del tablero aparece bajo las columnas, que miden 32rem:
+  // queda fuera de la pantalla y nadie descubre que hay más fases a la
+  // derecha. La solución es un contenedor vacío ARRIBA con la misma anchura
+  // de contenido, y sincronizar el desplazamiento en los dos sentidos.
+  // ------------------------------------------------------------------------
+  const barraRef = useRef<HTMLDivElement>(null);
+  const tableroRef = useRef<HTMLDivElement>(null);
+  const sincronizando = useRef(false);
+  const [anchoContenido, setAnchoContenido] = useState(0);
+
+  useEffect(() => {
+    const tablero = tableroRef.current;
+    if (!tablero) return;
+
+    const medir = () => setAnchoContenido(tablero.scrollWidth);
+    medir();
+
+    // El ancho cambia al redimensionar la ventana o al plegarse la barra
+    // lateral, así que hay que volver a medir.
+    const observador = new ResizeObserver(medir);
+    observador.observe(tablero);
+    return () => observador.disconnect();
+  }, [oportunidades.length]);
+
+  /** Evita el bucle infinito: A mueve a B, B mueve a A, … */
+  const espejo = useCallback((origen: HTMLDivElement | null, destino: HTMLDivElement | null) => {
+    if (!origen || !destino || sincronizando.current) return;
+    sincronizando.current = true;
+    destino.scrollLeft = origen.scrollLeft;
+    requestAnimationFrame(() => { sincronizando.current = false; });
+  }, []);
 
   const porEstado = useMemo(() => {
     const mapa = new Map<EstadoOportunidad, OportunidadConRelaciones[]>();
@@ -67,13 +102,22 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
         </div>
       )}
 
-      {/*
-        Tablero en fila con desplazamiento horizontal.
-        Antes era una rejilla que reordenaba las fases al estrecharse la
-        pantalla, lo que rompe la lectura de un embudo: las seis fases van en
-        orden y se recorren deslizando, como en cualquier CRM.
-      */}
-      <div className="barra-kanban -mx-1 flex snap-x snap-mandatory gap-space-md overflow-x-auto px-1 pb-space-md">
+      {/* Barra superior: solo controla el desplazamiento, no contiene nada */}
+      <div
+        ref={barraRef}
+        onScroll={() => espejo(barraRef.current, tableroRef.current)}
+        aria-hidden
+        className="barra-kanban mb-space-sm overflow-x-auto overflow-y-hidden"
+      >
+        <div style={{ width: anchoContenido, height: 1 }} />
+      </div>
+
+      {/* Tablero: su propia barra va oculta, la de arriba hace de mando */}
+      <div
+        ref={tableroRef}
+        onScroll={() => espejo(tableroRef.current, barraRef.current)}
+        className="sin-barra -mx-1 flex snap-x snap-mandatory gap-space-md overflow-x-auto px-1 pb-space-sm"
+      >
         {COLUMNAS_PIPELINE.map((columna) => {
           const items = porEstado.get(columna.estado) ?? [];
           const total = items.reduce((s, o) => s + Number(o.valor_estimado ?? 0), 0);
@@ -98,13 +142,12 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
               }}
               className={[
                 'flex w-[23rem] shrink-0 snap-start flex-col rounded-xl p-space-sm',
-                'min-h-[32rem] shadow-tier-1 transition-colors',
+                'min-h-[28rem] shadow-tier-1 transition-colors',
                 esDestino
                   ? 'bg-secondary-container/40 ring-2 ring-secondary'
                   : 'bg-surface-container-low/70',
               ].join(' ')}
             >
-              {/* Cabecera de columna */}
               <div className="mb-space-sm flex items-center justify-between gap-2 px-space-sm pt-space-sm">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${columna.punto}`} />
@@ -121,7 +164,6 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
                 {euros(total)}
               </p>
 
-              {/* Tarjetas */}
               <div className="flex flex-col gap-space-sm">
                 {items.map((oportunidad) => (
                   <LeadCard
@@ -153,10 +195,6 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
           );
         })}
       </div>
-
-      <p className="mt-space-sm font-body-sm text-[12px] text-on-surface-variant/70">
-        Desliza horizontalmente para recorrer las seis fases del embudo.
-      </p>
     </>
   );
 }

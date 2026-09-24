@@ -7,13 +7,16 @@
   body {
     margin: 0;
     padding: 0;
+    height: 100%;
   }
 
   body {
     overscroll-behavior: none;
+    /* El panel ocupa la ventana completa y el scroll vive dentro, así que
+       la página en sí nunca debe desplazarse. */
+    overflow: hidden;
   }
 
-  /* Focus visible según DESIGN.md > Form Inputs */
   :focus-visible {
     outline: 2px solid theme('colors.brand-teal');
     outline-offset: 2px;
@@ -22,11 +25,8 @@
 
 @layer components {
   /**
-   * Barra de desplazamiento del tablero Kanban.
-   *
-   * Siempre visible y con entidad propia: en un tablero que se recorre en
-   * horizontal, una barra oculta deja al usuario sin pista de que hay más
-   * fases a la derecha.
+   * Barra del tablero Kanban. Se coloca ENCIMA de las columnas: abajo
+   * quedaba fuera de la pantalla y no se veía que hubiera más fases.
    */
   .barra-kanban {
     scrollbar-width: thin;                                    /* Firefox */
@@ -34,7 +34,7 @@
   }
 
   .barra-kanban::-webkit-scrollbar {
-    height: 12px;
+    height: 10px;
   }
 
   .barra-kanban::-webkit-scrollbar-track {
@@ -44,12 +44,28 @@
 
   .barra-kanban::-webkit-scrollbar-thumb {
     background: theme('colors.outline-variant');
-    border: 3px solid theme('colors.surface-container');
+    border: 2px solid theme('colors.surface-container');
     border-radius: 9999px;
   }
 
   .barra-kanban::-webkit-scrollbar-thumb:hover {
     background: theme('colors.outline');
+  }
+
+  /**
+   * Contenedor que se desplaza pero sin barra visible.
+   * Se usa en el área de contenido y en el propio tablero, porque su barra
+   * ya está arriba.
+   */
+  .sin-barra {
+    scrollbar-width: none;            /* Firefox */
+    -ms-overflow-style: none;         /* Edge antiguo */
+  }
+
+  .sin-barra::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
   }
 }
 
