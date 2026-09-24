@@ -7,4 +7,3 @@
     "build": "node generate-config.js"
   }
 }
-
