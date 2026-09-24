@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { Perfil } from '@/types/database';
 
@@ -16,15 +18,17 @@ export function fallo(error: string): Resultado {
 /**
  * Cliente de Supabase + perfil de quien ha iniciado sesión.
  *
- * Todas las Server Actions empiezan por aquí: sin sesión no se toca la base
- * de datos. Es la primera barrera; la segunda —la que de verdad manda— son
- * las policies de RLS.
+ * Va envuelto en `cache()` de React: dentro de una misma petición, la primera
+ * llamada hace el trabajo y las siguientes devuelven el mismo resultado sin
+ * volver a la red.
  *
- * Este archivo NO lleva 'use server': es un módulo de servidor normal, no un
- * conjunto de Server Actions. Así puede exportar constantes y helpers
- * síncronos, cosa que un fichero 'use server' no permite.
+ * Importa porque el layout y la página se ejecutan en la misma petición y
+ * ambos necesitan la sesión. Sin esto eran cuatro viajes a Supabase
+ * (getUser + perfiles, dos veces) antes de empezar a cargar datos; con esto
+ * son dos. La caché dura solo esa petición, así que no hay riesgo de servir
+ * la sesión de un usuario a otro.
  */
-export async function sesionActual() {
+export const sesionActual = cache(async () => {
   const supabase = createSupabaseServerClient();
   const {
     data: { user },
@@ -39,7 +43,7 @@ export async function sesionActual() {
     .single();
 
   return { supabase, user, perfil: (perfil ?? null) as Perfil | null };
-}
+});
 
 /** Campo de formulario como string limpio, o null si viene vacío. */
 export function texto(formData: FormData, clave: string): string | null {

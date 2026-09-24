@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
 
 import { cerrarSesion } from '@/app/auth/actions';
 import { iniciales } from '@/lib/formato';
@@ -23,9 +24,27 @@ interface Props {
 
 export function Sidebar({ nombre, email }: Props) {
   const ruta = usePathname();
+  const router = useRouter();
+  const [pendiente, startTransition] = useTransition();
+  const [destino, setDestino] = useState<string | null>(null);
 
-  const activa = (href: string) =>
-    href === '/' ? ruta === '/' : ruta.startsWith(href);
+  const activa = (href: string) => (href === '/' ? ruta === '/' : ruta.startsWith(href));
+
+  /**
+   * Navegación con estado de carga. El `loading.tsx` ya cubre el área de
+   * contenido, pero el enlace pulsado necesita responder en el mismo
+   * instante: si no, parece que el clic se ha perdido y el usuario vuelve
+   * a pulsar.
+   */
+  function navegar(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
+    // Respeta ctrl+clic, cmd+clic y clic central: abrir en pestaña nueva.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    if (activa(href)) return;
+
+    setDestino(href);
+    startTransition(() => router.push(href));
+  }
 
   return (
     <aside className="flex shrink-0 flex-col gap-space-lg border-r border-surface-container-high bg-surface-container-lowest px-space-md py-space-lg lg:w-64">
@@ -41,22 +60,34 @@ export function Sidebar({ nombre, email }: Props) {
       <nav className="flex flex-1 flex-col gap-1">
         {SECCIONES.map((seccion) => {
           const esActiva = activa(seccion.href);
+          const cargando = pendiente && destino === seccion.href;
+
           return (
             <Link
               key={seccion.href}
               href={seccion.href}
+              prefetch
+              onClick={(e) => navegar(e, seccion.href)}
               aria-current={esActiva ? 'page' : undefined}
               className={[
-                'rounded-lg px-space-sm py-2 transition-colors',
-                esActiva
+                'relative rounded-lg px-space-sm py-2 transition-colors',
+                esActiva || cargando
                   ? 'bg-primary-container text-on-primary'
                   : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary',
               ].join(' ')}
             >
-              <span className="block font-label-md text-[14px] font-bold">{seccion.titulo}</span>
+              <span className="flex items-center justify-between gap-2">
+                <span className="block font-label-md text-[14px] font-bold">{seccion.titulo}</span>
+                {cargando && (
+                  <span
+                    className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-primary-fixed-dim border-t-transparent"
+                    aria-hidden
+                  />
+                )}
+              </span>
               <span
                 className={`block font-body-sm text-[11px] ${
-                  esActiva ? 'text-primary-fixed-dim' : 'text-on-surface-variant/70'
+                  esActiva || cargando ? 'text-primary-fixed-dim' : 'text-on-surface-variant/70'
                 }`}
               >
                 {seccion.descripcion}

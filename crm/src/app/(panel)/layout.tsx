@@ -4,10 +4,18 @@ import { Sidebar } from '@/components/Sidebar';
 import { sesionActual } from '@/lib/sesion';
 
 /**
- * Layout de toda el área privada. El middleware ya bloquea el acceso sin
- * sesión; esto es la segunda comprobación y, sobre todo, lo que carga el
- * perfil que necesita la barra lateral.
+ * Región donde se ejecutan estas páginas.
+ *
+ * Cada carga hace varias consultas a Supabase, así que la distancia física
+ * entre la función y la base de datos se paga en cada una. Si tu proyecto de
+ * Supabase está en Europa (míralo en Project Settings → General → Region),
+ * deja 'fra1' (Fráncfort). Si está en Estados Unidos, cámbialo a 'iad1'.
+ *
+ * Por defecto Vercel despliega en Washington: si tu base está en Europa,
+ * cada consulta cruza el Atlántico dos veces.
  */
+export const preferredRegion = ['fra1'];
+
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const { user, perfil } = await sesionActual();
 
