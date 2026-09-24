@@ -20,8 +20,6 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
 
-  // Sincroniza cuando el Server Component se revalida (patrón oficial de
-  // React para ajustar estado derivado de props, sin useEffect).
   const [propsPrevias, setPropsPrevias] = useState(oportunidadesIniciales);
   if (propsPrevias !== oportunidadesIniciales) {
     setPropsPrevias(oportunidadesIniciales);
@@ -35,10 +33,6 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
     return mapa;
   }, [oportunidades]);
 
-  /**
-   * Cambio de fase con actualización optimista: pintamos al instante, y si la
-   * Server Action falla revertimos y avisamos.
-   */
   const mover = useCallback(
     (id: string, nuevoEstado: EstadoOportunidad) => {
       const anterior = oportunidades.find((o) => o.id === id);
@@ -73,7 +67,13 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-space-md md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+      {/*
+        Tablero en fila con desplazamiento horizontal.
+        Antes era una rejilla que reordenaba las fases al estrecharse la
+        pantalla, lo que rompe la lectura de un embudo: las seis fases van en
+        orden y se recorren deslizando, como en cualquier CRM.
+      */}
+      <div className="barra-kanban -mx-1 flex snap-x snap-mandatory gap-space-md overflow-x-auto px-1 pb-space-md">
         {COLUMNAS_PIPELINE.map((columna) => {
           const items = porEstado.get(columna.estado) ?? [];
           const total = items.reduce((s, o) => s + Number(o.valor_estimado ?? 0), 0);
@@ -97,22 +97,31 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
                 if (id) mover(id, columna.estado);
               }}
               className={[
-                'flex min-h-[520px] flex-col rounded-xl p-space-sm shadow-tier-1 transition-colors',
-                esDestino ? 'bg-secondary-container/40 ring-2 ring-secondary' : 'bg-surface-container-low/70',
+                'flex w-[23rem] shrink-0 snap-start flex-col rounded-xl p-space-sm',
+                'min-h-[32rem] shadow-tier-1 transition-colors',
+                esDestino
+                  ? 'bg-secondary-container/40 ring-2 ring-secondary'
+                  : 'bg-surface-container-low/70',
               ].join(' ')}
             >
-              <div className="mb-space-sm p-space-sm">
-                <div className="flex items-center gap-space-xs">
-                  <span className={`h-3 w-3 shrink-0 rounded-full ${columna.punto}`} />
-                  <h2 className="font-title-md text-[14px] font-bold text-primary">
+              {/* Cabecera de columna */}
+              <div className="mb-space-sm flex items-center justify-between gap-2 px-space-sm pt-space-sm">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${columna.punto}`} />
+                  <h2 className="truncate font-title-md text-[15px] font-bold text-primary">
                     {columna.titulo}
                   </h2>
                 </div>
-                <p className="mt-1 font-label-sm text-[11px] font-bold text-on-surface-variant">
-                  {items.length} {items.length === 1 ? 'negocio' : 'negocios'} · {euros(total)}
-                </p>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-container-highest px-2.5 py-1 font-label-sm text-[11px] font-bold text-on-surface-variant">
+                  {items.length}
+                </span>
               </div>
 
+              <p className="mb-space-sm px-space-sm font-body-sm text-[12px] text-on-surface-variant">
+                {euros(total)}
+              </p>
+
+              {/* Tarjetas */}
               <div className="flex flex-col gap-space-sm">
                 {items.map((oportunidad) => (
                   <LeadCard
@@ -135,8 +144,8 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
                 ))}
 
                 {items.length === 0 && (
-                  <p className="rounded-lg border-2 border-dashed border-outline-variant/50 py-6 text-center font-body-sm text-[12px] text-on-surface-variant/70">
-                    Vacío
+                  <p className="rounded-lg border-2 border-dashed border-outline-variant/50 py-10 text-center font-body-sm text-[12px] text-on-surface-variant/70">
+                    Arrastra una oportunidad aquí
                   </p>
                 )}
               </div>
@@ -144,6 +153,10 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
           );
         })}
       </div>
+
+      <p className="mt-space-sm font-body-sm text-[12px] text-on-surface-variant/70">
+        Desliza horizontalmente para recorrer las seis fases del embudo.
+      </p>
     </>
   );
 }

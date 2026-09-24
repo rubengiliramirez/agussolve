@@ -238,6 +238,20 @@ export const ETIQUETAS_ESTADO: Record<EstadoOportunidad, string> = {
   cerrado_perdido: 'Cerrado / Perdido',
 };
 
+/**
+ * Versión corta para el chip de la tarjeta del Kanban.
+ * La columna ya indica la fase, así que ahí sobra repetir el nombre largo:
+ * "Propuesta Enviada" partía en dos líneas y descuadraba la cabecera.
+ */
+export const ETIQUETAS_ESTADO_CORTAS: Record<EstadoOportunidad, string> = {
+  nuevo_lead: 'Nuevo',
+  en_contacto: 'Contacto',
+  propuesta_enviada: 'Propuesta',
+  negociacion: 'Negociación',
+  cerrado_ganado: 'Ganado',
+  cerrado_perdido: 'Perdido',
+};
+
 export const ETIQUETAS_INTERACCION: Record<TipoInteraccion, string> = {
   llamada: 'Llamada',
   email: 'Email',

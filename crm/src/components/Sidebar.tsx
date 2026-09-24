@@ -2,26 +2,51 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ComponentType, type SVGProps } from 'react';
 
 import { cerrarSesion } from '@/app/auth/actions';
+import {
+  IconoAgenda, IconoAutomatizaciones, IconoContactos, IconoEmpresas,
+  IconoInformes, IconoPipeline, IconoResumen,
+} from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
 
-const SECCIONES = [
-  { href: '/',                 titulo: 'Resumen',          descripcion: 'Tu día de un vistazo' },
-  { href: '/pipeline',         titulo: 'Pipeline',         descripcion: 'Embudo de ventas' },
-  { href: '/contactos',        titulo: 'Contactos',        descripcion: 'Personas y su historial' },
-  { href: '/empresas',         titulo: 'Empresas',         descripcion: 'Cuentas de cliente' },
-  { href: '/agenda',           titulo: 'Agenda',           descripcion: 'Tareas y seguimientos' },
-  { href: '/informes',         titulo: 'Informes',         descripcion: 'Métricas y previsión' },
-  { href: '/automatizaciones', titulo: 'Automatizaciones', descripcion: 'Reglas y plantillas' },
-] as const;
+interface Seccion {
+  href: string;
+  titulo: string;
+  Icono: ComponentType<SVGProps<SVGSVGElement>>;
+}
+
+const SECCIONES: Seccion[] = [
+  { href: '/',                 titulo: 'Resumen',          Icono: IconoResumen },
+  { href: '/pipeline',         titulo: 'Pipeline',         Icono: IconoPipeline },
+  { href: '/contactos',        titulo: 'Contactos',        Icono: IconoContactos },
+  { href: '/empresas',         titulo: 'Empresas',         Icono: IconoEmpresas },
+  { href: '/agenda',           titulo: 'Agenda',           Icono: IconoAgenda },
+  { href: '/informes',         titulo: 'Informes',         Icono: IconoInformes },
+  { href: '/automatizaciones', titulo: 'Automatizaciones', Icono: IconoAutomatizaciones },
+];
 
 interface Props {
   nombre: string;
   email: string;
 }
 
+/**
+ * Barra lateral plegable.
+ *
+ * En reposo mide 4rem y solo muestra los iconos. Al pasar el ratón por
+ * encima se despliega a 16rem y aparecen los nombres.
+ *
+ * Dos detalles de implementación que importan:
+ *
+ * 1. El panel va en `position: fixed` y se deja un espaciador de 4rem en el
+ *    flujo. Así, al desplegarse, se superpone al contenido en vez de
+ *    empujarlo: la página no se reorganiza cada vez que pasa el cursor.
+ *
+ * 2. `focus-within` acompaña a `hover` para que al recorrer el menú con el
+ *    tabulador también se abra. Solo con hover, el teclado quedaría fuera.
+ */
 export function Sidebar({ nombre, email }: Props) {
   const ruta = usePathname();
   const router = useRouter();
@@ -30,93 +55,108 @@ export function Sidebar({ nombre, email }: Props) {
 
   const activa = (href: string) => (href === '/' ? ruta === '/' : ruta.startsWith(href));
 
-  /**
-   * Navegación con estado de carga. El `loading.tsx` ya cubre el área de
-   * contenido, pero el enlace pulsado necesita responder en el mismo
-   * instante: si no, parece que el clic se ha perdido y el usuario vuelve
-   * a pulsar.
-   */
   function navegar(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
-    // Respeta ctrl+clic, cmd+clic y clic central: abrir en pestaña nueva.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     if (activa(href)) return;
-
     setDestino(href);
     startTransition(() => router.push(href));
   }
 
   return (
-    <aside className="flex shrink-0 flex-col gap-space-lg border-r border-surface-container-high bg-surface-container-lowest px-space-md py-space-lg lg:w-64">
-      <Link href="/" className="px-space-sm">
-        <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-primary">
-          Agus<span className="text-secondary">Solve</span>
-        </span>
-        <p className="font-label-sm text-[10px] uppercase tracking-[0.08em] text-on-surface-variant">
-          CRM de ventas
-        </p>
-      </Link>
+    <>
+      {/* Espaciador: reserva el ancho plegado en el flujo del documento */}
+      <div className="w-16 shrink-0" aria-hidden />
 
-      <nav className="flex flex-1 flex-col gap-1">
-        {SECCIONES.map((seccion) => {
-          const esActiva = activa(seccion.href);
-          const cargando = pendiente && destino === seccion.href;
-
-          return (
-            <Link
-              key={seccion.href}
-              href={seccion.href}
-              prefetch
-              onClick={(e) => navegar(e, seccion.href)}
-              aria-current={esActiva ? 'page' : undefined}
-              className={[
-                'relative rounded-lg px-space-sm py-2 transition-colors',
-                esActiva || cargando
-                  ? 'bg-primary-container text-on-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary',
-              ].join(' ')}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="block font-label-md text-[14px] font-bold">{seccion.titulo}</span>
-                {cargando && (
-                  <span
-                    className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-primary-fixed-dim border-t-transparent"
-                    aria-hidden
-                  />
-                )}
-              </span>
-              <span
-                className={`block font-body-sm text-[11px] ${
-                  esActiva || cargando ? 'text-primary-fixed-dim' : 'text-on-surface-variant/70'
-                }`}
-              >
-                {seccion.descripcion}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="border-t border-surface-container-high pt-space-md">
-        <div className="mb-space-sm flex items-center gap-space-sm px-space-sm">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-on-secondary">
-            {iniciales(nombre)}
+      <aside
+        className="group fixed inset-y-0 left-0 z-40 flex w-16 flex-col overflow-hidden border-r border-surface-container-high bg-surface-container-lowest py-space-lg shadow-tier-1 transition-[width] duration-200 ease-out hover:w-64 hover:shadow-flyout focus-within:w-64 focus-within:shadow-flyout"
+        aria-label="Navegación principal"
+      >
+        {/* Marca */}
+        <Link href="/" className="mb-space-lg flex h-9 shrink-0 items-center gap-3 px-4">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-container font-headline-sm text-[15px] font-extrabold text-on-primary">
+            A
           </span>
-          <div className="min-w-0">
-            <p className="truncate font-label-md text-[13px] font-bold text-primary">{nombre}</p>
-            <p className="truncate font-body-sm text-[11px] text-on-surface-variant">{email}</p>
-          </div>
-        </div>
+          <span className="whitespace-nowrap font-headline-sm text-headline-sm font-bold tracking-tight text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+            Agus<span className="text-secondary">Solve</span>
+          </span>
+        </Link>
 
-        <form action={cerrarSesion}>
-          <button
-            type="submit"
-            className="w-full rounded-lg px-space-sm py-2 text-left font-label-md text-[13px] font-semibold text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container"
-          >
-            Cerrar sesión
-          </button>
-        </form>
-      </div>
-    </aside>
+        {/* Navegación */}
+        <nav className="flex flex-1 flex-col gap-1 px-2">
+          {SECCIONES.map(({ href, titulo, Icono }) => {
+            const esActiva = activa(href);
+            const cargando = pendiente && destino === href;
+
+            return (
+              <Link
+                key={href}
+                href={href}
+                prefetch
+                onClick={(e) => navegar(e, href)}
+                title={titulo}
+                aria-current={esActiva ? 'page' : undefined}
+                className={[
+                  'flex h-11 shrink-0 items-center gap-3 rounded-lg px-3 transition-colors',
+                  esActiva || cargando
+                    ? 'bg-primary-container text-on-primary'
+                    : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary',
+                ].join(' ')}
+              >
+                <span className="grid h-6 w-6 shrink-0 place-items-center">
+                  {cargando ? (
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  ) : (
+                    <Icono />
+                  )}
+                </span>
+                <span className="whitespace-nowrap font-label-md text-[14px] font-bold opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+                  {titulo}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Usuario */}
+        <div className="mt-space-md shrink-0 border-t border-surface-container-high px-2 pt-space-md">
+          <div className="flex h-11 items-center gap-3 px-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-on-secondary">
+              {iniciales(nombre)}
+            </span>
+            <span className="min-w-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+              <span className="block truncate font-label-md text-[13px] font-bold text-primary">
+                {nombre}
+              </span>
+              <span className="block truncate font-body-sm text-[11px] text-on-surface-variant">
+                {email}
+              </span>
+            </span>
+          </div>
+
+          <form action={cerrarSesion}>
+            <button
+              type="submit"
+              title="Cerrar sesión"
+              className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container"
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center">
+                <svg
+                  width="20" height="20" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth={1.8}
+                  strokeLinecap="round" strokeLinejoin="round" aria-hidden
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <path d="m16 17 5-5-5-5M21 12H9" />
+                </svg>
+              </span>
+              <span className="whitespace-nowrap font-label-md text-[13px] font-semibold opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+                Cerrar sesión
+              </span>
+            </button>
+          </form>
+        </div>
+      </aside>
+    </>
   );
 }

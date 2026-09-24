@@ -20,6 +20,39 @@
   }
 }
 
+@layer components {
+  /**
+   * Barra de desplazamiento del tablero Kanban.
+   *
+   * Siempre visible y con entidad propia: en un tablero que se recorre en
+   * horizontal, una barra oculta deja al usuario sin pista de que hay más
+   * fases a la derecha.
+   */
+  .barra-kanban {
+    scrollbar-width: thin;                                    /* Firefox */
+    scrollbar-color: theme('colors.outline-variant') transparent;
+  }
+
+  .barra-kanban::-webkit-scrollbar {
+    height: 12px;
+  }
+
+  .barra-kanban::-webkit-scrollbar-track {
+    background: theme('colors.surface-container');
+    border-radius: 9999px;
+  }
+
+  .barra-kanban::-webkit-scrollbar-thumb {
+    background: theme('colors.outline-variant');
+    border: 3px solid theme('colors.surface-container');
+    border-radius: 9999px;
+  }
+
+  .barra-kanban::-webkit-scrollbar-thumb:hover {
+    background: theme('colors.outline');
+  }
+}
+
 @layer utilities {
   .line-clamp-2 {
     display: -webkit-box;
