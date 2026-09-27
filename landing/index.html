@@ -1,610 +1,771 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgusSolve · Arquitectura cloud y automatización para empresas</title>
-  <meta name="description" content="Migramos infraestructuras a AWS, Azure o Google Cloud sin parar el servicio, automatizamos procesos entre sistemas y revisamos arquitecturas y costes. Empezamos con una auditoría técnica sin coste." />
-  <meta name="theme-color" content="#072b4a" />
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>AgusSolve · Arquitectura cloud y automatización para empresas</title>
+<meta name="description" content="Migramos infraestructuras a AWS, Azure o Google Cloud sin cortar el servicio y automatizamos los procesos que hoy se hacen a mano. Empezamos siempre con una auditoría técnica sin coste."/>
+<meta name="theme-color" content="#072b4a"/>
+<meta property="og:title" content="AgusSolve · Tu negocio, en la nube"/>
+<meta property="og:description" content="Arquitectura cloud, migraciones sin interrupciones y automatización de procesos para empresas que no pueden parar."/>
+<meta property="og:type" content="website"/>
+<link rel="icon" type="image/png" href="./img/icono-agussolve.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 
-  <meta property="og:type" content="website" />
-  <meta property="og:locale" content="es_ES" />
-  <meta property="og:site_name" content="AgusSolve" />
-  <meta property="og:title" content="AgusSolve · Arquitectura cloud y automatización para empresas" />
-  <meta property="og:description" content="Migraciones a la nube sin interrupciones, automatización de procesos y revisión de arquitectura y costes. Auditoría técnica inicial sin coste." />
-  <meta name="twitter:card" content="summary" />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script id="tailwind-config">
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              navy: '#00162c',
-              blue: '#072b4a',
-              teal: '#00bfa5',
-              'teal-dark': '#006b5c',
-              emerald: '#05b084'
-            },
-            surface: '#faf8ff',
-            ink: '#131b2e',
-            muted: '#475569',
-            line: '#e2e8f0',
-            error: '#ba1a1a'
-          },
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
-          },
-          maxWidth: {
-            prose: '65ch'
-          }
-        }
-      }
-    };
-  </script>
-
-  <style>
-    html { scroll-padding-top: 5rem; }
-    @media (prefers-reduced-motion: no-preference) {
-      html { scroll-behavior: smooth; }
-    }
-    body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-    /* Lucide reemplaza <i data-lucide> por <svg>; evitamos saltos mientras carga. */
-    [data-lucide] { display: inline-block; }
-    svg.lucide { display: inline-block; vertical-align: middle; }
-    /* Rejilla de fondo del hero: líneas finas, sin manchas de color. */
-    .hero-grid {
-      background-image:
-        linear-gradient(to right, rgba(0, 22, 44, 0.045) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(0, 22, 44, 0.045) 1px, transparent 1px);
-      background-size: 4rem 4rem;
-      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
-      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%);
-    }
-  </style>
+<script src="https://cdn.tailwindcss.com"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          // Paleta de DESIGN.md
+          tinta:      '#00162c',  // titulares
+          navy:       '#072b4a',  // botón principal, bloques de contraste
+          teal:       '#00bfa5',  // acento puntual
+          'teal-osc': '#006b5c',  // acento sobre fondo claro
+          esmeralda:  '#05b084',  // estados de éxito
+          'esm-tint': '#e6f8f3',  // fondo de chips de éxito
+          fondo:      '#faf8ff',  // superficie de la marca
+          linea:      '#e2e8f0',  // bordes de 1px
+          'err':      '#ba1a1a',
+          'err-fondo':'#ffdad6',
+          'err-texto':'#93000a',
+        },
+        fontFamily: {
+          sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        },
+        boxShadow: {
+          marco: '0 1px 2px rgba(15,23,42,.04), 0 12px 32px -12px rgba(7,43,74,.18)',
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { -webkit-font-smoothing: antialiased; }
+  /* Retícula fina de fondo, como hilo conductor de toda la página */
+  .reticula {
+    background-image:
+      linear-gradient(to right, rgba(226,232,240,.55) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(226,232,240,.55) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+  }
+  [role="tab"][aria-selected="true"] { background:#fff; color:#00162c; box-shadow:0 1px 2px rgba(15,23,42,.08), 0 0 0 1px #e2e8f0; }
+</style>
 </head>
 
-<body class="bg-surface font-sans text-ink text-base">
+<body class="bg-white font-sans text-slate-700">
 
-  <!-- ================================================================== -->
-  <!-- Cabecera                                                             -->
-  <!-- ================================================================== -->
-  <header class="fixed inset-x-0 top-0 z-50 border-b border-line bg-white/90 backdrop-blur">
-    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-      <a href="#inicio" class="inline-flex items-center gap-2.5 rounded-md text-brand-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2" aria-label="AgusSolve, ir al inicio">
-        <span class="grid h-7 w-7 place-items-center rounded-md bg-brand-blue text-white" aria-hidden="true">
-          <span class="block h-2.5 w-2.5 rounded-[2px] border-[1.5px] border-brand-teal"></span>
-        </span>
-        <span class="text-[17px] font-bold tracking-tight">AgusSolve</span>
+<a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-navy focus:px-4 focus:py-2 focus:text-white">Saltar al contenido</a>
+
+<!-- =====================================================================
+     CABECERA
+     ===================================================================== -->
+<header class="fixed inset-x-0 top-0 z-50 border-b border-linea bg-white/85 backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 lg:px-8">
+    <a href="#inicio" class="shrink-0" aria-label="AgusSolve, ir al inicio">
+      <img src="./img/logo-agussolve-horizontal.png" alt="AgusSolve" width="640" height="132" class="h-7 w-auto sm:h-8"/>
+    </a>
+    <nav class="hidden items-center gap-8 md:flex" aria-label="Secciones">
+      <a href="#crm" class="text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">El CRM</a>
+      <a href="#servicios" class="text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Servicios</a>
+      <a href="#proceso" class="text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Cómo trabajamos</a>
+    </nav>
+    <a href="#formulario" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-navy px-4 text-[13px] font-semibold text-white transition-colors hover:bg-tinta">
+      Solicitar auditoría <i data-lucide="chevrons-right" class="h-4 w-4" aria-hidden="true"></i>
+    </a>
+  </div>
+</header>
+
+<main id="contenido" class="pt-16">
+<div class="mx-auto max-w-6xl border-x border-linea">
+
+<!-- =====================================================================
+     HERO
+     ===================================================================== -->
+<section id="inicio" class="relative overflow-hidden px-5 pb-16 pt-16 sm:pt-20 lg:px-8 lg:pb-20">
+  <div class="reticula pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute left-1/2 top-[-420px] h-[900px] w-[900px] -translate-x-1/2 rounded-full border border-linea/60" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute left-1/2 top-[-300px] h-[660px] w-[660px] -translate-x-1/2 rounded-full border border-linea/60" aria-hidden="true"></div>
+
+  <div class="relative mx-auto max-w-3xl text-center">
+    <p class="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-linea bg-white py-1 pl-1 pr-3 text-[12px] text-slate-600">
+      <span class="rounded-full bg-esm-tint px-2 py-0.5 font-mono text-[11px] font-medium text-teal-osc">Auditoría inicial</span>
+      Sin coste ni compromiso · Respuesta en menos de 24 h laborables
+    </p>
+
+    <h1 class="mt-6 text-[34px] font-semibold leading-[1.08] tracking-tight text-tinta sm:text-5xl lg:text-[56px]">
+      Arquitectura cloud y automatización para empresas que no pueden parar.
+    </h1>
+
+    <p class="mx-auto mt-6 max-w-2xl text-[16px] leading-relaxed text-slate-600 sm:text-[17px]">
+      Migramos infraestructuras a AWS, Azure o Google Cloud sin cortar el servicio, conectamos los sistemas que hoy funcionan a mano y revisamos lo que ya tienes para que cueste menos y falle menos. Empezamos siempre con una auditoría técnica sin coste.
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a href="#formulario" class="inline-flex h-11 items-center gap-2 rounded-md bg-navy px-5 text-[14px] font-semibold text-white transition-colors hover:bg-tinta">
+        Solicitar auditoría técnica <i data-lucide="chevrons-right" class="h-4 w-4" aria-hidden="true"></i>
       </a>
-
-      <nav class="hidden items-center gap-8 text-sm font-medium text-muted md:flex" aria-label="Secciones">
-        <a href="#servicios" class="rounded-md transition-colors hover:text-brand-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2">Servicios</a>
-        <a href="#proceso" class="rounded-md transition-colors hover:text-brand-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2">Cómo trabajamos</a>
-      </nav>
-
-      <a href="#formulario" class="inline-flex h-9 items-center rounded-md bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2">
-        Solicitar auditoría
+      <a href="#proceso" class="inline-flex h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-5 text-[14px] font-semibold text-tinta transition-colors hover:border-slate-400 hover:bg-slate-50">
+        <i data-lucide="circle-play" class="h-4 w-4 text-teal-osc" aria-hidden="true"></i> Ver cómo trabajamos
       </a>
     </div>
-  </header>
+    <a href="#crm" class="mt-5 inline-flex items-center gap-1 font-mono text-[12px] text-slate-500 underline-offset-4 hover:text-tinta hover:underline">
+      Ver nuestro CRM por dentro <i data-lucide="arrow-down" class="h-3.5 w-3.5" aria-hidden="true"></i>
+    </a>
+  </div>
 
-  <main id="inicio">
-
-    <!-- ================================================================ -->
-    <!-- Hero                                                               -->
-    <!-- ================================================================ -->
-    <section class="relative overflow-hidden border-b border-line bg-white pt-32 pb-16 sm:pt-36 lg:pt-44 lg:pb-24">
-      <div class="hero-grid pointer-events-none absolute inset-x-0 top-0 h-[560px]" aria-hidden="true"></div>
-
-      <div class="relative mx-auto grid max-w-6xl gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
-        <div class="lg:col-span-7">
-          <h1 class="max-w-3xl text-4xl font-bold leading-[1.05] tracking-tight text-brand-navy sm:text-5xl lg:text-[3.5rem]">
-            Arquitectura cloud y automatización para empresas que no pueden parar.
-          </h1>
-          <p class="mt-7 max-w-prose text-lg leading-8 text-muted">
-            Migramos infraestructuras a AWS, Azure o Google Cloud sin cortar el servicio, conectamos los sistemas que hoy funcionan a mano y revisamos lo que ya tienes para que cueste menos y falle menos. Empezamos siempre con una auditoría técnica sin coste.
-          </p>
-          <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-            <a href="#formulario" class="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-brand-blue px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2">
-              Solicitar auditoría técnica
-              <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.75" aria-hidden="true"></i>
-            </a>
-            <a href="#proceso" class="inline-flex h-12 items-center justify-center rounded-md px-1 text-[15px] font-semibold text-brand-teal-dark underline-offset-4 transition-colors hover:text-brand-navy hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2">
-              Ver cómo trabajamos
-            </a>
-          </div>
-        </div>
-
-        <aside class="lg:col-span-5" aria-labelledby="auditoria-titulo">
-          <div class="rounded-lg border border-line bg-white p-6 sm:p-8">
-            <p class="text-sm font-semibold text-brand-teal-dark">Auditoría técnica inicial</p>
-            <h2 id="auditoria-titulo" class="mt-2 text-xl font-semibold tracking-tight text-brand-navy">Qué revisamos antes de proponerte nada</h2>
-            <ul class="mt-5 divide-y divide-line">
-              <li class="flex gap-3 py-3.5">
-                <i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>
-                <div>
-                  <p class="font-medium text-ink">Infraestructura actual</p>
-                  <p class="mt-0.5 text-sm leading-6 text-muted">Servidores, red, bases de datos y dónde se acumula la deuda técnica.</p>
-                </div>
-              </li>
-              <li class="flex gap-3 py-3.5">
-                <i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>
-                <div>
-                  <p class="font-medium text-ink">Factura y uso real</p>
-                  <p class="mt-0.5 text-sm leading-6 text-muted">Qué se paga cada mes, qué está sobredimensionado y qué no se usa.</p>
-                </div>
-              </li>
-              <li class="flex gap-3 py-3.5">
-                <i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>
-                <div>
-                  <p class="font-medium text-ink">Procesos que se hacen a mano</p>
-                  <p class="mt-0.5 text-sm leading-6 text-muted">Tareas repetidas entre ERP, CRM, facturación y hojas de cálculo.</p>
-                </div>
-              </li>
-              <li class="flex gap-3 py-3.5">
-                <i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>
-                <div>
-                  <p class="font-medium text-ink">Riesgos operativos</p>
-                  <p class="mt-0.5 text-sm leading-6 text-muted">Copias de seguridad, accesos y puntos únicos de fallo.</p>
-                </div>
-              </li>
-            </ul>
-            <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm">
-              <div>
-                <dt class="text-muted">Coste</dt>
-                <dd class="mt-1 font-medium text-ink">Sin coste ni compromiso</dd>
-              </div>
-              <div>
-                <dt class="text-muted">Respuesta</dt>
-                <dd class="mt-1 font-medium text-ink">Menos de 24 h laborables</dd>
-              </div>
-            </dl>
-          </div>
-        </aside>
+  <!-- Captura real del CRM -->
+  <figure class="relative mx-auto mt-14 max-w-5xl">
+    <div class="relative overflow-hidden rounded-xl border border-slate-300 bg-white shadow-marco">
+      <div class="flex items-center gap-2 border-b border-linea bg-slate-50 px-4 py-2.5">
+        <span class="h-2.5 w-2.5 rounded-full bg-slate-300"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-slate-300"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-slate-300"></span>
+        <span class="ml-3 font-mono text-[11px] text-slate-500">CRM AgusSolve · Pipeline</span>
       </div>
-    </section>
+      <img src="./img/crm-pipeline.webp" width="3360" height="2000" alt="Pantalla del pipeline del CRM de AgusSolve: oportunidades repartidas en columnas por fase, con valor, probabilidad y responsable de cada una." class="block h-auto w-full" fetchpriority="high"/>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white via-white/70 to-transparent" aria-hidden="true"></div>
+    </div>
+  </figure>
+</section>
 
-    <!-- Tecnologías con las que trabajamos (texto plano, sin logos) -->
-    <section class="border-b border-line bg-surface" aria-label="Tecnologías con las que trabajamos">
-      <div class="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 sm:px-8 md:flex-row md:items-center md:gap-10">
-        <p class="shrink-0 text-sm font-medium text-muted">Trabajamos con</p>
-        <ul class="flex flex-wrap gap-x-7 gap-y-2 text-sm font-semibold text-ink">
-          <li>AWS</li>
-          <li>Microsoft Azure</li>
-          <li>Google Cloud</li>
-          <li>Kubernetes</li>
-          <li>Terraform</li>
-          <li>Docker</li>
-          <li>PostgreSQL</li>
-          <li>n8n</li>
-          <li>Python</li>
-        </ul>
+<!-- =====================================================================
+     EL PROBLEMA
+     ===================================================================== -->
+<section class="border-t border-linea px-5 py-16 lg:px-8 lg:py-20">
+  <div class="grid gap-10 lg:grid-cols-2 lg:items-end">
+    <div>
+      <span class="inline-block rounded-md bg-esm-tint px-2 py-1 font-mono text-[11px] font-medium text-teal-osc">Por qué existimos</span>
+      <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight text-tinta sm:text-[34px]">
+        Tus sistemas deberían trabajar para tu equipo, no al revés.
+      </h2>
+    </div>
+    <blockquote class="border-l-2 border-teal pl-5">
+      <p class="font-mono text-[13px] leading-relaxed text-slate-600">
+        “No vendemos paquetes. Cada proyecto empieza con un diagnóstico y termina con documentación que tu equipo puede mantener sin nosotros.”
+      </p>
+      <footer class="mt-3 text-[12px] font-semibold text-tinta">Equipo AgusSolve</footer>
+    </blockquote>
+  </div>
+</section>
+
+<!-- Antes / después -->
+<section class="grid border-t border-linea lg:grid-cols-2" aria-label="Antes y después de trabajar con AgusSolve">
+
+  <!-- Sin sistema -->
+  <div class="border-b border-linea lg:border-b-0 lg:border-r">
+    <div class="px-5 pt-8 lg:px-8">
+      <span class="inline-block rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-medium text-slate-600">Sin sistema</span>
+    </div>
+    <!-- En móvil las burbujas fluyen y se reparten sin chocar; desde sm se colocan "desordenadas" -->
+    <div class="relative flex flex-wrap content-center justify-center gap-x-2 gap-y-4 overflow-hidden px-5 py-10 sm:block sm:h-[340px] sm:p-0" aria-hidden="true">
+      <span class="inline-block -rotate-2 sm:-rotate-6 sm:absolute sm:left-[8%] sm:top-[10%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-navy text-white">¿Dónde está el Excel de clientes?</span>
+      <span class="inline-block rotate-2 sm:rotate-12 sm:absolute sm:right-[6%] sm:top-[20%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-err-fondo text-err-texto">El servidor se ha vuelto a caer</span>
+      <span class="hidden sm:inline-block rotate-1 sm:rotate-3 sm:absolute sm:left-[4%] sm:top-[30%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-white text-tinta ring-1 ring-linea">Lo tiene Marta en su correo</span>
+      <span class="inline-block rotate-2 sm:-rotate-12 sm:absolute sm:left-[34%] sm:top-[40%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-navy text-white">¿Quién llamó a este lead?</span>
+      <span class="inline-block -rotate-1 sm:-rotate-3 sm:absolute sm:right-[4%] sm:top-[48%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-white text-tinta ring-1 ring-linea">¿Esto no se había facturado ya?</span>
+      <span class="hidden sm:inline-block -rotate-2 sm:rotate-6 sm:absolute sm:left-[6%] sm:top-[56%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-err-fondo text-err-texto">¿Cuándo fue la última copia?</span>
+      <span class="inline-block rotate-2 sm:rotate-[18deg] sm:absolute sm:left-[40%] sm:top-[66%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-navy text-white">Esto hay que hacerlo a mano</span>
+      <span class="hidden sm:inline-block -rotate-1 sm:-rotate-3 sm:absolute sm:left-[10%] sm:top-[78%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-white text-tinta ring-1 ring-linea">No encuentro la propuesta</span>
+      <span class="inline-block rotate-1 sm:rotate-3 sm:absolute sm:right-[8%] sm:top-[82%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-err-fondo text-err-texto">Nadie contestó a ese cliente</span>
+    </div>
+    <ul class="space-y-3 border-t border-linea px-5 py-8 text-[14px] lg:px-8">
+      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Clientes repartidos entre correos, hojas de cálculo y notas.</li>
+      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Nadie sabe quién atendió al último lead ni qué se le prometió.</li>
+      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Servidores propios sin copias verificadas ni plan de recuperación.</li>
+      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Procesos que dependen de que una persona concreta se acuerde.</li>
+    </ul>
+  </div>
+
+  <!-- Con AgusSolve -->
+  <div class="bg-fondo">
+    <div class="px-5 pt-8 lg:px-8">
+      <span class="inline-block rounded-md bg-navy px-2 py-1 font-mono text-[11px] font-medium text-white">Con AgusSolve</span>
+    </div>
+    <div class="relative mx-auto h-[340px] max-w-[340px]" aria-hidden="true">
+      <div class="absolute inset-8 rounded-full border border-dashed border-slate-300"></div>
+      <div class="absolute inset-[92px] rounded-full border border-linea"></div>
+      <div class="absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl border border-slate-300 bg-white shadow-marco">
+        <img src="./img/icono-agussolve.png" alt="" width="256" height="256" class="h-12 w-12"/>
       </div>
-    </section>
+      <span class="absolute left-[50%] top-[10%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><i data-lucide="mail" class="h-5 w-5"></i></span>
+      <span class="absolute left-[85%] top-[30%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><i data-lucide="message-circle" class="h-5 w-5"></i></span>
+      <span class="absolute left-[85%] top-[70%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><i data-lucide="calendar-days" class="h-5 w-5"></i></span>
+      <span class="absolute left-[50%] top-[90%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><i data-lucide="database" class="h-5 w-5"></i></span>
+      <span class="absolute left-[15%] top-[70%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><i data-lucide="cloud" class="h-5 w-5"></i></span>
+      <span class="absolute left-[15%] top-[30%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><i data-lucide="workflow" class="h-5 w-5"></i></span>
+    </div>
+    <ul class="space-y-3 border-t border-linea px-5 py-8 text-[14px] lg:px-8">
+      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Cada solicitud entra sola en el CRM y se asigna a una persona.</li>
+      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Tareas, correos y recordatorios que se generan sin intervención.</li>
+      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Infraestructura en la nube con copias y monitorización.</li>
+      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Flujos documentados que tu equipo puede mantener.</li>
+    </ul>
+  </div>
+</section>
 
-    <!-- ================================================================ -->
-    <!-- Servicios                                                          -->
-    <!-- ================================================================ -->
-    <section id="servicios" class="bg-white py-20 lg:py-28">
-      <div class="mx-auto max-w-6xl px-5 sm:px-8">
-        <div class="flex items-baseline justify-between border-b border-line pb-4 text-sm font-medium text-muted">
-          <span>Servicios</span>
-          <span class="tabular-nums">01 / 03</span>
-        </div>
+<!-- =====================================================================
+     EL CRM POR DENTRO (pestañas)
+     ===================================================================== -->
+<section id="crm" class="border-t border-linea px-5 py-16 lg:px-8 lg:py-20">
+  <div class="mx-auto max-w-2xl text-center">
+    <span class="inline-block rounded-md bg-esm-tint px-2 py-1 font-mono text-[11px] font-medium text-teal-osc">El CRM por dentro</span>
+    <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight text-tinta sm:text-[34px]">
+      Cada solicitud, del formulario al cierre.
+    </h2>
+    <p class="mt-4 text-[15px] leading-relaxed text-slate-600">
+      El formulario de esta página alimenta nuestro propio CRM. Así seguimos a cada cliente, y así podemos automatizar tu proceso comercial.
+    </p>
+  </div>
 
-        <div class="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div class="lg:col-span-4">
-            <h2 class="text-3xl font-bold leading-[1.1] tracking-tight text-brand-navy sm:text-4xl">Tres cosas que hacemos bien y nada más.</h2>
-            <p class="mt-5 max-w-prose text-[17px] leading-7 text-muted">
-              No vendemos paquetes. Cada proyecto empieza con un diagnóstico y termina con documentación que tu equipo puede mantener sin nosotros.
-            </p>
-          </div>
+  <div class="mt-10 flex justify-center">
+    <div role="tablist" aria-label="Pantallas del CRM" class="inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-linea bg-slate-50 p-1">
+      <button role="tab" id="tab-pipeline"         aria-controls="panel-pipeline"         aria-selected="true"  tabindex="0"  class="whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Pipeline</button>
+      <button role="tab" id="tab-contactos"        aria-controls="panel-contactos"        aria-selected="false" tabindex="-1" class="whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Contactos</button>
+      <button role="tab" id="tab-agenda"           aria-controls="panel-agenda"           aria-selected="false" tabindex="-1" class="whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Agenda</button>
+      <button role="tab" id="tab-informes"         aria-controls="panel-informes"         aria-selected="false" tabindex="-1" class="whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Informes</button>
+      <button role="tab" id="tab-automatizaciones" aria-controls="panel-automatizaciones" aria-selected="false" tabindex="-1" class="whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Automatizaciones</button>
+    </div>
+  </div>
 
-          <div class="lg:col-span-8">
-            <ol class="divide-y divide-line border-t border-line">
-
-              <li class="grid gap-6 py-10 first:pt-0 md:grid-cols-12 md:gap-8">
-                <div class="md:col-span-1">
-                  <span class="text-sm font-semibold tabular-nums text-brand-teal-dark">01</span>
-                </div>
-                <div class="md:col-span-11">
-                  <h3 class="text-xl font-semibold tracking-tight text-brand-navy">Migración a la nube</h3>
-                  <p class="mt-3 max-w-prose text-[17px] leading-7 text-muted">
-                    Migramos tu infraestructura on-premise a AWS, Azure o Google Cloud sin parar el servicio. Planificamos por fases, replicamos los datos en paralelo y hacemos el corte en una ventana acordada contigo, con plan de vuelta atrás.
-                  </p>
-                  <ul class="mt-6 grid gap-x-8 gap-y-2.5 text-[15px] text-ink sm:grid-cols-2">
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Inventario de sistemas y dependencias</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Diseño de red, accesos y seguridad</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Replicación de datos y corte controlado</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Infraestructura como código con Terraform</li>
-                  </ul>
-                </div>
-              </li>
-
-              <li class="grid gap-6 py-10 md:grid-cols-12 md:gap-8">
-                <div class="md:col-span-1">
-                  <span class="text-sm font-semibold tabular-nums text-brand-teal-dark">02</span>
-                </div>
-                <div class="md:col-span-11">
-                  <h3 class="text-xl font-semibold tracking-tight text-brand-navy">Automatización de procesos</h3>
-                  <p class="mt-3 max-w-prose text-[17px] leading-7 text-muted">
-                    Conectamos los sistemas que hoy conviven por correo y hojas de cálculo: ERP, CRM, facturación, logística. Cada flujo queda documentado, monitorizado y con alertas cuando algo falla, para que nadie tenga que revisarlo a mano.
-                  </p>
-                  <ul class="mt-6 grid gap-x-8 gap-y-2.5 text-[15px] text-ink sm:grid-cols-2">
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Integraciones entre sistemas por API</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Flujos con n8n o código a medida en Python</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Pipelines de datos programados</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Monitorización, reintentos y alertas</li>
-                  </ul>
-                </div>
-              </li>
-
-              <li class="grid gap-6 py-10 last:pb-0 md:grid-cols-12 md:gap-8">
-                <div class="md:col-span-1">
-                  <span class="text-sm font-semibold tabular-nums text-brand-teal-dark">03</span>
-                </div>
-                <div class="md:col-span-11">
-                  <h3 class="text-xl font-semibold tracking-tight text-brand-navy">Arquitectura y costes</h3>
-                  <p class="mt-3 max-w-prose text-[17px] leading-7 text-muted">
-                    Revisamos lo que ya tienes en la nube: qué se paga y no se usa, qué está sobredimensionado y qué falla por diseño. Entregamos un plan de cambios priorizado por ahorro y riesgo, y lo ejecutamos si quieres.
-                  </p>
-                  <ul class="mt-6 grid gap-x-8 gap-y-2.5 text-[15px] text-ink sm:grid-cols-2">
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Revisión de arquitectura y escalado</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Análisis línea a línea de la factura cloud</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Copias de seguridad y recuperación</li>
-                    <li class="flex gap-2.5"><i data-lucide="check" class="mt-1 h-4 w-4 shrink-0 text-brand-teal-dark" stroke-width="2" aria-hidden="true"></i>Hoja de ruta a 6 y 12 meses</li>
-                  </ul>
-                </div>
-              </li>
-
-            </ol>
-          </div>
-        </div>
+  <div class="mt-8 overflow-hidden rounded-xl border border-linea">
+    <!-- Cada panel: captura a la izquierda, explicación a la derecha -->
+    <div role="tabpanel" id="panel-pipeline" aria-labelledby="tab-pipeline" class="grid lg:grid-cols-[1.7fr_1fr]">
+      <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
+        <img src="./img/crm-pipeline-cierre.webp" width="2880" height="1800" loading="lazy" alt="Pipeline del CRM desplazado hasta las fases de cierre: negociación, ganadas y perdidas." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
       </div>
-    </section>
-
-    <!-- ================================================================ -->
-    <!-- Proceso                                                            -->
-    <!-- ================================================================ -->
-    <section id="proceso" class="border-y border-line bg-surface py-20 lg:py-28">
-      <div class="mx-auto max-w-6xl px-5 sm:px-8">
-        <div class="flex items-baseline justify-between border-b border-line pb-4 text-sm font-medium text-muted">
-          <span>Cómo trabajamos</span>
-          <span class="tabular-nums">02 / 03</span>
-        </div>
-
-        <div class="mt-12 max-w-2xl">
-          <h2 class="text-3xl font-bold leading-[1.1] tracking-tight text-brand-navy sm:text-4xl">Cuatro fases, cada una con un entregable concreto.</h2>
-          <p class="mt-5 max-w-prose text-[17px] leading-7 text-muted">
-            Sabes en todo momento en qué punto está el proyecto, qué se ha entregado y qué viene después. Puedes parar al final de cualquier fase.
-          </p>
-        </div>
-
-        <ol class="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-          <li class="border-t border-brand-navy/20 pt-6">
-            <span class="text-sm font-semibold tabular-nums text-brand-teal-dark">01</span>
-            <h3 class="mt-3 text-lg font-semibold tracking-tight text-brand-navy">Diagnóstico</h3>
-            <p class="mt-3 text-[15px] leading-7 text-muted">Auditamos tu infraestructura, tus procesos y tu factura. Hablamos con quien opera los sistemas cada día, no solo con dirección.</p>
-            <p class="mt-5 border-t border-line pt-4 text-sm leading-6"><span class="font-medium text-ink">Entregable</span><br /><span class="text-muted">Informe de situación con riesgos y prioridades</span></p>
-          </li>
-          <li class="border-t border-brand-navy/20 pt-6">
-            <span class="text-sm font-semibold tabular-nums text-brand-teal-dark">02</span>
-            <h3 class="mt-3 text-lg font-semibold tracking-tight text-brand-navy">Propuesta</h3>
-            <p class="mt-3 text-[15px] leading-7 text-muted">Un plan por fases con alcance, plazos y coste cerrados. Sabes qué se hace, cuándo y cuánto cuesta antes de empezar.</p>
-            <p class="mt-5 border-t border-line pt-4 text-sm leading-6"><span class="font-medium text-ink">Entregable</span><br /><span class="text-muted">Plan de trabajo y presupuesto detallado</span></p>
-          </li>
-          <li class="border-t border-brand-navy/20 pt-6">
-            <span class="text-sm font-semibold tabular-nums text-brand-teal-dark">03</span>
-            <h3 class="mt-3 text-lg font-semibold tracking-tight text-brand-navy">Ejecución</h3>
-            <p class="mt-3 text-[15px] leading-7 text-muted">Fases cortas con entregas verificables. Cada cambio en producción tiene una ventana acordada y un plan de vuelta atrás.</p>
-            <p class="mt-5 border-t border-line pt-4 text-sm leading-6"><span class="font-medium text-ink">Entregable</span><br /><span class="text-muted">Infraestructura en producción y documentada</span></p>
-          </li>
-          <li class="border-t border-brand-navy/20 pt-6">
-            <span class="text-sm font-semibold tabular-nums text-brand-teal-dark">04</span>
-            <h3 class="mt-3 text-lg font-semibold tracking-tight text-brand-navy">Soporte</h3>
-            <p class="mt-3 text-[15px] leading-7 text-muted">No desaparecemos tras la entrega. Monitorizamos, resolvemos incidencias y formamos a tu equipo para que sea autónomo.</p>
-            <p class="mt-5 border-t border-line pt-4 text-sm leading-6"><span class="font-medium text-ink">Entregable</span><br /><span class="text-muted">Monitorización, formación y canal de soporte</span></p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ================================================================ -->
-    <!-- Formulario                                                         -->
-    <!-- ================================================================ -->
-    <section id="formulario" class="bg-white py-20 lg:py-28">
-      <div class="mx-auto max-w-6xl px-5 sm:px-8">
-        <div class="flex items-baseline justify-between border-b border-line pb-4 text-sm font-medium text-muted">
-          <span>Solicitar auditoría</span>
-          <span class="tabular-nums">03 / 03</span>
-        </div>
-
-        <div class="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div class="lg:col-span-5">
-            <h2 class="text-3xl font-bold leading-[1.1] tracking-tight text-brand-navy sm:text-4xl">Cuéntanos qué tienes y qué te está frenando.</h2>
-            <p class="mt-5 max-w-prose text-[17px] leading-7 text-muted">
-              Con tres datos nos basta para empezar. Si nos describes tu infraestructura actual y el problema que quieres resolver, llegaremos a la primera reunión con los deberes hechos.
-            </p>
-
-            <h3 class="mt-10 text-sm font-semibold text-ink">Qué pasa después de enviar el formulario</h3>
-            <ol class="mt-4 space-y-4 text-[15px] leading-7 text-muted">
-              <li class="flex gap-4">
-                <span class="mt-0.5 shrink-0 text-sm font-semibold tabular-nums text-brand-teal-dark">1</span>
-                <span>Leemos tu solicitud y te respondemos en menos de 24 horas laborables.</span>
-              </li>
-              <li class="flex gap-4">
-                <span class="mt-0.5 shrink-0 text-sm font-semibold tabular-nums text-brand-teal-dark">2</span>
-                <span>Concertamos una videollamada con tu equipo técnico para revisar la infraestructura.</span>
-              </li>
-              <li class="flex gap-4">
-                <span class="mt-0.5 shrink-0 text-sm font-semibold tabular-nums text-brand-teal-dark">3</span>
-                <span>Te enviamos un informe con riesgos, prioridades y una estimación de ahorro. Sin coste ni compromiso.</span>
-              </li>
-            </ol>
-          </div>
-
-          <div class="lg:col-span-7">
-            <form id="audit-form" class="rounded-lg border border-line bg-surface p-6 sm:p-8" novalidate autocomplete="on">
-              <div class="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label for="full-name" class="block text-sm font-medium text-ink">Nombre completo</label>
-                  <input id="full-name" name="full-name" type="text" required autocomplete="name"
-                         class="mt-2 h-11 w-full rounded-md border border-line bg-white px-3.5 text-[15px] text-ink transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/40" />
-                </div>
-                <div>
-                  <label for="company" class="block text-sm font-medium text-ink">Empresa</label>
-                  <input id="company" name="company" type="text" required autocomplete="organization"
-                         class="mt-2 h-11 w-full rounded-md border border-line bg-white px-3.5 text-[15px] text-ink transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/40" />
-                </div>
-                <div>
-                  <label for="email" class="block text-sm font-medium text-ink">Email de trabajo</label>
-                  <input id="email" name="email" type="email" required autocomplete="email" inputmode="email"
-                         class="mt-2 h-11 w-full rounded-md border border-line bg-white px-3.5 text-[15px] text-ink transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/40" />
-                </div>
-                <div>
-                  <label for="phone" class="flex items-baseline justify-between text-sm font-medium text-ink">
-                    <span>Teléfono</span>
-                    <span class="font-normal text-muted">Opcional</span>
-                  </label>
-                  <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+34 600 000 000"
-                         class="mt-2 h-11 w-full rounded-md border border-line bg-white px-3.5 text-[15px] text-ink transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/40" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="details" class="flex items-baseline justify-between text-sm font-medium text-ink">
-                    <span>Infraestructura actual y objetivo</span>
-                    <span class="font-normal text-muted">Opcional</span>
-                  </label>
-                  <textarea id="details" name="details" rows="5" placeholder="Por ejemplo: dos servidores propios con el ERP y la base de datos, copias manuales cada noche. Queremos pasar a AWS sin parar la facturación."
-                            class="mt-2 w-full resize-y rounded-md border border-line bg-white px-3.5 py-3 text-[15px] leading-6 text-ink transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/40"></textarea>
-                </div>
-              </div>
-
-              <div class="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <button id="submit-btn" type="submit"
-                        class="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-md bg-brand-blue px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
-                  <span id="submit-spinner" class="hidden" aria-hidden="true"><i data-lucide="loader-circle" class="h-4 w-4 animate-spin" stroke-width="2"></i></span>
-                  <span id="submit-label">Solicitar auditoría técnica</span>
-                  <span id="submit-arrow" class="inline-flex" aria-hidden="true"><i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.75"></i></span>
-                </button>
-                <p class="text-sm leading-6 text-muted sm:max-w-[16rem] sm:text-right">Solo usamos tus datos para responder a esta solicitud.</p>
-              </div>
-
-              <div id="form-feedback" role="status" aria-live="polite"
-                   class="mt-6 hidden items-start gap-3 rounded-md border border-brand-emerald/40 bg-brand-emerald/10 p-4">
-                <i data-lucide="circle-check" class="mt-0.5 h-5 w-5 shrink-0 text-brand-teal-dark" stroke-width="1.75" aria-hidden="true"></i>
-                <div class="text-sm leading-6">
-                  <p class="font-semibold text-ink">Solicitud recibida.</p>
-                  <p class="text-muted">Te responderemos en menos de 24 horas laborables al email que nos has indicado.</p>
-                </div>
-              </div>
-
-              <div id="form-error" role="alert" aria-live="assertive"
-                   class="mt-6 hidden items-start gap-3 rounded-md border border-error/30 bg-error/5 p-4">
-                <i data-lucide="circle-alert" class="mt-0.5 h-5 w-5 shrink-0 text-error" stroke-width="1.75" aria-hidden="true"></i>
-                <p id="form-error-text" class="text-sm font-medium leading-6 text-error">No hemos podido registrar tu solicitud. Inténtalo de nuevo en unos segundos.</p>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ================================================================== -->
-  <!-- Pie                                                                  -->
-  <!-- ================================================================== -->
-  <footer class="bg-brand-navy text-slate-300">
-    <div class="mx-auto max-w-6xl px-5 py-16 sm:px-8">
-      <div class="grid gap-10 md:grid-cols-12">
-        <div class="md:col-span-6">
-          <a href="#inicio" class="inline-flex items-center gap-2.5 rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy">
-            <span class="grid h-7 w-7 place-items-center rounded-md bg-white/10" aria-hidden="true">
-              <span class="block h-2.5 w-2.5 rounded-[2px] border-[1.5px] border-brand-teal"></span>
-            </span>
-            <span class="text-[17px] font-bold tracking-tight">AgusSolve</span>
-          </a>
-          <p class="mt-5 max-w-sm text-sm leading-6">
-            Consultora de arquitectura cloud y automatización de procesos para empresas. Migraciones sin interrupciones, integraciones entre sistemas y revisión de costes.
-          </p>
-        </div>
-        <div class="md:col-span-3">
-          <h2 class="text-sm font-semibold text-white">Secciones</h2>
-          <ul class="mt-4 space-y-2.5 text-sm">
-            <li><a href="#servicios" class="rounded transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal">Servicios</a></li>
-            <li><a href="#proceso" class="rounded transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal">Cómo trabajamos</a></li>
-            <li><a href="#formulario" class="rounded transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal">Solicitar auditoría</a></li>
-          </ul>
-        </div>
-        <div class="md:col-span-3">
-          <h2 class="text-sm font-semibold text-white">Contacto</h2>
-          <p class="mt-4 text-sm leading-6">La forma más rápida de hablar con nosotros es el formulario de auditoría. Respondemos en menos de 24 horas laborables.</p>
-          <a href="#formulario" class="mt-4 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-brand-teal transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal">
-            Ir al formulario
-            <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.75" aria-hidden="true"></i>
-          </a>
-        </div>
-      </div>
-      <div class="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-        <p>© 2026 AgusSolve. Todos los derechos reservados.</p>
-        <p>Arquitectura cloud y automatización de procesos.</p>
+      <div class="flex flex-col justify-center p-6 sm:p-8">
+        <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Pipeline</span>
+        <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Todo el embudo, de un vistazo.</h3>
+        <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Seis fases, del primer contacto al cierre. Cada oportunidad lleva su valor, su probabilidad y su responsable, y cambia de fase arrastrándola.</p>
+        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
       </div>
     </div>
-  </footer>
 
-  <!-- ======================================================================
-       Lucide Icons · versión fijada. Sustituye <i data-lucide="..."> por SVG.
-       ====================================================================== -->
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.454.0/dist/umd/lucide.min.js"></script>
-  <script>
-    (function () {
-      function pintarIconos() {
-        if (window.lucide) window.lucide.createIcons();
-      }
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", pintarIconos);
-      } else {
-        pintarIconos();
-      }
-    })();
-  </script>
+    <div role="tabpanel" id="panel-contactos" aria-labelledby="tab-contactos" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
+      <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
+        <img src="./img/crm-contactos.webp" width="2880" height="1800" loading="lazy" alt="Listado de contactos del CRM con empresa, cargo, email y teléfono." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+      </div>
+      <div class="flex flex-col justify-center p-6 sm:p-8">
+        <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Contactos</span>
+        <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Cada cliente, con su historial.</h3>
+        <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Personas y empresas enlazadas, con todas las llamadas, correos y reuniones registrados. Nadie empieza una conversación desde cero.</p>
+        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
+      </div>
+    </div>
 
-  <!-- ======================================================================
-       AgusSolve · Integración Supabase (landing pública)
-       ====================================================================== -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <div role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
+      <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
+        <img src="./img/crm-agenda.webp" width="2880" height="1800" loading="lazy" alt="Agenda del CRM con las tareas pendientes, su vencimiento y su responsable." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+      </div>
+      <div class="flex flex-col justify-center p-6 sm:p-8">
+        <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Agenda</span>
+        <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Nada se queda sin responder.</h3>
+        <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Tareas con fecha y responsable, aviso de lo que vence hoy y exportación directa a Google Calendar u Outlook.</p>
+        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
+      </div>
+    </div>
 
-  <!-- Config opcional generada en build (ver guía de Vercel). Si no existe,
-       se usan las constantes de abajo. El 404 es inofensivo. -->
-  <script src="./config.js" onerror="void 0"></script>
+    <div role="tabpanel" id="panel-informes" aria-labelledby="tab-informes" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
+      <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
+        <img src="./img/crm-informes.webp" width="2880" height="1800" loading="lazy" alt="Informes del CRM: valor del embudo, previsión de ingresos y embudo por fases." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+      </div>
+      <div class="flex flex-col justify-center p-6 sm:p-8">
+        <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Informes</span>
+        <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Previsión que se calcula sola.</h3>
+        <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Valor del embudo, previsión ponderada por probabilidad y rendimiento de cada comercial, siempre al día y sin montar un Excel.</p>
+        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
+      </div>
+    </div>
 
-  <script>
+    <div role="tabpanel" id="panel-automatizaciones" aria-labelledby="tab-automatizaciones" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
+      <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
+        <img src="./img/crm-automatizaciones.webp" width="2880" height="1800" loading="lazy" alt="Reglas de automatización del CRM: correo de bienvenida y tareas automáticas." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+      </div>
+      <div class="flex flex-col justify-center p-6 sm:p-8">
+        <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Automatizaciones</span>
+        <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">El trabajo repetitivo, automatizado.</h3>
+        <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Reglas que envían el correo de bienvenida, crean la tarea de llamada o dejan constancia de cada paso sin que nadie tenga que hacerlo a mano.</p>
+        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
+      </div>
+    </div>
+
+    <div class="border-t border-linea px-6 py-5">
+      <p class="font-mono text-[12px] text-slate-500">
+        Capturas reales del CRM de AgusSolve con datos de demostración.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SERVICIOS
+     ===================================================================== -->
+<section id="servicios" class="border-t border-linea px-5 py-16 lg:px-8 lg:py-20">
+  <div class="grid gap-10 lg:grid-cols-2 lg:items-end">
+    <div>
+      <span class="inline-block rounded-md bg-esm-tint px-2 py-1 font-mono text-[11px] font-medium text-teal-osc">Servicios</span>
+      <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight text-tinta sm:text-[34px]">
+        Tres cosas que hacemos bien y nada más.
+      </h2>
+    </div>
+    <p class="text-[15px] leading-relaxed text-slate-600">
+      Cada servicio termina con algo que tu equipo puede usar y mantener: infraestructura documentada, flujos monitorizados o un plan de cambios priorizado.
+    </p>
+  </div>
+
+  <div class="mt-12 grid overflow-hidden rounded-xl border border-linea md:grid-cols-3">
+
+    <!-- 01 Migración -->
+    <article class="flex flex-col border-b border-linea p-6 md:border-b-0 md:border-r lg:p-7">
+      <div class="flex flex-wrap items-center gap-2" aria-hidden="true">
+        <span class="rounded-full border border-linea bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">on-premise</span>
+        <i data-lucide="arrow-right" class="h-3.5 w-3.5 text-slate-400"></i>
+        <span class="rounded-full bg-navy px-2.5 py-1 font-mono text-[11px] text-white">AWS · Azure · GCP</span>
+        <span class="rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc">Sin cortes</span>
+      </div>
+      <i data-lucide="server" class="mt-8 h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Migración a la nube</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Migramos tu infraestructura on-premise a AWS, Azure o Google Cloud sin parar el servicio. Planificamos por fases, replicamos los datos en paralelo y hacemos el corte en una ventana acordada contigo, con plan de vuelta atrás.</p>
+      <ul class="mt-5 space-y-2 text-[13px] text-slate-700">
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Inventario de sistemas y dependencias</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Replicación de datos y corte controlado</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Diseño de red, accesos y seguridad</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Infraestructura como código con Terraform</li>
+      </ul>
+      <div class="mt-auto pt-7"><a href="#formulario" class="inline-flex h-9 w-fit items-center rounded-md border border-slate-300 px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a></div>
+    </article>
+
+    <!-- 02 Automatización -->
+    <article class="flex flex-col border-b border-linea p-6 md:border-b-0 md:border-r lg:p-7">
+      <div class="flex flex-wrap items-center gap-2" aria-hidden="true">
+        <span class="rounded-full border border-linea bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">Lead nuevo</span>
+        <i data-lucide="arrow-right" class="h-3.5 w-3.5 text-slate-400"></i>
+        <span class="inline-flex items-center gap-1 rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc"><i data-lucide="check" class="h-3 w-3"></i>Tarea creada</span>
+        <span class="inline-flex items-center gap-1 rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc"><i data-lucide="check" class="h-3 w-3"></i>Email enviado</span>
+      </div>
+      <i data-lucide="workflow" class="mt-8 h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Automatización de procesos</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Conectamos los sistemas que hoy conviven por correo y hojas de cálculo: ERP, CRM, facturación, logística. Cada flujo queda documentado, monitorizado y con alertas cuando algo falla, para que nadie tenga que revisarlo a mano.</p>
+      <ul class="mt-5 space-y-2 text-[13px] text-slate-700">
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Integraciones entre sistemas por API</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Pipelines de datos programados</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Flujos con n8n o código a medida en Python</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Monitorización, reintentos y alertas</li>
+      </ul>
+      <div class="mt-auto pt-7"><a href="#formulario" class="inline-flex h-9 w-fit items-center rounded-md border border-slate-300 px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a></div>
+    </article>
+
+    <!-- 03 Arquitectura y costes -->
+    <article class="flex flex-col p-6 lg:p-7">
+      <div class="flex flex-wrap items-center gap-2" aria-hidden="true">
+        <span class="rounded-full border border-linea bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">Factura cloud</span>
+        <i data-lucide="arrow-right" class="h-3.5 w-3.5 text-slate-400"></i>
+        <span class="rounded-full bg-navy px-2.5 py-1 font-mono text-[11px] text-white">Plan priorizado</span>
+        <span class="rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc">6 y 12 meses</span>
+      </div>
+      <i data-lucide="chart-column-increasing" class="mt-8 h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Arquitectura y costes</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Revisamos lo que ya tienes en la nube: qué se paga y no se usa, qué está sobredimensionado y qué falla por diseño. Entregamos un plan de cambios priorizado por ahorro y riesgo, y lo ejecutamos si quieres.</p>
+      <ul class="mt-5 space-y-2 text-[13px] text-slate-700">
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Revisión de arquitectura y escalado</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Copias de seguridad y recuperación</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Análisis línea a línea de la factura cloud</li>
+        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Hoja de ruta a 6 y 12 meses</li>
+      </ul>
+      <div class="mt-auto pt-7"><a href="#formulario" class="inline-flex h-9 w-fit items-center rounded-md border border-slate-300 px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a></div>
+    </article>
+  </div>
+
+  <!-- Herramientas -->
+  <div class="mt-6 grid overflow-hidden rounded-xl border border-linea lg:grid-cols-[1fr_1.2fr]">
+    <div class="p-6 lg:p-8">
+      <i data-lucide="blocks" class="h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Trabajamos con las herramientas que ya usas.</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">No te obligamos a cambiar de proveedor. Partimos de tu infraestructura actual y elegimos la pieza adecuada para cada problema.</p>
+    </div>
+    <ul class="flex flex-wrap content-center gap-2.5 border-t border-linea bg-fondo p-6 lg:border-l lg:border-t-0 lg:p-8" aria-label="Tecnologías">
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">AWS</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">Microsoft Azure</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">Google Cloud</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">Kubernetes</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">Terraform</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">Docker</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">PostgreSQL</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">n8n</li>
+      <li class="rounded-md border border-linea bg-white px-3 py-1.5 font-mono text-[12px] text-tinta">Python</li>
+    </ul>
+  </div>
+</section>
+
+<!-- =====================================================================
+     CÓMO TRABAJAMOS
+     ===================================================================== -->
+<section id="proceso" class="border-t border-linea px-5 py-16 lg:px-8 lg:py-20">
+  <div class="grid gap-10 lg:grid-cols-2 lg:items-end">
+    <div>
+      <span class="inline-block rounded-md bg-esm-tint px-2 py-1 font-mono text-[11px] font-medium text-teal-osc">Cómo trabajamos</span>
+      <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight text-tinta sm:text-[34px]">
+        Cuatro fases, cada una con un entregable concreto.
+      </h2>
+    </div>
+    <p class="text-[15px] leading-relaxed text-slate-600">
+      Sabes en todo momento en qué punto está el proyecto, qué se ha entregado y qué viene después. Puedes parar al final de cualquier fase.
+    </p>
+  </div>
+
+  <ol class="mt-12 grid overflow-hidden rounded-xl border border-linea sm:grid-cols-2 lg:grid-cols-4">
+    <li class="flex flex-col border-b border-linea p-6 sm:border-r lg:border-b-0">
+      <span class="font-mono text-[12px] text-teal-osc">01</span>
+      <h3 class="mt-3 text-[16px] font-semibold text-tinta">Diagnóstico</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Auditamos tu infraestructura, tus procesos y tu factura. Hablamos con quien opera los sistemas cada día, no solo con dirección.</p>
+      <div class="mt-auto pt-6"><div class="border-t border-linea pt-4">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Entregable</p>
+        <p class="mt-1 text-[13px] font-medium text-tinta">Informe de situación con riesgos y prioridades</p>
+      </div></div>
+    </li>
+    <li class="flex flex-col border-b border-linea p-6 lg:border-b-0 lg:border-r">
+      <span class="font-mono text-[12px] text-teal-osc">02</span>
+      <h3 class="mt-3 text-[16px] font-semibold text-tinta">Propuesta</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Un plan por fases con alcance, plazos y coste cerrados. Sabes qué se hace, cuándo y cuánto cuesta antes de empezar.</p>
+      <div class="mt-auto pt-6"><div class="border-t border-linea pt-4">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Entregable</p>
+        <p class="mt-1 text-[13px] font-medium text-tinta">Plan de trabajo y presupuesto detallado</p>
+      </div></div>
+    </li>
+    <li class="flex flex-col border-b border-linea p-6 sm:border-b-0 sm:border-r">
+      <span class="font-mono text-[12px] text-teal-osc">03</span>
+      <h3 class="mt-3 text-[16px] font-semibold text-tinta">Ejecución</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Fases cortas con entregas verificables. Cada cambio en producción tiene una ventana acordada y un plan de vuelta atrás.</p>
+      <div class="mt-auto pt-6"><div class="border-t border-linea pt-4">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Entregable</p>
+        <p class="mt-1 text-[13px] font-medium text-tinta">Infraestructura en producción y documentada</p>
+      </div></div>
+    </li>
+    <li class="flex flex-col p-6">
+      <span class="font-mono text-[12px] text-teal-osc">04</span>
+      <h3 class="mt-3 text-[16px] font-semibold text-tinta">Soporte</h3>
+      <p class="mt-2 text-[14px] leading-relaxed text-slate-600">No desaparecemos tras la entrega. Monitorizamos, resolvemos incidencias y formamos a tu equipo para que sea autónomo.</p>
+      <div class="mt-auto pt-6"><div class="border-t border-linea pt-4">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Entregable</p>
+        <p class="mt-1 text-[13px] font-medium text-tinta">Monitorización, formación y canal de soporte</p>
+      </div></div>
+    </li>
+  </ol>
+</section>
+
+<!-- =====================================================================
+     SOLICITAR AUDITORÍA (formulario conectado a Supabase)
+     ===================================================================== -->
+<section id="contacto-auditoria" class="border-t border-linea bg-fondo px-5 py-16 lg:px-8 lg:py-20">
+  <div id="formulario" class="grid gap-12 lg:grid-cols-[1fr_1.15fr]">
+
+    <div>
+      <span class="inline-block rounded-md bg-esm-tint px-2 py-1 font-mono text-[11px] font-medium text-teal-osc">Solicitar auditoría</span>
+      <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight text-tinta sm:text-[34px]">
+        Cuéntanos qué tienes y qué te está frenando.
+      </h2>
+      <p class="mt-4 text-[15px] leading-relaxed text-slate-600">
+        Con tres datos nos basta para empezar. Si nos describes tu infraestructura actual y el problema que quieres resolver, llegaremos a la primera reunión con los deberes hechos.
+      </p>
+
+      <h3 class="mt-10 text-[14px] font-semibold text-tinta">Qué pasa después de enviar el formulario</h3>
+      <ol class="mt-4 space-y-4">
+        <li class="flex gap-4"><span class="font-mono text-[13px] text-teal-osc">1</span><p class="text-[14px] leading-relaxed text-slate-600">Leemos tu solicitud y te respondemos en menos de 24 horas laborables.</p></li>
+        <li class="flex gap-4"><span class="font-mono text-[13px] text-teal-osc">2</span><p class="text-[14px] leading-relaxed text-slate-600">Concertamos una videollamada con tu equipo técnico para revisar la infraestructura.</p></li>
+        <li class="flex gap-4"><span class="font-mono text-[13px] text-teal-osc">3</span><p class="text-[14px] leading-relaxed text-slate-600">Te enviamos un informe con riesgos, prioridades y una estimación de ahorro. Sin coste ni compromiso.</p></li>
+      </ol>
+
+      <p class="mt-10 flex items-start gap-2 border-t border-linea pt-6 font-mono text-[12px] leading-relaxed text-slate-500">
+        <i data-lucide="corner-down-right" class="mt-0.5 h-4 w-4 shrink-0 text-teal-osc" aria-hidden="true"></i>
+        Tu solicitud entra directamente en el pipeline del CRM que has visto arriba.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-linea bg-white p-6 shadow-marco sm:p-8">
+      <form id="audit-form" novalidate autocomplete="on" class="space-y-5">
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="full-name" class="block text-[13px] font-semibold text-tinta">Nombre completo</label>
+            <input id="full-name" name="nombre" type="text" required autocomplete="name"
+                   class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
+          </div>
+          <div>
+            <label for="company" class="block text-[13px] font-semibold text-tinta">Empresa</label>
+            <input id="company" name="empresa" type="text" required autocomplete="organization"
+                   class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
+          </div>
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="email" class="block text-[13px] font-semibold text-tinta">Email de trabajo</label>
+            <input id="email" name="email" type="email" required autocomplete="email"
+                   class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
+          </div>
+          <div>
+            <label for="phone" class="flex items-baseline justify-between text-[13px] font-semibold text-tinta">Teléfono <span class="text-[12px] font-normal text-slate-500">Opcional</span></label>
+            <input id="phone" name="telefono" type="tel" autocomplete="tel" placeholder="+34 600 000 000"
+                   class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
+          </div>
+        </div>
+
+        <div>
+          <label for="details" class="flex items-baseline justify-between text-[13px] font-semibold text-tinta">Infraestructura actual y objetivo <span class="text-[12px] font-normal text-slate-500">Opcional</span></label>
+          <textarea id="details" name="mensaje" rows="5"
+                    placeholder="Por ejemplo: dos servidores propios con el ERP y la base de datos, copias manuales cada noche. Queremos pasar a AWS sin parar la facturación."
+                    class="mt-1.5 w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2.5 text-[14px] leading-relaxed text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"></textarea>
+        </div>
+
+        <div class="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
+          <button id="submit-btn" type="submit"
+                  class="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-navy px-5 text-[14px] font-semibold text-white transition-colors hover:bg-tinta disabled:cursor-not-allowed disabled:opacity-60">
+            <span class="hidden" id="submit-spinner"><i data-lucide="loader-circle" class="h-4 w-4 animate-spin" aria-hidden="true"></i></span>
+            <span id="submit-label">Solicitar auditoría técnica</span>
+            <span class="inline-flex" id="submit-arrow"><i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></span>
+          </button>
+          <p class="text-[12px] leading-relaxed text-slate-500 sm:max-w-[210px] sm:text-right">Solo usamos tus datos para responder a esta solicitud.</p>
+        </div>
+
+        <div id="form-feedback" role="status" aria-live="polite" class="hidden items-start gap-3 rounded-md border border-esmeralda/25 bg-esm-tint px-4 py-3 text-[13px] font-medium text-teal-osc">
+          <i data-lucide="circle-check" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></i>
+          <p>¡Solicitud recibida! Te respondemos en menos de 24 horas laborables.</p>
+        </div>
+        <div id="form-error" role="alert" aria-live="assertive" class="hidden items-start gap-3 rounded-md border border-err/20 bg-err-fondo px-4 py-3 text-[13px] font-medium text-err-texto">
+          <i data-lucide="circle-alert" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></i>
+          <p id="form-error-text">No hemos podido registrar tu solicitud. Inténtalo de nuevo en unos segundos.</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<!-- =====================================================================
+     PIE
+     ===================================================================== -->
+<footer class="border-t border-linea">
+  <div class="mx-auto grid max-w-6xl gap-10 border-x border-linea px-5 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:px-8">
+    <div>
+      <img src="./img/logo-agussolve.png" alt="AgusSolve · Tu negocio, en la nube" width="720" height="157" class="h-10 w-auto"/>
+      <p class="mt-4 max-w-xs text-[13px] leading-relaxed text-slate-600">Consultora de arquitectura cloud y automatización de procesos para empresas.</p>
+    </div>
+    <nav aria-label="Servicios">
+      <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Servicios</p>
+      <ul class="mt-4 space-y-2.5 text-[13px]">
+        <li><a href="#servicios" class="text-slate-700 hover:text-tinta">Migración a la nube</a></li>
+        <li><a href="#servicios" class="text-slate-700 hover:text-tinta">Automatización de procesos</a></li>
+        <li><a href="#servicios" class="text-slate-700 hover:text-tinta">Arquitectura y costes</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Empresa">
+      <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">AgusSolve</p>
+      <ul class="mt-4 space-y-2.5 text-[13px]">
+        <li><a href="#crm" class="text-slate-700 hover:text-tinta">El CRM por dentro</a></li>
+        <li><a href="#proceso" class="text-slate-700 hover:text-tinta">Cómo trabajamos</a></li>
+        <li><a href="#formulario" class="text-slate-700 hover:text-tinta">Solicitar auditoría</a></li>
+      </ul>
+    </nav>
+    <div>
+      <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Contacto</p>
+      <p class="mt-4 text-[13px] leading-relaxed text-slate-700">La forma más rápida de hablar con nosotros es el formulario de auditoría. Respondemos en menos de 24 horas laborables.</p>
+      <a href="#formulario" class="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-teal-osc hover:underline">Ir al formulario <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i></a>
+    </div>
+  </div>
+  <div class="border-t border-linea">
+    <div class="mx-auto flex max-w-6xl flex-col gap-2 border-x border-linea px-5 py-5 font-mono text-[11px] text-slate-500 sm:flex-row sm:justify-between lg:px-8">
+      <p>© 2026 AgusSolve. Todos los derechos reservados.</p>
+      <p>Arquitectura cloud y automatización de procesos.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- =====================================================================
+     Lucide Icons (versión fijada: una mayor puede renombrar iconos)
+     ===================================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+<script>
   (function () {
-    'use strict';
+    function pintar() { if (window.lucide) window.lucide.createIcons(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintar);
+    else pintar();
+  })();
+</script>
 
-    // --------------------------------------------------------------------
-    // 1. Configuración
-    // La ANON_KEY es pública por diseño: RLS es lo que protege los datos.
-    // Si defines window.AGUSSOLVE_CONFIG en config.js, tiene prioridad.
-    // --------------------------------------------------------------------
-    var CFG = window.AGUSSOLVE_CONFIG || {};
-    var SUPABASE_URL      = CFG.SUPABASE_URL      || 'https://TU_PROYECTO.supabase.co';
-    var SUPABASE_ANON_KEY = CFG.SUPABASE_ANON_KEY || 'TU_ANON_KEY_AQUI';
+<!-- =====================================================================
+     Pestañas de "El CRM por dentro" (solo interfaz, no toca Supabase)
+     ===================================================================== -->
+<script>
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+    if (!tabs.length) return;
 
-    var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: false }   // la landing no necesita sesión
-    });
-
-    // --------------------------------------------------------------------
-    // 2. Referencias al DOM (IDs existentes en el prototipo de UI)
-    // --------------------------------------------------------------------
-    var form      = document.getElementById('audit-form');
-    var elNombre  = document.getElementById('full-name');
-    var elEmpresa = document.getElementById('company');
-    var elEmail   = document.getElementById('email');
-    var elTelefono= document.getElementById('phone');
-    var elMensaje = document.getElementById('details');
-
-    var btn       = document.getElementById('submit-btn');
-    var spinner   = document.getElementById('submit-spinner');
-    var btnLabel  = document.getElementById('submit-label');
-    var btnArrow  = document.getElementById('submit-arrow');
-
-    var okBox     = document.getElementById('form-feedback');
-    var errBox    = document.getElementById('form-error');
-    var errText   = document.getElementById('form-error-text');
-
-    if (!form) return;
-
-    // --------------------------------------------------------------------
-    // 3. Helpers de UI
-    // --------------------------------------------------------------------
-    function show(el) { el.classList.remove('hidden'); el.classList.add('flex'); }
-    function hide(el) { el.classList.add('hidden');    el.classList.remove('flex'); }
-
-    function setLoading(isLoading) {
-      btn.disabled = isLoading;
-      btnLabel.textContent = isLoading ? 'Enviando solicitud…' : 'Solicitar auditoría técnica';
-      spinner.classList.toggle('hidden', !isLoading);
-      btnArrow.classList.toggle('hidden', isLoading);
-    }
-
-    function fail(msg) {
-      errText.textContent = msg;
-      show(errBox);
-    }
-
-    function markInvalid(el) {
-      el.classList.add('ring-2', 'ring-error');
-      el.addEventListener('input', function clear() {
-        el.classList.remove('ring-2', 'ring-error');
-        el.removeEventListener('input', clear);
+    function activar(tab, enfocar) {
+      tabs.forEach(function (t) {
+        var activa = t === tab;
+        t.setAttribute('aria-selected', activa ? 'true' : 'false');
+        t.tabIndex = activa ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).classList.toggle('hidden', !activa);
       });
+      if (enfocar) tab.focus();
     }
 
-    // --------------------------------------------------------------------
-    // 4. Validación en cliente (la de verdad vive en los CHECK de Postgres)
-    // --------------------------------------------------------------------
-    var EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
-    function validar(datos) {
-      if (datos.nombre.length < 2)   { markInvalid(elNombre);  return 'Indica tu nombre completo.'; }
-      if (datos.empresa.length < 2)  { markInvalid(elEmpresa); return 'Indica el nombre de tu empresa.'; }
-      if (!EMAIL_RE.test(datos.email)) { markInvalid(elEmail); return 'Revisa el formato del email corporativo.'; }
-      return null;
-    }
-
-    // --------------------------------------------------------------------
-    // 5. Envío
-    // --------------------------------------------------------------------
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault();          // sin recarga de página
-      hide(okBox);
-      hide(errBox);
-
-      var datos = {
-        nombre:   elNombre.value.trim(),
-        empresa:  elEmpresa.value.trim(),
-        email:    elEmail.value.trim().toLowerCase(),
-        telefono: elTelefono.value.trim() || null,
-        mensaje:  elMensaje.value.trim() || null,
-        estado:   'nuevo_lead'         // exigido por la policy de INSERT
-      };
-
-      var errorValidacion = validar(datos);
-      if (errorValidacion) { fail(errorValidacion); return; }
-
-      setLoading(true);
-
-      try {
-        // Sin .select(): el rol `anon` tiene INSERT pero no SELECT,
-        // así que pedir la fila de vuelta provocaría un error de RLS.
-        var res = await db.from('oportunidades').insert(datos);
-
-        if (res.error) {
-          console.error('[AgusSolve] Error de Supabase:', res.error);
-          fail('No hemos podido registrar tu solicitud. Inténtalo de nuevo en unos segundos.');
-          return;
-        }
-
-        form.reset();                  // limpia el formulario
-        show(okBox);
-        okBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-      } catch (e) {
-        console.error('[AgusSolve] Fallo de red:', e);
-        fail('No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.');
-      } finally {
-        setLoading(false);
-      }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { activar(tab, false); });
+      // Flechas, Inicio y Fin, como pide el patrón de pestañas de WAI-ARIA
+      tab.addEventListener('keydown', function (e) {
+        var destino = null;
+        if (e.key === 'ArrowRight') destino = tabs[(i + 1) % tabs.length];
+        if (e.key === 'ArrowLeft')  destino = tabs[(i - 1 + tabs.length) % tabs.length];
+        if (e.key === 'Home') destino = tabs[0];
+        if (e.key === 'End')  destino = tabs[tabs.length - 1];
+        if (destino) { e.preventDefault(); activar(destino, true); }
+      });
     });
   })();
-  </script>
+</script>
+
+
+<!-- =====================================================================
+     Formulario → Supabase (tabla oportunidades). No tocar la lógica de datos.
+     ===================================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+
+<!-- Config opcional generada en build (ver guía de Vercel). Si no existe,
+     se usan las constantes de abajo. El 404 es inofensivo. -->
+<script src="./config.js" onerror="void 0"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  // --------------------------------------------------------------------
+  // 1. Configuración
+  // La ANON_KEY es pública por diseño: RLS es lo que protege los datos.
+  // Si defines window.AGUSSOLVE_CONFIG en config.js, tiene prioridad.
+  // --------------------------------------------------------------------
+  var CFG = window.AGUSSOLVE_CONFIG || {};
+  var SUPABASE_URL      = CFG.SUPABASE_URL      || 'https://TU_PROYECTO.supabase.co';
+  var SUPABASE_ANON_KEY = CFG.SUPABASE_ANON_KEY || 'TU_ANON_KEY_AQUI';
+
+  var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false }   // la landing no necesita sesión
+  });
+
+  // --------------------------------------------------------------------
+  // 2. Referencias al DOM (IDs existentes en el prototipo de UI)
+  // --------------------------------------------------------------------
+  var form      = document.getElementById('audit-form');
+  var elNombre  = document.getElementById('full-name');
+  var elEmpresa = document.getElementById('company');
+  var elEmail   = document.getElementById('email');
+  var elTelefono= document.getElementById('phone');
+  var elMensaje = document.getElementById('details');
+
+  var btn       = document.getElementById('submit-btn');
+  var spinner   = document.getElementById('submit-spinner');
+  var btnLabel  = document.getElementById('submit-label');
+  var btnArrow  = document.getElementById('submit-arrow');
+
+  var okBox     = document.getElementById('form-feedback');
+  var errBox    = document.getElementById('form-error');
+  var errText   = document.getElementById('form-error-text');
+
+  if (!form) return;
+
+  // --------------------------------------------------------------------
+  // 3. Helpers de UI
+  // --------------------------------------------------------------------
+  function show(el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+  function hide(el) { el.classList.add('hidden');    el.classList.remove('flex'); }
+
+  function setLoading(isLoading) {
+    btn.disabled = isLoading;
+    btnLabel.textContent = isLoading ? 'Enviando solicitud…' : 'Solicitar auditoría técnica';
+    spinner.classList.toggle('hidden', !isLoading);
+    btnArrow.classList.toggle('hidden', isLoading);
+  }
+
+  function fail(msg) {
+    errText.textContent = msg;
+    show(errBox);
+  }
+
+  function markInvalid(el) {
+    el.classList.add('ring-2', 'ring-error');
+    el.addEventListener('input', function clear() {
+      el.classList.remove('ring-2', 'ring-error');
+      el.removeEventListener('input', clear);
+    });
+  }
+
+  // --------------------------------------------------------------------
+  // 4. Validación en cliente (la de verdad vive en los CHECK de Postgres)
+  // --------------------------------------------------------------------
+  var EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  function validar(datos) {
+    if (datos.nombre.length < 2)   { markInvalid(elNombre);  return 'Indica tu nombre completo.'; }
+    if (datos.empresa.length < 2)  { markInvalid(elEmpresa); return 'Indica el nombre de tu empresa.'; }
+    if (!EMAIL_RE.test(datos.email)) { markInvalid(elEmail); return 'Revisa el formato del email corporativo.'; }
+    return null;
+  }
+
+  // --------------------------------------------------------------------
+  // 5. Envío
+  // --------------------------------------------------------------------
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();          // sin recarga de página
+    hide(okBox);
+    hide(errBox);
+
+    var datos = {
+      nombre:   elNombre.value.trim(),
+      empresa:  elEmpresa.value.trim(),
+      email:    elEmail.value.trim().toLowerCase(),
+      telefono: elTelefono.value.trim() || null,
+      mensaje:  elMensaje.value.trim() || null,
+      estado:   'nuevo_lead'         // exigido por la policy de INSERT
+    };
+
+    var errorValidacion = validar(datos);
+    if (errorValidacion) { fail(errorValidacion); return; }
+
+    setLoading(true);
+
+    try {
+      // Sin .select(): el rol `anon` tiene INSERT pero no SELECT,
+      // así que pedir la fila de vuelta provocaría un error de RLS.
+      var res = await db.from('oportunidades').insert(datos);
+
+      if (res.error) {
+        console.error('[AgusSolve] Error de Supabase:', res.error);
+        fail('No hemos podido registrar tu solicitud. Inténtalo de nuevo en unos segundos.');
+        return;
+      }
+
+      form.reset();                  // limpia el formulario
+      show(okBox);
+      okBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    } catch (e) {
+      console.error('[AgusSolve] Fallo de red:', e);
+      fail('No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.');
+    } finally {
+      setLoading(false);
+    }
+  });
+})();
+</script>
 </body>
 </html>

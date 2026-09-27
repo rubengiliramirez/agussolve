@@ -13,9 +13,14 @@ import type { Config } from 'tailwindcss';
  */
 const config: Config = {
   darkMode: 'class',
+  // Incluye src/types: ahí viven las clases de color de las fases del
+  // pipeline (COLUMNAS_PIPELINE). Si Tailwind no escanea ese archivo, no
+  // genera esas clases y los puntos, chips y barras salen sin color.
   content: [
     './src/app/**/*.{ts,tsx}',
     './src/components/**/*.{ts,tsx}',
+    './src/types/**/*.{ts,tsx}',
+    './src/lib/**/*.{ts,tsx}',
   ],
   theme: {
     extend: {
