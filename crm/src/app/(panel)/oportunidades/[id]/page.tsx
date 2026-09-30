@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation';
 import { registrarInteraccion, guardarTarea } from '@/app/actions/crm';
 import { anadirServicio } from '@/app/actions/oportunidades';
 import { CamposInteraccion } from '@/components/CamposInteraccion';
+import { CamposLineaServicio } from '@/components/CamposLineaServicio';
 import { CamposTarea } from '@/components/CamposTarea';
 import { FichaOportunidad } from '@/components/FichaOportunidad';
 import { FormularioModal } from '@/components/FormularioModal';
 import { LineasServicio } from '@/components/LineasServicio';
-import { CabeceraPagina, Campo, Chip, claseInput, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
-import { euros, fechaHora } from '@/lib/formato';
+import { CabeceraPagina, Chip, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
+import { euros, fechaCorta, fechaHora } from '@/lib/formato';
 import { sesionActual } from '@/lib/sesion';
 import {
   ETIQUETAS_ESTADO, ETIQUETAS_INTERACCION,
@@ -19,10 +20,11 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export default async function FichaOportunidadPage({ params }: { params: { id: string } }) {
+export default async function FichaOportunidadPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const { supabase } = await sesionActual();
 
-  const { data } = await supabase.from('oportunidades').select('*').eq('id', params.id).single();
+  const { data } = await supabase.from('oportunidades').select('*').eq('id', id).single();
   if (!data) notFound();
   const oportunidad = data as Oportunidad;
 
@@ -91,9 +93,9 @@ export default async function FichaOportunidadPage({ params }: { params: { id: s
         <Metrica valor={`${oportunidad.probabilidad}%`} etiqueta="Probabilidad de éxito" acento="text-brand-teal" />
         <Metrica valor={euros(oportunidad.valor_ponderado)} etiqueta="Valor ponderado" acento="text-brand-emerald" />
         <Metrica
-          valor={oportunidad.fecha_cierre_prevista ?? '—'}
+          valor={fechaCorta(oportunidad.fecha_cierre_prevista)}
           etiqueta="Cierre previsto"
-          nota={oportunidad.fecha_cierre_real ? `Cerrada el ${oportunidad.fecha_cierre_real}` : undefined}
+          nota={oportunidad.fecha_cierre_real ? `Cerrada el ${fechaCorta(oportunidad.fecha_cierre_real)}` : undefined}
         />
       </section>
 
@@ -152,31 +154,7 @@ export default async function FichaOportunidadPage({ params }: { params: { id: s
                   variante="secundario"
                 >
                   <input type="hidden" name="oportunidad_id" value={oportunidad.id} />
-                  <div className="grid grid-cols-1 gap-space-md sm:grid-cols-3">
-                    <div className="sm:col-span-3">
-                      <Campo etiqueta="Servicio" nombre="servicio_id">
-                        <select id="servicio_id" name="servicio_id" required className={claseInput}>
-                          {servicios.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.nombre} — {euros(s.precio_base)}
-                            </option>
-                          ))}
-                        </select>
-                      </Campo>
-                    </div>
-                    <Campo etiqueta="Cantidad" nombre="cantidad">
-                      <input id="cantidad" name="cantidad" type="number" min="1" defaultValue={1} className={claseInput} />
-                    </Campo>
-                    <div className="sm:col-span-2">
-                      <Campo etiqueta="Precio unitario (€)" nombre="precio_unitario">
-                        <input id="precio_unitario" name="precio_unitario" type="number" min="0" step="100" defaultValue={0} className={claseInput} />
-                      </Campo>
-                    </div>
-                  </div>
-                  <p className="font-body-sm text-[12px] text-on-surface-variant">
-                    El valor total de la oportunidad se recalcula solo: lo hace un trigger de
-                    Postgres, no la aplicación.
-                  </p>
+                  <CamposLineaServicio servicios={servicios} />
                 </FormularioModal>
               }
             >

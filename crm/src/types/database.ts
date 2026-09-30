@@ -97,6 +97,8 @@ export interface Oportunidad {
   fecha_cierre_prevista: string | null;
   fecha_cierre_real: string | null;
   motivo_perdida: string | null;
+  /** 'web' si entró por el formulario de la landing, 'crm' si la dio de alta el equipo. */
+  origen?: 'web' | 'crm';
   fecha_creacion: string;
   fecha_actualizacion: string;
 }

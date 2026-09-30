@@ -9,56 +9,28 @@
 <meta property="og:title" content="AgusSolve · Tu negocio, en la nube"/>
 <meta property="og:description" content="Arquitectura cloud, migraciones sin interrupciones y automatización de procesos para empresas que no pueden parar."/>
 <meta property="og:type" content="website"/>
+<link rel="canonical" href="{{sitio.url}}/"/>
+<meta name="robots" content="index, follow"/>
+<meta property="og:url" content="{{sitio.url}}/"/>
+<meta property="og:site_name" content="AgusSolve"/>
+<meta property="og:locale" content="es_ES"/>
+<meta property="og:image" content="{{sitio.url}}/img/og-agussolve.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="AgusSolve · Arquitectura cloud y automatización para empresas"/>
+<meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" type="image/png" href="./img/icono-agussolve.png"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="apple-touch-icon" href="./img/apple-touch-icon.png"/>
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script id="tailwind-config">
-  tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          // Paleta de DESIGN.md
-          tinta:      '#00162c',  // titulares
-          navy:       '#072b4a',  // botón principal, bloques de contraste
-          teal:       '#00bfa5',  // acento puntual
-          'teal-osc': '#006b5c',  // acento sobre fondo claro
-          esmeralda:  '#05b084',  // estados de éxito
-          'esm-tint': '#e6f8f3',  // fondo de chips de éxito
-          fondo:      '#faf8ff',  // superficie de la marca
-          linea:      '#e2e8f0',  // bordes de 1px
-          'err':      '#ba1a1a',
-          'err-fondo':'#ffdad6',
-          'err-texto':'#93000a',
-        },
-        fontFamily: {
-          sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-        },
-        boxShadow: {
-          marco: '0 1px 2px rgba(15,23,42,.04), 0 12px 32px -12px rgba(7,43,74,.18)',
-        },
-      },
-    },
-  };
-</script>
-<style>
-  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { -webkit-font-smoothing: antialiased; }
-  /* Retícula fina de fondo, como hilo conductor de toda la página */
-  .reticula {
-    background-image:
-      linear-gradient(to right, rgba(226,232,240,.55) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(226,232,240,.55) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
-    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
-  }
-  [role="tab"][aria-selected="true"] { background:#fff; color:#00162c; box-shadow:0 1px 2px rgba(15,23,42,.08), 0 0 0 1px #e2e8f0; }
-</style>
+<!-- Fuentes y estilos servidos desde nuestro propio dominio: sin peticiones
+     a Google Fonts ni al CDN de Tailwind. estilos.css se genera en el build
+     (npm run build) a partir de src/estilos.css y tailwind.config.js. -->
+<link rel="preload" href="./fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="stylesheet" href="./estilos.css"/>
+
+<!-- Vercel Web Analytics: sin cookies. Si no está activado en el panel de
+     Vercel, esta petición devuelve 404 y no pasa nada. -->
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 
 <body class="bg-white font-sans text-slate-700">
@@ -79,7 +51,7 @@
       <a href="#proceso" class="text-[13px] font-medium text-slate-600 transition-colors hover:text-tinta">Cómo trabajamos</a>
     </nav>
     <a href="#formulario" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-navy px-4 text-[13px] font-semibold text-white transition-colors hover:bg-tinta">
-      Solicitar auditoría <i data-lucide="chevrons-right" class="h-4 w-4" aria-hidden="true"></i>
+      Solicitar auditoría <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevrons-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>
     </a>
   </div>
 </header>
@@ -111,14 +83,14 @@
 
     <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
       <a href="#formulario" class="inline-flex h-11 items-center gap-2 rounded-md bg-navy px-5 text-[14px] font-semibold text-white transition-colors hover:bg-tinta">
-        Solicitar auditoría técnica <i data-lucide="chevrons-right" class="h-4 w-4" aria-hidden="true"></i>
+        Solicitar auditoría técnica <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevrons-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>
       </a>
       <a href="#proceso" class="inline-flex h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-5 text-[14px] font-semibold text-tinta transition-colors hover:border-slate-400 hover:bg-slate-50">
-        <i data-lucide="circle-play" class="h-4 w-4 text-teal-osc" aria-hidden="true"></i> Ver cómo trabajamos
+        <svg class="h-4 w-4 text-teal-osc" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-route"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg> Ver cómo trabajamos
       </a>
     </div>
     <a href="#crm" class="mt-5 inline-flex items-center gap-1 font-mono text-[12px] text-slate-500 underline-offset-4 hover:text-tinta hover:underline">
-      Ver nuestro CRM por dentro <i data-lucide="arrow-down" class="h-3.5 w-3.5" aria-hidden="true"></i>
+      Ver nuestro CRM por dentro <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-arrow-down"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
     </a>
   </div>
 
@@ -131,7 +103,7 @@
         <span class="h-2.5 w-2.5 rounded-full bg-slate-300"></span>
         <span class="ml-3 font-mono text-[11px] text-slate-500">CRM AgusSolve · Pipeline</span>
       </div>
-      <img src="./img/crm-pipeline.webp" width="3360" height="2000" alt="Pantalla del pipeline del CRM de AgusSolve: oportunidades repartidas en columnas por fase, con valor, probabilidad y responsable de cada una." class="block h-auto w-full" fetchpriority="high"/>
+      <img src="./img/crm-pipeline-1600.webp" srcset="./img/crm-pipeline-1024.webp 1024w, ./img/crm-pipeline-1600.webp 1600w, ./img/crm-pipeline-2400.webp 2400w, ./img/crm-pipeline.webp 3360w" sizes="(min-width: 1100px) 1024px, 100vw" width="3360" height="2000" alt="Pantalla del pipeline del CRM de AgusSolve: oportunidades repartidas en columnas por fase, con valor, probabilidad y responsable de cada una." class="block h-auto w-full" fetchpriority="high"/>
       <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white via-white/70 to-transparent" aria-hidden="true"></div>
     </div>
   </figure>
@@ -178,10 +150,10 @@
       <span class="inline-block rotate-1 sm:rotate-3 sm:absolute sm:right-[8%] sm:top-[82%] whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-sm bg-err-fondo text-err-texto">Nadie contestó a ese cliente</span>
     </div>
     <ul class="space-y-3 border-t border-linea px-5 py-8 text-[14px] lg:px-8">
-      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Clientes repartidos entre correos, hojas de cálculo y notas.</li>
-      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Nadie sabe quién atendió al último lead ni qué se le prometió.</li>
-      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Servidores propios sin copias verificadas ni plan de recuperación.</li>
-      <li class="flex gap-3"><i data-lucide="circle-x" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" aria-hidden="true"></i>Procesos que dependen de que una persona concreta se acuerde.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-x"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Clientes repartidos entre correos, hojas de cálculo y notas.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-x"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Nadie sabe quién atendió al último lead ni qué se le prometió.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-x"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Servidores propios sin copias verificadas ni plan de recuperación.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-err" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-x"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Procesos que dependen de que una persona concreta se acuerde.</li>
     </ul>
   </div>
 
@@ -196,18 +168,18 @@
       <div class="absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl border border-slate-300 bg-white shadow-marco">
         <img src="./img/icono-agussolve.png" alt="" width="256" height="256" class="h-12 w-12"/>
       </div>
-      <span class="absolute left-[50%] top-[10%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><i data-lucide="mail" class="h-5 w-5"></i></span>
-      <span class="absolute left-[85%] top-[30%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><i data-lucide="message-circle" class="h-5 w-5"></i></span>
-      <span class="absolute left-[85%] top-[70%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><i data-lucide="calendar-days" class="h-5 w-5"></i></span>
-      <span class="absolute left-[50%] top-[90%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><i data-lucide="database" class="h-5 w-5"></i></span>
-      <span class="absolute left-[15%] top-[70%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><i data-lucide="cloud" class="h-5 w-5"></i></span>
-      <span class="absolute left-[15%] top-[30%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><i data-lucide="workflow" class="h-5 w-5"></i></span>
+      <span class="absolute left-[50%] top-[10%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-mail"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+      <span class="absolute left-[85%] top-[30%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-message-circle"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
+      <span class="absolute left-[85%] top-[70%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-calendar-days"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg></span>
+      <span class="absolute left-[50%] top-[90%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-database"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg></span>
+      <span class="absolute left-[15%] top-[70%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-teal-osc shadow-sm"><svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-cloud"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
+      <span class="absolute left-[15%] top-[30%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-linea bg-white text-navy shadow-sm"><svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-workflow"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg></span>
     </div>
     <ul class="space-y-3 border-t border-linea px-5 py-8 text-[14px] lg:px-8">
-      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Cada solicitud entra sola en el CRM y se asigna a una persona.</li>
-      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Tareas, correos y recordatorios que se generan sin intervención.</li>
-      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Infraestructura en la nube con copias y monitorización.</li>
-      <li class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" aria-hidden="true"></i>Flujos documentados que tu equipo puede mantener.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Cada solicitud entra sola en el CRM y se asigna a una persona.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Tareas, correos y recordatorios que se generan sin intervención.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Infraestructura en la nube con copias y monitorización.</li>
+      <li class="flex gap-3"><svg class="mt-0.5 h-[18px] w-[18px] shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Flujos documentados que tu equipo puede mantener.</li>
     </ul>
   </div>
 </section>
@@ -223,6 +195,9 @@
     </h2>
     <p class="mt-4 text-[15px] leading-relaxed text-slate-600">
       El formulario de esta página alimenta nuestro propio CRM. Así seguimos a cada cliente, y así podemos automatizar tu proceso comercial.
+    </p>
+    <p class="mt-3 text-[13px] leading-relaxed text-slate-500">
+      Es nuestra herramienta interna, no un producto que vendamos. Te la enseñamos porque es un ejemplo real de lo que construimos: si tu equipo necesita algo parecido, lo diseñamos a medida sobre tus sistemas.
     </p>
   </div>
 
@@ -240,61 +215,56 @@
     <!-- Cada panel: captura a la izquierda, explicación a la derecha -->
     <div role="tabpanel" id="panel-pipeline" aria-labelledby="tab-pipeline" class="grid lg:grid-cols-[1.7fr_1fr]">
       <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
-        <img src="./img/crm-pipeline-cierre.webp" width="2880" height="1800" loading="lazy" alt="Pipeline del CRM desplazado hasta las fases de cierre: negociación, ganadas y perdidas." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+        <img src="./img/crm-pipeline-cierre-1440.webp" srcset="./img/crm-pipeline-cierre-800.webp 800w, ./img/crm-pipeline-cierre-1440.webp 1440w, ./img/crm-pipeline-cierre.webp 2880w" sizes="(min-width: 1024px) 660px, 100vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Pipeline del CRM desplazado hasta las fases de cierre: negociación, ganadas y perdidas." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
       </div>
       <div class="flex flex-col justify-center p-6 sm:p-8">
         <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Pipeline</span>
         <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Todo el embudo, de un vistazo.</h3>
         <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Seis fases, del primer contacto al cierre. Cada oportunidad lleva su valor, su probabilidad y su responsable, y cambia de fase arrastrándola.</p>
-        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
       </div>
     </div>
 
     <div role="tabpanel" id="panel-contactos" aria-labelledby="tab-contactos" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
       <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
-        <img src="./img/crm-contactos.webp" width="2880" height="1800" loading="lazy" alt="Listado de contactos del CRM con empresa, cargo, email y teléfono." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+        <img src="./img/crm-contactos-1440.webp" srcset="./img/crm-contactos-800.webp 800w, ./img/crm-contactos-1440.webp 1440w, ./img/crm-contactos.webp 2880w" sizes="(min-width: 1024px) 660px, 100vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Listado de contactos del CRM con empresa, cargo, email y teléfono." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
       </div>
       <div class="flex flex-col justify-center p-6 sm:p-8">
         <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Contactos</span>
         <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Cada cliente, con su historial.</h3>
         <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Personas y empresas enlazadas, con todas las llamadas, correos y reuniones registrados. Nadie empieza una conversación desde cero.</p>
-        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
       </div>
     </div>
 
     <div role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
       <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
-        <img src="./img/crm-agenda.webp" width="2880" height="1800" loading="lazy" alt="Agenda del CRM con las tareas pendientes, su vencimiento y su responsable." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+        <img src="./img/crm-agenda-1440.webp" srcset="./img/crm-agenda-800.webp 800w, ./img/crm-agenda-1440.webp 1440w, ./img/crm-agenda.webp 2880w" sizes="(min-width: 1024px) 660px, 100vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Agenda del CRM con las tareas pendientes, su vencimiento y su responsable." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
       </div>
       <div class="flex flex-col justify-center p-6 sm:p-8">
         <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Agenda</span>
         <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Nada se queda sin responder.</h3>
         <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Tareas con fecha y responsable, aviso de lo que vence hoy y exportación directa a Google Calendar u Outlook.</p>
-        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
       </div>
     </div>
 
     <div role="tabpanel" id="panel-informes" aria-labelledby="tab-informes" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
       <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
-        <img src="./img/crm-informes.webp" width="2880" height="1800" loading="lazy" alt="Informes del CRM: valor del embudo, previsión de ingresos y embudo por fases." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+        <img src="./img/crm-informes-1440.webp" srcset="./img/crm-informes-800.webp 800w, ./img/crm-informes-1440.webp 1440w, ./img/crm-informes.webp 2880w" sizes="(min-width: 1024px) 660px, 100vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Informes del CRM: valor del embudo, previsión de ingresos y embudo por fases." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
       </div>
       <div class="flex flex-col justify-center p-6 sm:p-8">
         <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Informes</span>
         <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">Previsión que se calcula sola.</h3>
         <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Valor del embudo, previsión ponderada por probabilidad y rendimiento de cada comercial, siempre al día y sin montar un Excel.</p>
-        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
       </div>
     </div>
 
     <div role="tabpanel" id="panel-automatizaciones" aria-labelledby="tab-automatizaciones" class="hidden grid lg:grid-cols-[1.7fr_1fr]">
       <div class="border-b border-linea bg-fondo p-4 sm:p-6 lg:border-b-0 lg:border-r">
-        <img src="./img/crm-automatizaciones.webp" width="2880" height="1800" loading="lazy" alt="Reglas de automatización del CRM: correo de bienvenida y tareas automáticas." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
+        <img src="./img/crm-automatizaciones-1440.webp" srcset="./img/crm-automatizaciones-800.webp 800w, ./img/crm-automatizaciones-1440.webp 1440w, ./img/crm-automatizaciones.webp 2880w" sizes="(min-width: 1024px) 660px, 100vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Reglas de automatización del CRM: correo de bienvenida y tareas automáticas." class="h-auto w-full rounded-lg border border-linea shadow-sm"/>
       </div>
       <div class="flex flex-col justify-center p-6 sm:p-8">
         <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-teal-osc">Automatizaciones</span>
         <h3 class="mt-2 text-2xl font-semibold tracking-tight text-tinta">El trabajo repetitivo, automatizado.</h3>
         <p class="mt-3 text-[14px] leading-relaxed text-slate-600">Reglas que envían el correo de bienvenida, crean la tarea de llamada o dejan constancia de cada paso sin que nadie tenga que hacerlo a mano.</p>
-        <a href="#formulario" class="mt-6 inline-flex h-9 w-fit items-center rounded-md border border-slate-300 bg-white px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a>
       </div>
     </div>
 
@@ -328,18 +298,18 @@
     <article class="flex flex-col border-b border-linea p-6 md:border-b-0 md:border-r lg:p-7">
       <div class="flex flex-wrap items-center gap-2" aria-hidden="true">
         <span class="rounded-full border border-linea bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">on-premise</span>
-        <i data-lucide="arrow-right" class="h-3.5 w-3.5 text-slate-400"></i>
+        <svg class="h-3.5 w-3.5 text-slate-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-arrow-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         <span class="rounded-full bg-navy px-2.5 py-1 font-mono text-[11px] text-white">AWS · Azure · GCP</span>
         <span class="rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc">Sin cortes</span>
       </div>
-      <i data-lucide="server" class="mt-8 h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <svg class="mt-8 h-6 w-6 text-teal-osc" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-server"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
       <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Migración a la nube</h3>
       <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Migramos tu infraestructura on-premise a AWS, Azure o Google Cloud sin parar el servicio. Planificamos por fases, replicamos los datos en paralelo y hacemos el corte en una ventana acordada contigo, con plan de vuelta atrás.</p>
       <ul class="mt-5 space-y-2 text-[13px] text-slate-700">
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Inventario de sistemas y dependencias</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Replicación de datos y corte controlado</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Diseño de red, accesos y seguridad</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Infraestructura como código con Terraform</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Inventario de sistemas y dependencias</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Replicación de datos y corte controlado</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Diseño de red, accesos y seguridad</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Infraestructura como código con Terraform</li>
       </ul>
       <div class="mt-auto pt-7"><a href="#formulario" class="inline-flex h-9 w-fit items-center rounded-md border border-slate-300 px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a></div>
     </article>
@@ -348,18 +318,18 @@
     <article class="flex flex-col border-b border-linea p-6 md:border-b-0 md:border-r lg:p-7">
       <div class="flex flex-wrap items-center gap-2" aria-hidden="true">
         <span class="rounded-full border border-linea bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">Lead nuevo</span>
-        <i data-lucide="arrow-right" class="h-3.5 w-3.5 text-slate-400"></i>
-        <span class="inline-flex items-center gap-1 rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc"><i data-lucide="check" class="h-3 w-3"></i>Tarea creada</span>
-        <span class="inline-flex items-center gap-1 rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc"><i data-lucide="check" class="h-3 w-3"></i>Email enviado</span>
+        <svg class="h-3.5 w-3.5 text-slate-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-arrow-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        <span class="inline-flex items-center gap-1 rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc"><svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tarea creada</span>
+        <span class="inline-flex items-center gap-1 rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc"><svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Email enviado</span>
       </div>
-      <i data-lucide="workflow" class="mt-8 h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <svg class="mt-8 h-6 w-6 text-teal-osc" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-workflow"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
       <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Automatización de procesos</h3>
       <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Conectamos los sistemas que hoy conviven por correo y hojas de cálculo: ERP, CRM, facturación, logística. Cada flujo queda documentado, monitorizado y con alertas cuando algo falla, para que nadie tenga que revisarlo a mano.</p>
       <ul class="mt-5 space-y-2 text-[13px] text-slate-700">
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Integraciones entre sistemas por API</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Pipelines de datos programados</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Flujos con n8n o código a medida en Python</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Monitorización, reintentos y alertas</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Integraciones entre sistemas por API</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pipelines de datos programados</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Flujos con n8n o código a medida en Python</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Monitorización, reintentos y alertas</li>
       </ul>
       <div class="mt-auto pt-7"><a href="#formulario" class="inline-flex h-9 w-fit items-center rounded-md border border-slate-300 px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a></div>
     </article>
@@ -368,18 +338,18 @@
     <article class="flex flex-col p-6 lg:p-7">
       <div class="flex flex-wrap items-center gap-2" aria-hidden="true">
         <span class="rounded-full border border-linea bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">Factura cloud</span>
-        <i data-lucide="arrow-right" class="h-3.5 w-3.5 text-slate-400"></i>
+        <svg class="h-3.5 w-3.5 text-slate-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-arrow-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         <span class="rounded-full bg-navy px-2.5 py-1 font-mono text-[11px] text-white">Plan priorizado</span>
         <span class="rounded-full bg-esm-tint px-2.5 py-1 font-mono text-[11px] text-teal-osc">6 y 12 meses</span>
       </div>
-      <i data-lucide="chart-column-increasing" class="mt-8 h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <svg class="mt-8 h-6 w-6 text-teal-osc" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chart-column-increasing"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M13 17V9"/><path d="M18 17V5"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-3"/></svg>
       <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Arquitectura y costes</h3>
       <p class="mt-2 text-[14px] leading-relaxed text-slate-600">Revisamos lo que ya tienes en la nube: qué se paga y no se usa, qué está sobredimensionado y qué falla por diseño. Entregamos un plan de cambios priorizado por ahorro y riesgo, y lo ejecutamos si quieres.</p>
       <ul class="mt-5 space-y-2 text-[13px] text-slate-700">
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Revisión de arquitectura y escalado</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Copias de seguridad y recuperación</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Análisis línea a línea de la factura cloud</li>
-        <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" aria-hidden="true"></i>Hoja de ruta a 6 y 12 meses</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Revisión de arquitectura y escalado</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Copias de seguridad y recuperación</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Análisis línea a línea de la factura cloud</li>
+        <li class="flex gap-2"><svg class="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Hoja de ruta a 6 y 12 meses</li>
       </ul>
       <div class="mt-auto pt-7"><a href="#formulario" class="inline-flex h-9 w-fit items-center rounded-md border border-slate-300 px-4 text-[13px] font-semibold text-tinta hover:bg-slate-50">Solicitar auditoría</a></div>
     </article>
@@ -388,7 +358,7 @@
   <!-- Herramientas -->
   <div class="mt-6 grid overflow-hidden rounded-xl border border-linea lg:grid-cols-[1fr_1.2fr]">
     <div class="p-6 lg:p-8">
-      <i data-lucide="blocks" class="h-6 w-6 text-teal-osc" stroke-width="1.75" aria-hidden="true"></i>
+      <svg class="h-6 w-6 text-teal-osc" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-blocks"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><rect width="7" height="7" x="14" y="3" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/></svg>
       <h3 class="mt-3 text-[17px] font-semibold tracking-tight text-tinta">Trabajamos con las herramientas que ya usas.</h3>
       <p class="mt-2 text-[14px] leading-relaxed text-slate-600">No te obligamos a cambiar de proveedor. Partimos de tu infraestructura actual y elegimos la pieza adecuada para cada problema.</p>
     </div>
@@ -463,6 +433,68 @@
 </section>
 
 <!-- =====================================================================
+     PREGUNTAS FRECUENTES
+     ===================================================================== -->
+<section id="preguntas" class="border-t border-linea px-5 py-16 lg:px-8 lg:py-20">
+  <div class="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
+    <div>
+      <span class="inline-block rounded-md bg-esm-tint px-2 py-1 font-mono text-[11px] font-medium text-teal-osc">Preguntas frecuentes</span>
+      <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight text-tinta sm:text-[34px]">
+        Lo que suelen preguntarnos antes de empezar.
+      </h2>
+      <p class="mt-4 text-[15px] leading-relaxed text-slate-600">
+        Si tu duda no está aquí, escríbela en el formulario y te la respondemos junto con la propuesta de auditoría.
+      </p>
+    </div>
+
+    <div class="divide-y divide-linea overflow-hidden rounded-xl border border-linea">
+      <details class="group bg-white" open>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-tinta hover:bg-slate-50">
+          ¿La auditoría inicial tiene algún coste?
+          <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevron-down"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <p class="px-5 pb-5 text-[14px] leading-relaxed text-slate-600">No. La auditoría inicial es gratuita y sin compromiso. Al terminarla recibes el informe con riesgos y prioridades aunque decidas no seguir con nosotros.</p>
+      </details>
+      <details class="group bg-white">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-tinta hover:bg-slate-50">
+          ¿Tendremos que parar el servicio durante la migración?
+          <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevron-down"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <p class="px-5 pb-5 text-[14px] leading-relaxed text-slate-600">Trabajamos para que no. Replicamos los datos en paralelo y hacemos el corte en una ventana que acordamos contigo, siempre con un plan de vuelta atrás por si algo no sale como estaba previsto.</p>
+      </details>
+      <details class="group bg-white">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-tinta hover:bg-slate-50">
+          ¿Cuánto cuesta un proyecto?
+          <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevron-down"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <p class="px-5 pb-5 text-[14px] leading-relaxed text-slate-600">Depende del alcance, por eso empezamos con la auditoría. Después te enviamos una propuesta por fases con alcance, plazos y coste cerrados, y puedes parar al final de cualquier fase.</p>
+      </details>
+      <details class="group bg-white">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-tinta hover:bg-slate-50">
+          ¿Tenemos que cambiar de proveedor cloud o de herramientas?
+          <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevron-down"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <p class="px-5 pb-5 text-[14px] leading-relaxed text-slate-600">No. Partimos de lo que ya usas, ya sea AWS, Azure, Google Cloud o servidores propios, y solo proponemos cambios cuando hay un motivo claro de coste, riesgo o mantenimiento.</p>
+      </details>
+      <details class="group bg-white">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-tinta hover:bg-slate-50">
+          ¿Vendéis el CRM que aparece en esta página?
+          <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevron-down"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <p class="px-5 pb-5 text-[14px] leading-relaxed text-slate-600">No como producto. Es la herramienta con la que trabaja nuestro equipo. Si necesitas algo parecido, lo diseñamos a medida o lo integramos con el CRM que ya tengas.</p>
+      </details>
+      <details class="group bg-white">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-tinta hover:bg-slate-50">
+          ¿Qué hacéis con los datos que envío en el formulario?
+          <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-chevron-down"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <p class="px-5 pb-5 text-[14px] leading-relaxed text-slate-600">Solo los usamos para responder a tu solicitud y preparar la auditoría. No los cedemos a terceros ni los usamos para publicidad. Tienes el detalle en la <a href="./privacidad" class="font-semibold text-teal-osc underline-offset-2 hover:underline">política de privacidad</a>.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
      SOLICITAR AUDITORÍA (formulario conectado a Supabase)
      ===================================================================== -->
 <section id="contacto-auditoria" class="border-t border-linea bg-fondo px-5 py-16 lg:px-8 lg:py-20">
@@ -485,22 +517,22 @@
       </ol>
 
       <p class="mt-10 flex items-start gap-2 border-t border-linea pt-6 font-mono text-[12px] leading-relaxed text-slate-500">
-        <i data-lucide="corner-down-right" class="mt-0.5 h-4 w-4 shrink-0 text-teal-osc" aria-hidden="true"></i>
+        <svg class="mt-0.5 h-4 w-4 shrink-0 text-teal-osc" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-corner-down-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>
         Tu solicitud entra directamente en el pipeline del CRM que has visto arriba.
       </p>
     </div>
 
     <div class="rounded-xl border border-linea bg-white p-6 shadow-marco sm:p-8">
-      <form id="audit-form" novalidate autocomplete="on" class="space-y-5">
+      <form id="audit-form" novalidate autocomplete="on" class="relative space-y-5">
         <div class="grid gap-5 sm:grid-cols-2">
           <div>
             <label for="full-name" class="block text-[13px] font-semibold text-tinta">Nombre completo</label>
-            <input id="full-name" name="nombre" type="text" required autocomplete="name"
+            <input id="full-name" name="nombre" type="text" required maxlength="120" autocomplete="name" aria-describedby="form-error-text"
                    class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
           </div>
           <div>
             <label for="company" class="block text-[13px] font-semibold text-tinta">Empresa</label>
-            <input id="company" name="empresa" type="text" required autocomplete="organization"
+            <input id="company" name="empresa" type="text" required maxlength="160" autocomplete="organization" aria-describedby="form-error-text"
                    class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
           </div>
         </div>
@@ -508,39 +540,47 @@
         <div class="grid gap-5 sm:grid-cols-2">
           <div>
             <label for="email" class="block text-[13px] font-semibold text-tinta">Email de trabajo</label>
-            <input id="email" name="email" type="email" required autocomplete="email"
+            <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" aria-describedby="form-error-text"
                    class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
           </div>
           <div>
             <label for="phone" class="flex items-baseline justify-between text-[13px] font-semibold text-tinta">Teléfono <span class="text-[12px] font-normal text-slate-500">Opcional</span></label>
-            <input id="phone" name="telefono" type="tel" autocomplete="tel" placeholder="+34 600 000 000"
+            <input id="phone" name="telefono" type="tel" maxlength="30" autocomplete="tel" placeholder="+34 600 000 000"
                    class="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-[14px] text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"/>
           </div>
         </div>
 
         <div>
           <label for="details" class="flex items-baseline justify-between text-[13px] font-semibold text-tinta">Infraestructura actual y objetivo <span class="text-[12px] font-normal text-slate-500">Opcional</span></label>
-          <textarea id="details" name="mensaje" rows="5"
+          <textarea id="details" name="mensaje" rows="5" maxlength="4000"
                     placeholder="Por ejemplo: dos servidores propios con el ERP y la base de datos, copias manuales cada noche. Queremos pasar a AWS sin parar la facturación."
                     class="mt-1.5 w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2.5 text-[14px] leading-relaxed text-tinta outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-4 focus:ring-teal/15"></textarea>
         </div>
 
+        <!-- Campo trampa antispam: invisible para personas y lectores de
+             pantalla. Los bots que rellenan todo lo completan y el envío se
+             descarta. No se manda nunca a Supabase. -->
+        <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+          <label for="web-hp">No rellenes este campo</label>
+          <input id="web-hp" name="web" type="text" tabindex="-1" autocomplete="off"/>
+        </div>
+
         <div class="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <button id="submit-btn" type="submit"
-                  class="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-navy px-5 text-[14px] font-semibold text-white transition-colors hover:bg-tinta disabled:cursor-not-allowed disabled:opacity-60">
-            <span class="hidden" id="submit-spinner"><i data-lucide="loader-circle" class="h-4 w-4 animate-spin" aria-hidden="true"></i></span>
+                  class="inline-flex h-11 shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-md bg-navy px-5 text-[14px] font-semibold text-white transition-colors hover:bg-tinta disabled:cursor-not-allowed disabled:opacity-60">
+            <span class="hidden" id="submit-spinner"><svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-loader-circle"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span>
             <span id="submit-label">Solicitar auditoría técnica</span>
-            <span class="inline-flex" id="submit-arrow"><i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i></span>
+            <span class="inline-flex" id="submit-arrow"><svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-arrow-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
           </button>
-          <p class="text-[12px] leading-relaxed text-slate-500 sm:max-w-[210px] sm:text-right">Solo usamos tus datos para responder a esta solicitud.</p>
+          <p class="text-[12px] leading-relaxed text-slate-500 sm:max-w-[240px] sm:text-right">Usamos tus datos solo para responder a esta solicitud. Más información en la <a href="./privacidad" class="font-semibold text-teal-osc underline-offset-2 hover:underline">política de privacidad</a>.</p>
         </div>
 
         <div id="form-feedback" role="status" aria-live="polite" class="hidden items-start gap-3 rounded-md border border-esmeralda/25 bg-esm-tint px-4 py-3 text-[13px] font-medium text-teal-osc">
-          <i data-lucide="circle-check" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></i>
+          <svg class="mt-0.5 h-4 w-4 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-check"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
           <p>¡Solicitud recibida! Te respondemos en menos de 24 horas laborables.</p>
         </div>
         <div id="form-error" role="alert" aria-live="assertive" class="hidden items-start gap-3 rounded-md border border-err/20 bg-err-fondo px-4 py-3 text-[13px] font-medium text-err-texto">
-          <i data-lucide="circle-alert" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></i>
+          <svg class="mt-0.5 h-4 w-4 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-circle-alert"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
           <p id="form-error-text">No hemos podido registrar tu solicitud. Inténtalo de nuevo en unos segundos.</p>
         </div>
       </form>
@@ -573,34 +613,28 @@
       <ul class="mt-4 space-y-2.5 text-[13px]">
         <li><a href="#crm" class="text-slate-700 hover:text-tinta">El CRM por dentro</a></li>
         <li><a href="#proceso" class="text-slate-700 hover:text-tinta">Cómo trabajamos</a></li>
+        <li><a href="#preguntas" class="text-slate-700 hover:text-tinta">Preguntas frecuentes</a></li>
         <li><a href="#formulario" class="text-slate-700 hover:text-tinta">Solicitar auditoría</a></li>
       </ul>
     </nav>
     <div>
       <p class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Contacto</p>
       <p class="mt-4 text-[13px] leading-relaxed text-slate-700">La forma más rápida de hablar con nosotros es el formulario de auditoría. Respondemos en menos de 24 horas laborables.</p>
-      <a href="#formulario" class="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-teal-osc hover:underline">Ir al formulario <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i></a>
+      <!--si:email--><p class="mt-3 text-[13px]"><a href="mailto:{{empresa.email}}" class="font-semibold text-tinta hover:underline">{{empresa.email}}</a></p><!--/si:email-->
+      <!--si:ciudad--><p class="mt-1 text-[13px] text-slate-600">{{empresa.ciudad}}</p><!--/si:ciudad-->
+      <a href="#formulario" class="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-teal-osc hover:underline">Ir al formulario <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><svgclass="lucide lucide-arrow-right"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
     </div>
   </div>
   <div class="border-t border-linea">
     <div class="mx-auto flex max-w-6xl flex-col gap-2 border-x border-linea px-5 py-5 font-mono text-[11px] text-slate-500 sm:flex-row sm:justify-between lg:px-8">
       <p>© 2026 AgusSolve. Todos los derechos reservados.</p>
-      <p>Arquitectura cloud y automatización de procesos.</p>
+      <nav aria-label="Legal" class="flex gap-5">
+        <a href="./aviso-legal" class="hover:text-tinta hover:underline">Aviso legal</a>
+        <a href="./privacidad" class="hover:text-tinta hover:underline">Privacidad y cookies</a>
+      </nav>
     </div>
   </div>
 </footer>
-
-<!-- =====================================================================
-     Lucide Icons (versión fijada: una mayor puede renombrar iconos)
-     ===================================================================== -->
-<script src="https://cdn.jsdelivr.net/npm/lucide@0.454.0/dist/umd/lucide.min.js"></script>
-<script>
-  (function () {
-    function pintar() { if (window.lucide) window.lucide.createIcons(); }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintar);
-    else pintar();
-  })();
-</script>
 
 <!-- =====================================================================
      Pestañas de "El CRM por dentro" (solo interfaz, no toca Supabase)
@@ -639,11 +673,13 @@
 <!-- =====================================================================
      Formulario → Supabase (tabla oportunidades). No tocar la lógica de datos.
      ===================================================================== -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<!-- supabase-js 2.45.4 (la misma versión de siempre), servida desde nuestro
+     dominio: el build la copia de node_modules a vendor/. -->
+<script src="./vendor/supabase.js"></script>
 
-<!-- Config opcional generada en build (ver guía de Vercel). Si no existe,
-     se usan las constantes de abajo. El 404 es inofensivo. -->
-<script src="./config.js" onerror="void 0"></script>
+<!-- Claves públicas de Supabase, generadas en el build desde las variables
+     de entorno de Vercel (ver build.js). -->
+<script src="./config.js"></script>
 
 <script>
 (function () {
@@ -680,6 +716,7 @@
   var okBox     = document.getElementById('form-feedback');
   var errBox    = document.getElementById('form-error');
   var errText   = document.getElementById('form-error-text');
+  var trampa    = document.getElementById('web-hp');
 
   if (!form) return;
 
@@ -701,12 +738,32 @@
     show(errBox);
   }
 
+  // Borde rojo + aria-invalid para lectores de pantalla. (Antes usaba
+  // `ring-error`, una clase que no existe: el color se llama `err`.)
   function markInvalid(el) {
-    el.classList.add('ring-2', 'ring-error');
+    el.classList.add('!border-err', '!ring-4', '!ring-err/15');
+    el.setAttribute('aria-invalid', 'true');
+    el.focus();
     el.addEventListener('input', function clear() {
-      el.classList.remove('ring-2', 'ring-error');
+      el.classList.remove('!border-err', '!ring-4', '!ring-err/15');
+      el.removeAttribute('aria-invalid');
       el.removeEventListener('input', clear);
     });
+  }
+
+  // Traduce los errores de Postgres a mensajes para el visitante.
+  function mensajeError(error) {
+    var texto = String((error && (error.message || error.hint)) || '');
+    if (texto.indexOf('limite_por_email') !== -1) {
+      return 'Ya hemos recibido tu solicitud hace un momento. No hace falta enviarla otra vez: te respondemos en menos de 24 horas laborables.';
+    }
+    if (texto.indexOf('limite_global') !== -1) {
+      return 'Estamos recibiendo muchas solicitudes a la vez. Inténtalo de nuevo en un minuto.';
+    }
+    if (error && error.code === '23514') {
+      return 'Revisa los datos: alguno de los campos no tiene un formato válido.';
+    }
+    return 'No hemos podido registrar tu solicitud. Inténtalo de nuevo en unos segundos.';
   }
 
   // --------------------------------------------------------------------
@@ -741,6 +798,14 @@
     var errorValidacion = validar(datos);
     if (errorValidacion) { fail(errorValidacion); return; }
 
+    // Campo trampa relleno: es un bot. Se le muestra el mismo mensaje de
+    // éxito (para que no aprenda a esquivarlo) pero no se envía nada.
+    if (trampa && trampa.value) {
+      form.reset();
+      show(okBox);
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -750,7 +815,7 @@
 
       if (res.error) {
         console.error('[AgusSolve] Error de Supabase:', res.error);
-        fail('No hemos podido registrar tu solicitud. Inténtalo de nuevo en unos segundos.');
+        fail(mensajeError(res.error));
         return;
       }
 

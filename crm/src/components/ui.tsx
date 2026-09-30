@@ -103,3 +103,51 @@ export const TONO_PRIORIDAD: Record<string, string> = {
   media: 'bg-surface-container-highest text-on-surface-variant',
   baja: 'bg-surface-container text-on-surface-variant',
 };
+
+/** Tamaño de página de los listados. Supabase devuelve 1000 filas como máximo por consulta. */
+export const POR_PAGINA = 48;
+
+/** Página pedida en la URL, saneada (1, 2, 3…). */
+export function paginaDe(valor: string | undefined): number {
+  const n = Number.parseInt(valor ?? '1', 10);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+/** Controles "Anterior / Siguiente" que conservan el resto de la búsqueda. */
+export function Paginacion({
+  ruta, pagina, total, extra = {},
+}: {
+  ruta: string;
+  pagina: number;
+  total: number;
+  extra?: Record<string, string | undefined>;
+}) {
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  if (paginas <= 1) return null;
+
+  const enlace = (p: number) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(extra)) if (v) params.set(k, v);
+    if (p > 1) params.set('pagina', String(p));
+    const qs = params.toString();
+    return qs ? `${ruta}?${qs}` : ruta;
+  };
+
+  const base = 'rounded-lg px-4 py-2 font-label-md text-[13px] font-bold transition-colors';
+  const activo = `${base} bg-surface-container-highest text-primary hover:bg-surface-container-high`;
+  const inactivo = `${base} pointer-events-none bg-surface-container text-on-surface-variant/50`;
+
+  return (
+    <nav aria-label="Paginación" className="mt-space-lg flex items-center justify-center gap-space-sm">
+      <a href={enlace(pagina - 1)} className={pagina > 1 ? activo : inactivo} aria-disabled={pagina <= 1}>
+        ← Anterior
+      </a>
+      <span className="px-2 font-body-sm text-[13px] text-on-surface-variant">
+        Página {pagina} de {paginas}
+      </span>
+      <a href={enlace(pagina + 1)} className={pagina < paginas ? activo : inactivo} aria-disabled={pagina >= paginas}>
+        Siguiente →
+      </a>
+    </nav>
+  );
+}

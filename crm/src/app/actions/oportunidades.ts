@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 
 import { ejecutarAutomatizaciones } from '@/lib/automatizaciones';
+import { hoyMadrid } from '@/lib/formato';
 import { fallo, numero, OK, sesionActual, texto, type Resultado } from '@/lib/sesion';
 import {
   esEstadoValido, PROBABILIDAD_POR_FASE,
@@ -12,9 +13,12 @@ import {
 /**
  * Mueve una oportunidad de fase.
  *
- * Además de guardar el estado, ajusta la probabilidad a la sugerida para esa
- * fase y sella la fecha de cierre si el negocio termina. Después dispara el
- * motor de automatizaciones.
+ * Además de guardar el estado, sella la fecha de cierre si el negocio
+ * termina y dispara el motor de automatizaciones.
+ *
+ * Probabilidad: si el comercial la había ajustado a mano, se respeta. Solo
+ * se sustituye por la sugerida de la nueva fase cuando seguía teniendo la
+ * sugerida de la fase anterior. Al cerrar, siempre pasa a 100 % o 0 %.
  */
 export async function actualizarEstadoOportunidad(
   id: string,
@@ -27,12 +31,24 @@ export async function actualizarEstadoOportunidad(
 
   const cerrada = nuevoEstado === 'cerrado_ganado' || nuevoEstado === 'cerrado_perdido';
 
+  const { data: actual } = await supabase
+    .from('oportunidades')
+    .select('estado, probabilidad')
+    .eq('id', id)
+    .single();
+
+  const previa = actual as Pick<Oportunidad, 'estado' | 'probabilidad'> | null;
+  const eraLaSugerida =
+    !previa || previa.probabilidad === PROBABILIDAD_POR_FASE[previa.estado];
+  const probabilidad =
+    cerrada || eraLaSugerida ? PROBABILIDAD_POR_FASE[nuevoEstado] : previa!.probabilidad;
+
   const { data, error } = await supabase
     .from('oportunidades')
     .update({
       estado: nuevoEstado,
-      probabilidad: PROBABILIDAD_POR_FASE[nuevoEstado],
-      fecha_cierre_real: cerrada ? new Date().toISOString().slice(0, 10) : null,
+      probabilidad,
+      fecha_cierre_real: cerrada ? hoyMadrid() : null,
     })
     .eq('id', id)
     .select('*')

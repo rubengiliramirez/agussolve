@@ -89,3 +89,12 @@ export function IconoAutomatizaciones(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function IconoCatalogo(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-7.3-7.3A2 2 0 0 1 2.7 12V4.7a2 2 0 0 1 2-2H12a2 2 0 0 1 1.4.6l7.2 7.3a2 2 0 0 1 0 2.8Z" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </svg>
+  );
+}

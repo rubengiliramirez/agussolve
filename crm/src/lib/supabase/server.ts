@@ -15,8 +15,9 @@ import type { Database } from '@/types/database';
  * (no como singleton a nivel de módulo), porque `cookies()` depende del
  * contexto de la petición actual.
  */
-export function createSupabaseServerClient() {
-  const cookieStore = cookies();
+export async function createSupabaseServerClient() {
+  // Desde Next 15, cookies() es asíncrono.
+  const cookieStore = await cookies();
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

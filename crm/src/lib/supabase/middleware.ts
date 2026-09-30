@@ -35,16 +35,19 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const esRutaPublica = pathname.startsWith('/login') || pathname.startsWith('/auth');
+  const esRutaPublica =
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/recuperar') ||
+    pathname.startsWith('/auth');
 
   if (!user && !esRutaPublica) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
-    url.searchParams.set('redirect', pathname);
+    if (pathname !== '/') url.searchParams.set('redirect', pathname);
     return NextResponse.redirect(url);
   }
 
-  if (user && pathname.startsWith('/login')) {
+  if (user && (pathname.startsWith('/login') || pathname.startsWith('/recuperar'))) {
     const url = request.nextUrl.clone();
     url.pathname = '/';
     url.search = '';

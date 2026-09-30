@@ -3,23 +3,42 @@ import Link from 'next/link';
 import { guardarEmpresa } from '@/app/actions/crm';
 import { CamposEmpresa } from '@/components/CamposEmpresa';
 import { FormularioModal } from '@/components/FormularioModal';
-import { CabeceraPagina, Chip, Tarjeta, Vacio } from '@/components/ui';
+import {
+  CabeceraPagina, Chip, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio,
+} from '@/components/ui';
 import { euros } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { comprobar, sesionActual } from '@/lib/sesion';
 import type { Contacto, Empresa, Oportunidad } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
-export default async function EmpresasPage() {
+export default async function EmpresasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pagina?: string }>;
+}) {
   const { supabase } = await sesionActual();
+  const pagina = paginaDe((await searchParams).pagina);
+  const desde = (pagina - 1) * POR_PAGINA;
 
-  const [empresasRes, contactosRes, oportunidadesRes] = await Promise.all([
-    supabase.from('empresas').select('*').order('nombre'),
-    supabase.from('contactos').select('id, empresa_id'),
-    supabase.from('oportunidades').select('id, empresa_id, valor_estimado, estado'),
-  ]);
+  const empresasRes = await supabase
+    .from('empresas')
+    .select('*', { count: 'exact' })
+    .order('nombre')
+    .range(desde, desde + POR_PAGINA - 1);
 
-  const empresas = (empresasRes.data ?? []) as Empresa[];
+  const empresas = comprobar(empresasRes, 'las empresas') as Empresa[];
+  const total = empresasRes.count ?? empresas.length;
+  const ids = empresas.map((e) => e.id);
+
+  // Solo los contactos y oportunidades de las empresas de esta página.
+  const [contactosRes, oportunidadesRes] = ids.length
+    ? await Promise.all([
+        supabase.from('contactos').select('id, empresa_id').in('empresa_id', ids),
+        supabase.from('oportunidades').select('id, empresa_id, valor_estimado, estado').in('empresa_id', ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+
   const contactos = (contactosRes.data ?? []) as Pick<Contacto, 'id' | 'empresa_id'>[];
   const oportunidades = (oportunidadesRes.data ?? []) as Pick<
     Oportunidad, 'id' | 'empresa_id' | 'valor_estimado' | 'estado'
@@ -53,7 +72,7 @@ export default async function EmpresasPage() {
       </CabeceraPagina>
 
       <p className="mb-space-md font-body-sm text-[13px] text-on-surface-variant">
-        {empresas.length} {empresas.length === 1 ? 'empresa' : 'empresas'}
+        {total} {total === 1 ? 'empresa' : 'empresas'}
       </p>
 
       <div className="grid grid-cols-1 gap-space-md md:grid-cols-2 xl:grid-cols-3">
@@ -86,6 +105,8 @@ export default async function EmpresasPage() {
       </div>
 
       {empresas.length === 0 && <Vacio>Todavía no hay empresas registradas.</Vacio>}
+
+      <Paginacion ruta="/empresas" pagina={pagina} total={total} />
     </>
   );
 }

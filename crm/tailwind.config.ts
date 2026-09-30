@@ -13,6 +13,9 @@ import type { Config } from 'tailwindcss';
  */
 const config: Config = {
   darkMode: 'class',
+  // Los estilos hover: solo se aplican en dispositivos con ratón. En móvil,
+  // un toque no deja "pegado" el hover (p. ej. la barra lateral abierta).
+  future: { hoverOnlyWhenSupported: true },
   // Incluye src/types: ahí viven las clases de color de las fases del
   // pipeline (COLUMNAS_PIPELINE). Si Tailwind no escanea ese archivo, no
   // genera esas clases y los puntos, chips y barras salen sin color.

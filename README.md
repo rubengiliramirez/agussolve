@@ -2,18 +2,25 @@
 
 Proyecto final de DAM. Dos aplicaciones desplegadas por separado contra una única base de datos Supabase.
 
+> **¿Vienes de la versión anterior?** Los pasos para aplicar los arreglos de la auditoría (SQL, Vercel, Supabase y git) están en [`MIGRACION-V3.md`](MIGRACION-V3.md).
+
 ```
 agussolve/
 ├── supabase/migrations/
 │   ├── 20260918120000_create_oportunidades.sql   ← 1º: tabla base
 │   ├── 20260923090000_ampliar_enum_estado.sql    ← 2º: SOLO, en su propia consulta
-│   └── 20260923091000_crm_completo.sql           ← 3º: modelo relacional completo
+│   ├── 20260923091000_crm_completo.sql           ← 3º: modelo relacional completo
+│   └── 20260930100000_seguridad_y_antispam.sql   ← 4º: roles, perfiles activos, antispam, webhook
 ├── landing/                                      ← Proyecto Vercel #1 (estático)
 │   ├── index.html                                ← página + lógica del formulario
-│   ├── generate-config.js                        ← inyecta las claves en el build
+│   ├── aviso-legal.html · privacidad.html
+│   ├── datos-empresa.json                        ← datos legales (rellenar)
+│   ├── src/estilos.css · tailwind.config.js      ← Tailwind, compilado en el build
+│   ├── fonts/ · img/                             ← fuentes e imágenes propias
+│   ├── build.js                                  ← genera dist/ (config, CSS, CSP…)
 │   ├── vercel.json
 │   └── package.json
-└── crm/                                          ← Proyecto Vercel #2 (Next.js 14)
+└── crm/                                          ← Proyecto Vercel #2 (Next.js 15)
     ├── tailwind.config.ts                        ← tokens de DESIGN.md
     ├── src/
     │   ├── middleware.ts                         ← protege todas las rutas
@@ -28,13 +35,14 @@ agussolve/
     │   │   ├── (panel)/                          ← área privada, con barra lateral
     │   │   │   ├── page.tsx                      ← Resumen
     │   │   │   ├── pipeline/  contactos/  empresas/  oportunidades/[id]/
-    │   │   │   ├── agenda/  informes/  automatizaciones/
-    │   │   │   ├── layout.tsx
-    │   │   │   └── loading.tsx
+    │   │   │   ├── agenda/  informes/  catalogo/  automatizaciones/  perfil/
+    │   │   │   ├── layout.tsx                    ← + pantalla de "cuenta pendiente"
+    │   │   │   ├── loading.tsx · error.tsx · not-found.tsx
     │   │   ├── actions/{oportunidades,crm}.ts    ← Server Actions
     │   │   ├── api/agenda.ics/route.ts           ← exportación a calendario
-    │   │   ├── auth/actions.ts
-    │   │   └── login/page.tsx
+    │   │   ├── api/webhooks/lead/route.ts        ← email de bienvenida de los leads web
+    │   │   ├── auth/actions.ts · auth/confirmar/ ← login, recuperar contraseña
+    │   │   ├── login/  recuperar/  nueva-contrasena/
     │   └── components/
     └── .env.local.example
 ```
@@ -49,17 +57,20 @@ Visitante ──POST──► landing/index.html ──anon key──► Supabas
                                                        ▲                + interacciones
                                                        │ RLS: authenticated
 Comercial ──login──► CRM Next.js ──cookie de sesión────┘
+                          ▲
+                          └── pg_net (tras cada lead web) ──► /api/webhooks/lead ──► Resend
 ```
 
 ---
 
 ## Paso 1 — Base de datos
 
-En Supabase → **SQL Editor**, ejecuta las tres migraciones **en orden y cada una en su propia consulta**:
+En Supabase → **SQL Editor**, ejecuta las cuatro migraciones **en orden y cada una en su propia consulta**:
 
 1. `20260918120000_create_oportunidades.sql`
 2. `20260923090000_ampliar_enum_estado.sql` — **sola**. Postgres no permite añadir un valor a un `enum` y usarlo en la misma transacción; si la juntas con otra cosa falla con el error `55P04`.
 3. `20260923091000_crm_completo.sql` — crea las otras 10 tablas, triggers, vistas y RLS. Es idempotente y migra los datos que ya existieran.
+4. `20260930100000_seguridad_y_antispam.sql` — perfiles activos, roles, límites de envío y aviso al CRM de cada lead web. Al terminar muestra el `webhook_secret` que va en Vercel (ver `MIGRACION-V3.md`).
 
 Comprobación:
 
@@ -77,8 +88,12 @@ La `ANON_KEY` va escrita en el HTML público —cualquiera puede leerla en el in
 
 | Rol | Tabla `oportunidades` | Resto de tablas |
 |---|---|---|
-| `anon` (landing) | solo `INSERT`, y solo con `estado = 'nuevo_lead'` | sin acceso |
-| `authenticated` (CRM) | `SELECT`, `INSERT`, `UPDATE` | lectura y escritura |
+| `anon` (landing) | solo `INSERT` de los 5 campos del formulario, con límite de frecuencia | sin acceso |
+| cuenta sin activar | nada | nada (solo ve su propio perfil) |
+| comercial activo | `SELECT`, `INSERT`, `UPDATE` | lectura y escritura del trabajo diario |
+| admin activo | igual que comercial | además: catálogo, plantillas, reglas y gestión del equipo |
+
+Tener una cuenta en Supabase Auth **no basta**: RLS exige un perfil con `activo = true`, y las cuentas nuevas nacen desactivadas. Un trigger impide que nadie cambie su propio rol o estado.
 
 Por eso el `insert()` de la landing **no lleva `.select()`**: pedir la fila de vuelta violaría RLS. Y no hay policy de `DELETE` sobre oportunidades: los leads no se borran.
 
@@ -86,20 +101,31 @@ La landing escribe en `empresas`, `contactos` e `interacciones` **sin tener perm
 
 ## Paso 2 — Crear el usuario del CRM
 
-Supabase → **Authentication** → **Users** → **Add user**. Marca el email como confirmado. No hay registro público. El perfil en la tabla `perfiles` se crea solo, por trigger.
+Supabase → **Authentication** → **Users** → **Add user**. Marca el email como confirmado. El registro público debe estar desactivado (Authentication → Sign In / Providers → "Allow new users to sign up"). El perfil en la tabla `perfiles` se crea solo, por trigger, **desactivado**.
+
+El primer admin se activa por SQL:
+
+```sql
+update public.perfiles set rol = 'admin', activo = true where email = 'tu-email@ejemplo.com';
+```
+
+A partir de ahí, un admin activa al resto desde **Mi perfil → Equipo**.
 
 ## Paso 3 — Landing en local
 
-Sírvela por HTTP; abrirla con `file://` rompe la petición por CORS:
+La landing ya no se abre directamente: se **compila** (Tailwind, fuentes y supabase-js pasan a servirse desde nuestro dominio).
 
 ```bash
 cd landing
-npx serve .
+npm install
+SUPABASE_URL=https://TU_PROYECTO.supabase.co SUPABASE_ANON_KEY=tu_clave npm run dev   # http://localhost:3000
 ```
 
-Para pruebas locales, edita `SUPABASE_URL` y `SUPABASE_ANON_KEY` en el bloque `<script>` final de `index.html`.
+Sin las dos variables también compila, pero el formulario no enviará.
 
-> **Todo el formulario vive en `index.html`**: marcado, IDs y lógica de envío. No hay `app.js` ni `styles.css` separados; los estilos llegan por el CDN de Tailwind y los iconos por el de Lucide. Si alguien extrae la lógica a otro archivo, tiene que mantener los 13 IDs que usa el script (`audit-form`, `full-name`, `company`, `email`, `phone`, `details`, `submit-btn`, `submit-label`, `submit-spinner`, `submit-arrow`, `form-feedback`, `form-error`, `form-error-text`).
+> **Todo el formulario vive en `index.html`**: marcado, IDs y lógica de envío. No hay `app.js` ni `styles.css` separados. Si alguien extrae la lógica a otro archivo, tiene que mantener los 13 IDs que usa el script (`audit-form`, `full-name`, `company`, `email`, `phone`, `details`, `submit-btn`, `submit-label`, `submit-spinner`, `submit-arrow`, `form-feedback`, `form-error`, `form-error-text`).
+>
+> Los iconos son SVG escritos en el propio HTML (de Lucide), y cualquier clase de Tailwind nueva que se añada a un `.html` se recoge sola en el siguiente build. Los scripts en línea están protegidos por una Content-Security-Policy que `build.js` recalcula en cada build: no hace falta tocarla al editar el script.
 
 ## Paso 4 — CRM en local
 
@@ -124,14 +150,14 @@ Antes de cada push, `npm run build`: ejecuta exactamente lo mismo que Vercel.
 |---|---|
 | Framework Preset | **Other** |
 | Root Directory | `landing` |
-| Build / Output | los lee de `vercel.json` |
+| Build / Output | los lee de `vercel.json` (`npm run build` → `dist/`). Sin "Override" en el panel |
 
 | Variable | Valor |
 |---|---|
 | `SUPABASE_URL` | `https://TU_PROYECTO.supabase.co` |
 | `SUPABASE_ANON_KEY` | clave `anon` / `publishable` |
 
-Un HTML estático no puede leer `process.env`. `generate-config.js` corre en el build, lee estas dos variables y escribe `config.js` con `window.AGUSSOLVE_CONFIG`, que el `index.html` carga antes de su script. Si faltan, **el build falla a propósito** en vez de publicar un formulario que no puede enviar. `config.js` está en `.gitignore`.
+Un HTML estático no puede leer `process.env`. `build.js` corre en el build, lee estas dos variables y escribe `dist/config.js` con `window.AGUSSOLVE_CONFIG`, que el `index.html` carga antes de su script. Si faltan en Vercel, **el build falla a propósito** en vez de publicar un formulario que no puede enviar. Además compila Tailwind, copia supabase-js, rellena los datos de `datos-empresa.json` en las páginas legales y añade la Content-Security-Policy.
 
 Sin prefijo `NEXT_PUBLIC_`: este proyecto no es Next.js.
 
@@ -149,6 +175,8 @@ Sin prefijo `NEXT_PUBLIC_`: este proyecto no es Next.js.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | clave `anon` / `publishable` | obligatoria |
 | `RESEND_API_KEY` | clave de resend.com | opcional |
 | `RESEND_FROM` | `AgusSolve <onboarding@resend.dev>` | opcional |
+| `WEBHOOK_SECRET` | el que muestra la migración 004 | opcional: activa el email de bienvenida de los leads web |
+| `NEXT_PUBLIC_SITE_URL` | `https://agussolve-crm.vercel.app` | recomendada: enlace de recuperar contraseña |
 
 Las de Supabase **llevan** `NEXT_PUBLIC_` porque el login corre en el navegador. Las de Resend **no**: son secretas y solo deben existir en el servidor. Sin Resend, las reglas de email se ejecutan en modo simulación y la interfaz lo avisa.
 
@@ -158,7 +186,7 @@ La región de las funciones está fijada a `fra1` en `crm/src/app/(panel)/layout
 
 ### Después de desplegar
 
-Supabase → **Authentication** → **URL Configuration** → añade la URL del CRM en *Site URL* y *Redirect URLs*. Solo la del CRM: la landing no usa autenticación.
+Supabase → **Authentication** → **URL Configuration** → la URL del CRM en *Site URL*, y `https://agussolve-crm.vercel.app/**` en *Redirect URLs* (lo usa "¿Has olvidado tu contraseña?"). Solo la del CRM: la landing no usa autenticación. La plantilla recomendada del email de recuperación está en `MIGRACION-V3.md`.
 
 > La landing **no enlaza al CRM**, a propósito. Una web pública de captación no debe exponer la herramienta interna del equipo.
 
@@ -175,9 +203,15 @@ Supabase → **Authentication** → **URL Configuration** → añade la URL del 
 - **Validación en tres capas.** Cliente (UX), TypeScript, y `CHECK` + enum + RLS en Postgres, que es la que manda.
 - **Las automatizaciones nunca bloquean.** Si una regla falla, se registra y se muestra, pero la operación del comercial sigue adelante.
 - **Una sola consulta de sesión por petición.** `sesionActual()` va envuelta en `cache()` de React, así layout y página comparten el resultado.
+- **Defensa en profundidad.** Los permisos se comprueban en la interfaz (botones ocultos), en las Server Actions (`esAdmin`) y, sobre todo, en Postgres (RLS + triggers). Aunque alguien se salte las dos primeras, la tercera no se puede saltar con la clave pública.
+- **Zona horaria explícita.** Vercel ejecuta en UTC; todas las fechas se muestran e interpretan en `Europe/Madrid` (`lib/formato.ts`), incluido el cambio de hora.
+- **El webhook sin `service_role`.** La base de datos avisa al CRM con `pg_net`; el CRM responde llamando a dos funciones protegidas por un secreto compartido, con la clave pública. Nunca hace falta una clave que se salte RLS.
+- **La landing sin terceros.** Estilos compilados, fuentes y librerías servidas desde el propio dominio, iconos SVG en línea y CSP estricta: ni Google Fonts ni CDNs ven la IP del visitante, y no hay cookies que obliguen a mostrar un banner.
 
 ## Si sobra tiempo
 
 - **Realtime** en el Kanban, para que dos comerciales vean los cambios del otro en vivo.
-- **Pantalla de catálogo** para editar precios de servicios; hoy solo se hace por SQL.
-- Prerrellenar el precio unitario con el `precio_base` del servicio al añadirlo a una oportunidad.
+- **Archivar** oportunidades y **historial de fases** (cuándo pasó cada una de fase a fase).
+- **Búsqueda global** y exportación a CSV.
+- **Dominio propio** para las dos webs (y verificarlo en Resend para que el email de bienvenida llegue a cualquier dirección).
+- Subir a **Next.js 16** (LTS activa). La 15.5 está en mantenimiento y recibe parches de seguridad.

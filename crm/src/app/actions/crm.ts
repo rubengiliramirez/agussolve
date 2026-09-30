@@ -2,7 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { fallo, numero, OK, sesionActual, texto, type Resultado } from '@/lib/sesion';
+import { horaMadridAISO, mananaALasNueveMadrid } from '@/lib/formato';
+import {
+  esAdmin, fallo, numero, OK, sesionActual, SOLO_ADMIN, texto, type Resultado,
+} from '@/lib/sesion';
 
 // ===========================================================================
 // CONTACTOS
@@ -136,9 +139,11 @@ export async function guardarTarea(formData: FormData): Promise<Resultado> {
     descripcion: texto(formData, 'descripcion'),
     tipo: (texto(formData, 'tipo') ?? 'seguimiento') as never,
     prioridad: (texto(formData, 'prioridad') ?? 'media') as never,
-    fecha_vencimiento: vencimiento
-      ? new Date(vencimiento).toISOString()
-      : new Date(Date.now() + 86400000).toISOString(),
+    // El input llega en hora de Madrid ("2026-10-01T09:00"); el servidor
+    // corre en UTC, así que hay que convertirlo explícitamente.
+    fecha_vencimiento:
+      (vencimiento && horaMadridAISO(vencimiento)) ??
+      horaMadridAISO(mananaALasNueveMadrid())!,
     asignado_a: texto(formData, 'asignado_a') ?? perfil.id,
     contacto_id: texto(formData, 'contacto_id'),
     empresa_id: texto(formData, 'empresa_id'),
@@ -189,6 +194,7 @@ export async function eliminarTarea(id: string): Promise<Resultado> {
 export async function alternarRegla(id: string, activa: boolean): Promise<Resultado> {
   const { supabase, perfil } = await sesionActual();
   if (!perfil) return fallo('Sesión caducada.');
+  if (!esAdmin(perfil)) return fallo(SOLO_ADMIN);
 
   const { error } = await supabase
     .from('reglas_automatizacion')
@@ -204,6 +210,7 @@ export async function alternarRegla(id: string, activa: boolean): Promise<Result
 export async function guardarPlantilla(formData: FormData): Promise<Resultado> {
   const { supabase, perfil } = await sesionActual();
   if (!perfil) return fallo('Sesión caducada.');
+  if (!esAdmin(perfil)) return fallo(SOLO_ADMIN);
 
   const id = texto(formData, 'id');
   const nombre = texto(formData, 'nombre');
@@ -229,4 +236,77 @@ export async function guardarPlantilla(formData: FormData): Promise<Resultado> {
 
   revalidatePath('/automatizaciones');
   return { ok: true, mensaje: id ? 'Plantilla actualizada.' : 'Plantilla creada.' };
+}
+
+// ===========================================================================
+// CATÁLOGO DE SERVICIOS (solo admin)
+// ===========================================================================
+export async function guardarServicio(formData: FormData): Promise<Resultado> {
+  const { supabase, perfil } = await sesionActual();
+  if (!perfil) return fallo('Sesión caducada.');
+  if (!esAdmin(perfil)) return fallo(SOLO_ADMIN);
+
+  const id = texto(formData, 'id');
+  const nombre = texto(formData, 'nombre');
+  const precio = numero(formData, 'precio_base', -1);
+
+  if (!nombre) return fallo('El nombre es obligatorio.');
+  if (precio < 0) return fallo('El precio base no puede ser negativo.');
+
+  const datos = {
+    nombre,
+    descripcion: texto(formData, 'descripcion'),
+    precio_base: precio,
+    activo: formData.get('activo') === 'on',
+  };
+
+  const { error } = id
+    ? await supabase.from('servicios').update(datos).eq('id', id)
+    : await supabase.from('servicios').insert(datos);
+
+  if (error) {
+    if (error.code === '23505') return fallo('Ya existe un servicio con ese nombre.');
+    return fallo(error.message);
+  }
+
+  revalidatePath('/catalogo');
+  return { ok: true, mensaje: id ? 'Servicio actualizado.' : 'Servicio creado.' };
+}
+
+// ===========================================================================
+// PERFIL Y EQUIPO
+// ===========================================================================
+export async function guardarMiPerfil(formData: FormData): Promise<Resultado> {
+  const { supabase, user } = await sesionActual();
+  if (!user) return fallo('Sesión caducada.');
+
+  const nombre = texto(formData, 'nombre_completo');
+  if (!nombre || nombre.length < 2) return fallo('Escribe tu nombre completo.');
+
+  const { error } = await supabase
+    .from('perfiles')
+    .update({ nombre_completo: nombre.slice(0, 120), telefono: texto(formData, 'telefono') })
+    .eq('id', user.id);
+
+  if (error) return fallo(error.message);
+
+  revalidatePath('/', 'layout');
+  return { ok: true, mensaje: 'Perfil guardado.' };
+}
+
+/** Da o quita acceso a un miembro y cambia su rol. Solo admin. */
+export async function gestionarMiembro(
+  id: string,
+  cambios: { activo?: boolean; rol?: 'admin' | 'comercial' },
+): Promise<Resultado> {
+  const { supabase, perfil } = await sesionActual();
+  if (!perfil) return fallo('Sesión caducada.');
+  if (!esAdmin(perfil)) return fallo(SOLO_ADMIN);
+  if (id === perfil.id) return fallo('No puedes cambiar tu propio acceso ni tu rol.');
+
+  const { error } = await supabase.from('perfiles').update(cambios).eq('id', id);
+  if (error) return fallo(error.message);
+
+  revalidatePath('/perfil');
+  return OK;
 }

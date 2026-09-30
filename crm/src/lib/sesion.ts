@@ -29,7 +29,7 @@ export function fallo(error: string): Resultado {
  * la sesión de un usuario a otro.
  */
 export const sesionActual = cache(async () => {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -44,6 +44,31 @@ export const sesionActual = cache(async () => {
 
   return { supabase, user, perfil: (perfil ?? null) as Perfil | null };
 });
+
+/**
+ * Devuelve las filas de una consulta o lanza si Supabase respondió con error.
+ *
+ * Antes, un fallo de red o de permisos se veía como "no hay datos" y nadie
+ * se enteraba. Al lanzar, lo recoge `(panel)/error.tsx` y muestra un aviso
+ * con botón de reintentar.
+ */
+export function comprobar(
+  respuesta: { data: unknown; error: { message: string } | null },
+  que: string,
+): unknown[] {
+  if (respuesta.error) {
+    console.error(`[CRM] Error al cargar ${que}:`, respuesta.error.message);
+    throw new Error(`No se pudo cargar ${que}.`);
+  }
+  return (respuesta.data ?? []) as unknown[];
+}
+
+/** Administrador con la cuenta activa. RLS lo vuelve a comprobar en Postgres. */
+export function esAdmin(perfil: Perfil | null): boolean {
+  return Boolean(perfil?.activo && perfil.rol === 'admin');
+}
+
+export const SOLO_ADMIN = 'Solo un administrador puede cambiar la configuración.';
 
 /** Campo de formulario como string limpio, o null si viene vacío. */
 export function texto(formData: FormData, clave: string): string | null {

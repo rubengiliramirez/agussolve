@@ -1,6 +1,6 @@
 import { CabeceraPagina, Chip, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { euros } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { comprobar, sesionActual } from '@/lib/sesion';
 import {
   COLUMNAS_PIPELINE, FASES_ABIERTAS,
   type EvolucionMensual, type Oportunidad, type RendimientoComercial, type ResumenPipeline,
@@ -18,7 +18,7 @@ export default async function InformesPage() {
     supabase.from('oportunidades').select('*').eq('estado', 'cerrado_perdido'),
   ]);
 
-  const pipeline = (pipelineRes.data ?? []) as ResumenPipeline[];
+  const pipeline = comprobar(pipelineRes, 'el resumen del pipeline') as ResumenPipeline[];
   const rendimiento = (rendimientoRes.data ?? []) as RendimientoComercial[];
   const evolucion = (evolucionRes.data ?? []) as EvolucionMensual[];
   const perdidas = (perdidasRes.data ?? []) as Oportunidad[];

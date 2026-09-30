@@ -1,9 +1,19 @@
 {
   "name": "agussolve-landing",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Landing page estatica de AgusSolve con captacion de leads en Supabase",
+  "description": "Landing estática de AgusSolve con captación de leads en Supabase",
   "scripts": {
-    "build": "node generate-config.js"
+    "build": "node build.js",
+    "dev": "node build.js && npx --yes serve@14 dist -l 3000"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.45.4"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.19"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

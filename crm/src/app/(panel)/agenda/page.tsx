@@ -5,7 +5,8 @@ import { CamposTarea } from '@/components/CamposTarea';
 import { FormularioModal } from '@/components/FormularioModal';
 import { ListaTareas } from '@/components/ListaTareas';
 import { CabeceraPagina, Metrica, TituloSeccion } from '@/components/ui';
-import { sesionActual } from '@/lib/sesion';
+import { finDeHoyMadrid } from '@/lib/formato';
+import { comprobar, sesionActual } from '@/lib/sesion';
 import type { Perfil, TareaConRelaciones } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
@@ -21,25 +22,29 @@ const FILTROS = [
 export default async function AgendaPage({
   searchParams,
 }: {
-  searchParams: { filtro?: string };
+  searchParams: Promise<{ filtro?: string }>;
 }) {
   const { supabase, perfil } = await sesionActual();
-  const filtro = searchParams.filtro ?? 'pendientes';
+  const filtro = (await searchParams).filtro ?? 'pendientes';
+
+  // Pendientes siempre; completadas y canceladas, solo las de los últimos 60 días.
+  const hace60Dias = new Date(Date.now() - 60 * 86400000).toISOString();
 
   const [tareasRes, perfilesRes] = await Promise.all([
     supabase
       .from('tareas')
       .select('*, perfiles:asignado_a(id,nombre_completo), oportunidades:oportunidad_id(id,titulo,empresa), contactos:contacto_id(id,nombre,email)')
-      .order('fecha_vencimiento', { ascending: true }),
+      .or(`estado.eq.pendiente,fecha_vencimiento.gte."${hace60Dias}"`)
+      .order('fecha_vencimiento', { ascending: true })
+      .limit(1000),
     supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo'),
   ]);
 
-  const todas = (tareasRes.data ?? []) as unknown as TareaConRelaciones[];
+  const todas = comprobar(tareasRes, 'las tareas') as TareaConRelaciones[];
   const perfiles = (perfilesRes.data ?? []) as Perfil[];
 
   const ahora = new Date();
-  const finDeHoy = new Date(ahora);
-  finDeHoy.setHours(23, 59, 59, 999);
+  const finDeHoy = new Date(finDeHoyMadrid());
 
   const pendientes = todas.filter((t) => t.estado === 'pendiente');
   const vencidas = pendientes.filter((t) => new Date(t.fecha_vencimiento) < ahora);

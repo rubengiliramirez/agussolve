@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 
 import { claseBoton, claseBotonSec } from '@/components/ui';
@@ -37,53 +37,111 @@ export function FormularioModal({
 }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const idTitulo = useId();
+  const dialogo = useRef<HTMLDivElement>(null);
+  const disparador = useRef<HTMLButtonElement>(null);
+
+  function cerrar() {
+    setAbierto(false);
+    setAviso(null);
+  }
 
   async function enviar(formData: FormData) {
     const resultado = await accion(formData);
     if (resultado.ok) {
-      setAbierto(false);
-      setAviso(null);
+      cerrar();
     } else {
       setAviso(resultado.error ?? 'No se pudo guardar.');
     }
   }
 
-  if (!abierto) {
-    return (
+  // Accesibilidad del diálogo: foco al primer campo al abrir, Escape para
+  // cerrar, el tabulador no se escapa al contenido de detrás y, al cerrar,
+  // el foco vuelve al botón que lo abrió.
+  useEffect(() => {
+    if (!abierto) return;
+    const nodo = dialogo.current;
+    const boton = disparador.current;
+    const enfocables = () =>
+      Array.from(
+        nodo?.querySelectorAll<HTMLElement>(
+          'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]',
+        ) ?? [],
+      );
+
+    enfocables()[0]?.focus();
+
+    function alPulsar(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cerrar();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const lista = enfocables();
+      if (lista.length === 0) return;
+      const primero = lista[0];
+      const ultimo = lista[lista.length - 1];
+      if (e.shiftKey && document.activeElement === primero) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && document.activeElement === ultimo) {
+        e.preventDefault();
+        primero.focus();
+      }
+    }
+
+    document.addEventListener('keydown', alPulsar);
+    return () => {
+      document.removeEventListener('keydown', alPulsar);
+      boton?.focus();
+    };
+  }, [abierto]);
+
+  return (
+    <>
       <button
+        ref={disparador}
         type="button"
         onClick={() => setAbierto(true)}
+        aria-haspopup="dialog"
         className={variante === 'principal' ? claseBoton : claseBotonSec}
       >
         {etiquetaAbrir}
       </button>
-    );
-  }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-inverse-surface/40 p-space-md">
-      <div className="my-space-xl w-full max-w-2xl rounded-2xl bg-surface-container-lowest p-space-lg shadow-flyout">
-        <h2 className="mb-space-md font-headline-sm text-headline-sm font-bold text-primary">
-          {titulo}
-        </h2>
+      {abierto && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-inverse-surface/40 p-space-md">
+          <div
+            ref={dialogo}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={idTitulo}
+            className="my-space-xl w-full max-w-2xl rounded-2xl bg-surface-container-lowest p-space-lg text-left shadow-flyout"
+          >
+            <h2 id={idTitulo} className="mb-space-md font-headline-sm text-headline-sm font-bold text-primary">
+              {titulo}
+            </h2>
 
-        <form action={enviar} className="space-y-space-md">
-          {children}
+            <form action={enviar} className="space-y-space-md">
+              {children}
 
-          {aviso && (
-            <p role="alert" className="rounded-lg bg-error-container px-space-md py-space-sm font-body-sm text-[13px] font-semibold text-on-error-container">
-              {aviso}
-            </p>
-          )}
+              {aviso && (
+                <p role="alert" className="rounded-lg bg-error-container px-space-md py-space-sm font-body-sm text-[13px] font-semibold text-on-error-container">
+                  {aviso}
+                </p>
+              )}
 
-          <div className="flex justify-end gap-space-sm">
-            <button type="button" onClick={() => setAbierto(false)} className={claseBotonSec}>
-              Cancelar
-            </button>
-            <BotonGuardar texto={etiquetaGuardar} />
+              <div className="flex justify-end gap-space-sm">
+                <button type="button" onClick={cerrar} className={claseBotonSec}>
+                  Cancelar
+                </button>
+                <BotonGuardar texto={etiquetaGuardar} />
+              </div>
+            </form>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 }

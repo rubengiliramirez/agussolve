@@ -3,7 +3,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { InterruptorRegla } from '@/components/InterruptorRegla';
 import { CabeceraPagina, Campo, Chip, claseInput, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { fechaHora } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { esAdmin, sesionActual } from '@/lib/sesion';
 import {
   ETIQUETAS_ESTADO,
   type PlantillaMensaje, type RegistroAutomatizacion, type ReglaAutomatizacion,
@@ -25,7 +25,8 @@ const ETIQUETAS_ACCION: Record<string, string> = {
 };
 
 export default async function AutomatizacionesPage() {
-  const { supabase } = await sesionActual();
+  const { supabase, perfil } = await sesionActual();
+  const admin = esAdmin(perfil);
 
   const [reglasRes, plantillasRes, registroRes] = await Promise.all([
     supabase.from('reglas_automatizacion').select('*').order('fecha_creacion'),
@@ -45,6 +46,7 @@ export default async function AutomatizacionesPage() {
   return (
     <>
       <CabeceraPagina sobretitulo="Reglas y plantillas" titulo="Automatizaciones">
+        {admin && (
         <FormularioModal
           titulo="Nueva plantilla"
           etiquetaAbrir="Nueva plantilla"
@@ -53,7 +55,14 @@ export default async function AutomatizacionesPage() {
         >
           <CamposPlantilla />
         </FormularioModal>
+        )}
       </CabeceraPagina>
+
+      {!admin && (
+        <p className="mb-space-lg rounded-xl bg-surface-container p-space-md font-body-sm text-[13px] text-on-surface-variant">
+          Puedes consultar las reglas y plantillas, pero solo un administrador puede cambiarlas.
+        </p>
+      )}
 
       <section className="mb-space-lg grid grid-cols-1 gap-space-md sm:grid-cols-3">
         <Metrica valor={`${activas}/${reglas.length}`} etiqueta="Reglas activas" />
@@ -115,7 +124,7 @@ export default async function AutomatizacionesPage() {
                   </div>
                 </div>
 
-                <InterruptorRegla id={regla.id} activa={regla.activa} />
+                <InterruptorRegla id={regla.id} activa={regla.activa} bloqueado={!admin} />
               </div>
             </Tarjeta>
           ))}
@@ -137,6 +146,19 @@ export default async function AutomatizacionesPage() {
                   {plantilla.canal}
                 </Chip>
               </div>
+              {admin && (
+                <div className="mt-space-sm">
+                  <FormularioModal
+                    titulo="Editar plantilla"
+                    etiquetaAbrir="Editar"
+                    etiquetaGuardar="Guardar cambios"
+                    accion={guardarPlantilla}
+                    variante="secundario"
+                  >
+                    <CamposPlantilla plantilla={plantilla} />
+                  </FormularioModal>
+                </div>
+              )}
               {plantilla.asunto && (
                 <p className="mt-space-sm font-label-md text-[13px] font-bold text-primary">
                   {plantilla.asunto}
@@ -191,15 +213,16 @@ export default async function AutomatizacionesPage() {
   );
 }
 
-function CamposPlantilla() {
+function CamposPlantilla({ plantilla }: { plantilla?: PlantillaMensaje }) {
   return (
     <>
+      {plantilla && <input type="hidden" name="id" value={plantilla.id} />}
       <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
         <Campo etiqueta="Nombre *" nombre="nombre">
-          <input id="nombre" name="nombre" required className={claseInput} placeholder="Recordatorio de propuesta" />
+          <input id="nombre" name="nombre" required defaultValue={plantilla?.nombre} className={claseInput} placeholder="Recordatorio de propuesta" />
         </Campo>
         <Campo etiqueta="Canal" nombre="canal">
-          <select id="canal" name="canal" defaultValue="email" className={claseInput}>
+          <select id="canal" name="canal" defaultValue={plantilla?.canal ?? 'email'} className={claseInput}>
             <option value="email">Email</option>
             <option value="whatsapp">WhatsApp</option>
           </select>
@@ -207,7 +230,7 @@ function CamposPlantilla() {
       </div>
 
       <Campo etiqueta="Asunto (solo email)" nombre="asunto">
-        <input id="asunto" name="asunto" className={claseInput} placeholder="Seguimiento de tu propuesta" />
+        <input id="asunto" name="asunto" defaultValue={plantilla?.asunto ?? ''} className={claseInput} placeholder="Seguimiento de tu propuesta" />
       </Campo>
 
       <Campo etiqueta="Cuerpo del mensaje *" nombre="cuerpo">
@@ -216,6 +239,7 @@ function CamposPlantilla() {
           name="cuerpo"
           required
           rows={6}
+          defaultValue={plantilla?.cuerpo}
           className={`${claseInput} resize-none font-mono text-[13px]`}
           placeholder={'Hola {{nombre}},\n\n…\n\n{{comercial}}'}
         />

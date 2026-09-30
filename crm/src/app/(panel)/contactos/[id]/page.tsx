@@ -15,13 +15,14 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export default async function FichaContactoPage({ params }: { params: { id: string } }) {
+export default async function FichaContactoPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const { supabase } = await sesionActual();
 
   const { data: contacto } = await supabase
     .from('contactos')
     .select('*')
-    .eq('id', params.id)
+    .eq('id', id)
     .single();
 
   if (!contacto) notFound();

@@ -1,20 +1,7 @@
 import { Campo, claseInput } from '@/components/ui';
+import { isoAHoraMadrid, mananaALasNueveMadrid } from '@/lib/formato';
 import { ETIQUETAS_PRIORIDAD, ETIQUETAS_TAREA, type Perfil, type Tarea } from '@/types/database';
 
-/** Valor por defecto del input datetime-local: mañana a las 9:00. */
-function mananaALasNueve(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  d.setHours(9, 0, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function paraInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function CamposTarea({ perfiles, tarea }: { perfiles: Perfil[]; tarea?: Tarea }) {
   return (
@@ -42,12 +29,12 @@ export function CamposTarea({ perfiles, tarea }: { perfiles: Perfil[]; tarea?: T
           </select>
         </Campo>
 
-        <Campo etiqueta="Vencimiento" nombre="fecha_vencimiento">
+        <Campo etiqueta="Vencimiento (hora de Madrid)" nombre="fecha_vencimiento">
           <input
             id="fecha_vencimiento"
             name="fecha_vencimiento"
             type="datetime-local"
-            defaultValue={tarea ? paraInput(tarea.fecha_vencimiento) : mananaALasNueve()}
+            defaultValue={tarea ? isoAHoraMadrid(tarea.fecha_vencimiento) : mananaALasNueveMadrid()}
             className={claseInput}
           />
         </Campo>

@@ -3,39 +3,56 @@ import Link from 'next/link';
 import { guardarContacto } from '@/app/actions/crm';
 import { CamposContacto } from '@/components/CamposContacto';
 import { FormularioModal } from '@/components/FormularioModal';
-import { CabeceraPagina, Chip, claseInput, Tarjeta, Vacio } from '@/components/ui';
+import {
+  CabeceraPagina, Chip, claseInput, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio,
+} from '@/components/ui';
 import { fechaCorta, iniciales } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { comprobar, sesionActual } from '@/lib/sesion';
 import type { ContactoConEmpresa, Empresa } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * El texto de búsqueda va dentro de un filtro `or` de PostgREST, donde la
+ * coma, los paréntesis y las comillas tienen significado. Sin limpiar, buscar
+ * "Pérez, Ana" rompía la consulta. Se quitan esos caracteres y los comodines.
+ */
+function limpiarBusqueda(texto: string): string {
+  return texto.replace(/[,()"'\\%_*:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
 export default async function ContactosPage({
   searchParams,
 }: {
-  searchParams: { q?: string };
+  searchParams: Promise<{ q?: string; pagina?: string }>;
 }) {
   const { supabase } = await sesionActual();
-  const busqueda = searchParams.q?.trim() ?? '';
+  const parametros = await searchParams;
+  const busqueda = limpiarBusqueda(parametros.q ?? '');
+  const pagina = paginaDe(parametros.pagina);
+  const desde = (pagina - 1) * POR_PAGINA;
 
   let consulta = supabase
     .from('contactos')
-    .select('*, empresas:empresa_id(id,nombre,sector)')
-    .order('fecha_creacion', { ascending: false });
+    .select('*, empresas:empresa_id(id,nombre,sector)', { count: 'exact' })
+    .order('fecha_creacion', { ascending: false })
+    .range(desde, desde + POR_PAGINA - 1);
 
   if (busqueda) {
     // `or` de PostgREST: busca en nombre, email y apellidos a la vez.
+    const patron = `%${busqueda}%`;
     consulta = consulta.or(
-      `nombre.ilike.%${busqueda}%,email.ilike.%${busqueda}%,apellidos.ilike.%${busqueda}%`,
+      `nombre.ilike.${patron},email.ilike.${patron},apellidos.ilike.${patron}`,
     );
   }
 
   const [contactosRes, empresasRes] = await Promise.all([
     consulta,
-    supabase.from('empresas').select('*').order('nombre'),
+    supabase.from('empresas').select('id, nombre').order('nombre'),
   ]);
 
-  const contactos = (contactosRes.data ?? []) as unknown as ContactoConEmpresa[];
+  const contactos = comprobar(contactosRes, 'los contactos') as ContactoConEmpresa[];
+  const total = contactosRes.count ?? contactos.length;
   const empresas = (empresasRes.data ?? []) as Empresa[];
 
   return (
@@ -54,6 +71,9 @@ export default async function ContactosPage({
       <form className="mb-space-lg flex gap-space-sm" action="/contactos">
         <input
           name="q"
+          type="search"
+          maxLength={60}
+          aria-label="Buscar contactos"
           defaultValue={busqueda}
           placeholder="Buscar por nombre, apellidos o email…"
           className={`${claseInput} max-w-md`}
@@ -69,7 +89,8 @@ export default async function ContactosPage({
       </form>
 
       <p className="mb-space-md font-body-sm text-[13px] text-on-surface-variant">
-        {contactos.length} {contactos.length === 1 ? 'contacto' : 'contactos'}
+        {total} {total === 1 ? 'contacto' : 'contactos'}
+        {busqueda ? ` que coinciden con "${busqueda}"` : ''}
       </p>
 
       <div className="grid grid-cols-1 gap-space-md md:grid-cols-2 xl:grid-cols-3">
@@ -111,6 +132,8 @@ export default async function ContactosPage({
           {busqueda ? `Ningún contacto coincide con "${busqueda}".` : 'Todavía no hay contactos.'}
         </Vacio>
       )}
+
+      <Paginacion ruta="/contactos" pagina={pagina} total={total} extra={{ q: busqueda || undefined }} />
     </>
   );
 }

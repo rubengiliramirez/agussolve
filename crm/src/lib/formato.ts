@@ -1,10 +1,23 @@
 /** Utilidades de presentación compartidas por todo el CRM. */
 
+/**
+ * Zona horaria del negocio.
+ *
+ * Las funciones de Vercel corren en UTC. Sin fijar la zona, una tarea a las
+ * 9:00 se mostraba a las 7:00 (o las 8:00 en invierno) y "hoy" terminaba a
+ * las 2 de la madrugada. Todo lo que muestra o interpreta fechas pasa por
+ * aquí con Europe/Madrid.
+ */
+export const ZONA = 'Europe/Madrid';
+
 const EUR = new Intl.NumberFormat('es-ES', {
   style: 'currency',
   currency: 'EUR',
   maximumFractionDigits: 0,
-});
+  // En español, por defecto 9500 no lleva punto (solo a partir de 10.000).
+  // En un CRM las cifras se comparan en columna: siempre con separador.
+  useGrouping: 'always',
+} as Intl.NumberFormatOptions);
 
 export function euros(valor: number | null | undefined): string {
   return EUR.format(Number(valor ?? 0));
@@ -12,15 +25,76 @@ export function euros(valor: number | null | undefined): string {
 
 export function fechaCorta(iso: string | null | undefined): string {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
-    .format(new Date(iso));
+  // Una fecha sin hora ("2026-10-01") se interpreta como mediodía para que
+  // ninguna zona horaria la mueva al día anterior.
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  return new Intl.DateTimeFormat('es-ES', {
+    day: '2-digit', month: 'short', year: 'numeric', timeZone: ZONA,
+  }).format(fecha);
 }
 
 export function fechaHora(iso: string | null | undefined): string {
   if (!iso) return '—';
   return new Intl.DateTimeFormat('es-ES', {
-    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: ZONA,
   }).format(new Date(iso));
+}
+
+/** Partes de una fecha tal y como se ven en Madrid. */
+function partesMadrid(fecha: Date) {
+  const partes = new Intl.DateTimeFormat('en-GB', {
+    timeZone: ZONA, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(fecha);
+  const v = (t: string) => Number(partes.find((p) => p.type === t)?.value);
+  return { anio: v('year'), mes: v('month'), dia: v('day'), hora: v('hour'), minuto: v('minute'), segundo: v('second') };
+}
+
+/** Diferencia en ms entre la hora de Madrid y UTC en ese instante (+1h o +2h). */
+function desfaseMadrid(fecha: Date): number {
+  const p = partesMadrid(fecha);
+  const comoUtc = Date.UTC(p.anio, p.mes - 1, p.dia, p.hora, p.minuto, p.segundo);
+  return comoUtc - Math.floor(fecha.getTime() / 1000) * 1000;
+}
+
+/**
+ * Convierte lo que devuelve un <input type="datetime-local"> ("2026-10-01T09:00",
+ * hora de Madrid) al instante UTC correcto en ISO.
+ */
+export function horaMadridAISO(valor: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(valor);
+  if (!m) return null;
+  const [, a, me, d, h, mi] = m.map(Number);
+  const comoUtc = Date.UTC(a, me - 1, d, h, mi);
+  // Se corrige dos veces por si el cambio de hora cae justo en medio.
+  let instante = comoUtc - desfaseMadrid(new Date(comoUtc));
+  instante = comoUtc - desfaseMadrid(new Date(instante));
+  return new Date(instante).toISOString();
+}
+
+/** Lo contrario: un instante ISO al formato que espera datetime-local, en hora de Madrid. */
+export function isoAHoraMadrid(iso: string | Date): string {
+  const p = partesMadrid(typeof iso === 'string' ? new Date(iso) : iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${p.anio}-${pad(p.mes)}-${pad(p.dia)}T${pad(p.hora)}:${pad(p.minuto)}`;
+}
+
+/** Fecha de hoy en Madrid como "AAAA-MM-DD" (para columnas `date`). */
+export function hoyMadrid(): string {
+  return isoAHoraMadrid(new Date()).slice(0, 10);
+}
+
+/** Último instante del día de hoy en Madrid, en ISO (23:59:59.999). */
+export function finDeHoyMadrid(): string {
+  const manana = new Date(Date.now() + 86400000);
+  const inicioManana = horaMadridAISO(`${isoAHoraMadrid(manana).slice(0, 10)}T00:00`)!;
+  return new Date(new Date(inicioManana).getTime() - 1).toISOString();
+}
+
+/** Mañana a las 9:00 (Madrid), en formato datetime-local. */
+export function mananaALasNueveMadrid(): string {
+  return `${isoAHoraMadrid(new Date(Date.now() + 86400000)).slice(0, 10)}T09:00`;
 }
 
 /** "hace 3 días", "en 2 horas". Útil en la agenda y en el historial. */

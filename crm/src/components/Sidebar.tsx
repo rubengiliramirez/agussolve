@@ -6,7 +6,7 @@ import { useState, useTransition, type ComponentType, type SVGProps } from 'reac
 
 import { cerrarSesion } from '@/app/auth/actions';
 import {
-  IconoAgenda, IconoAutomatizaciones, IconoContactos, IconoEmpresas,
+  IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
   IconoInformes, IconoPipeline, IconoResumen,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
@@ -24,12 +24,14 @@ const SECCIONES: Seccion[] = [
   { href: '/empresas',         titulo: 'Empresas',         Icono: IconoEmpresas },
   { href: '/agenda',           titulo: 'Agenda',           Icono: IconoAgenda },
   { href: '/informes',         titulo: 'Informes',         Icono: IconoInformes },
+  { href: '/catalogo',         titulo: 'Catálogo',         Icono: IconoCatalogo },
   { href: '/automatizaciones', titulo: 'Automatizaciones', Icono: IconoAutomatizaciones },
 ];
 
 interface Props {
   nombre: string;
   email: string;
+  admin?: boolean;
 }
 
 /**
@@ -46,8 +48,13 @@ interface Props {
  *
  * 2. `focus-within` acompaña a `hover` para que al recorrer el menú con el
  *    tabulador también se abra. Solo con hover, el teclado quedaría fuera.
+ *
+ * 3. En pantallas táctiles no hay "pasar por encima": el primer toque dejaba
+ *    la barra abierta tapando el contenido. `hoverOnlyWhenSupported` (en
+ *    tailwind.config.ts) hace que `hover:` solo se aplique con ratón; en
+ *    móvil la barra se queda en iconos y cada uno lleva su nombre en `title`.
  */
-export function Sidebar({ nombre, email }: Props) {
+export function Sidebar({ nombre, email, admin = false }: Props) {
   const ruta = usePathname();
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
@@ -128,7 +135,16 @@ export function Sidebar({ nombre, email }: Props) {
 
         {/* Usuario */}
         <div className="mt-space-md shrink-0 border-t border-surface-container-high px-2 pt-space-md">
-          <div className="flex h-11 items-center gap-3 px-3">
+          <Link
+            href="/perfil"
+            onClick={(e) => navegar(e, '/perfil')}
+            title="Mi perfil"
+            aria-current={activa('/perfil') ? 'page' : undefined}
+            className={[
+              'flex h-11 items-center gap-3 rounded-lg px-3 transition-colors',
+              activa('/perfil') ? 'bg-surface-container-high' : 'hover:bg-surface-container-low',
+            ].join(' ')}
+          >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-on-secondary">
               {iniciales(nombre)}
             </span>
@@ -137,10 +153,10 @@ export function Sidebar({ nombre, email }: Props) {
                 {nombre}
               </span>
               <span className="block truncate font-body-sm text-[11px] text-on-surface-variant">
-                {email}
+                {admin ? 'Administrador · ' : ''}{email}
               </span>
             </span>
-          </div>
+          </Link>
 
           <form action={cerrarSesion}>
             <button

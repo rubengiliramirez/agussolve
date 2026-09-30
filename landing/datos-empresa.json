@@ -1,0 +1,17 @@
+{
+  "_leeme": "Datos legales de la empresa. Rellénalos y vuelve a desplegar: el build los sustituye en el aviso legal, la política de privacidad y el pie de la landing. Lo que quede vacío aparece marcado en rojo como [pendiente] en las páginas legales y se oculta en la landing.",
+  "sitio": {
+    "url": "https://agussolve-landing-three.vercel.app"
+  },
+  "empresa": {
+    "nombre_comercial": "AgusSolve",
+    "razon_social": "",
+    "nif": "",
+    "domicilio": "",
+    "ciudad": "",
+    "email": "",
+    "telefono": "",
+    "registro_mercantil": "",
+    "ultima_actualizacion": "30 de septiembre de 2026"
+  }
+}

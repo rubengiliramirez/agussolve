@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Política de privacidad y cookies · AgusSolve</title>
+<meta name="description" content="Cómo trata AgusSolve los datos del formulario de auditoría y qué cookies usa esta web."/>
+<meta name="theme-color" content="#072b4a"/>
+<link rel="canonical" href="{{sitio.url}}/privacidad"/>
+<link rel="icon" type="image/png" href="./img/icono-agussolve.png"/>
+<link rel="apple-touch-icon" href="./img/apple-touch-icon.png"/>
+<link rel="preload" href="./fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="stylesheet" href="./estilos.css"/>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+
+<!--
+  Texto de partida redactado para AgusSolve. NO es asesoramiento jurídico:
+  revísalo con un profesional antes de usarlo en una empresa real.
+  Los datos (razón social, NIF, domicilio…) se rellenan en datos-empresa.json.
+-->
+<body class="bg-white font-sans text-slate-700">
+<header class="border-b border-linea bg-white">
+  <div class="mx-auto flex h-16 max-w-3xl items-center justify-between gap-6 px-5">
+    <a href="./" aria-label="AgusSolve, volver a la página principal">
+      <img src="./img/logo-agussolve-horizontal.png" alt="AgusSolve" width="640" height="132" class="h-7 w-auto"/>
+    </a>
+    <a href="./" class="text-[13px] font-semibold text-teal-osc hover:underline">Volver a la web</a>
+  </div>
+</header>
+
+<main class="legal mx-auto max-w-3xl px-5 py-12 sm:py-16">
+  <span class="inline-block rounded-md bg-esm-tint px-2 py-1 font-mono text-[11px] font-medium text-teal-osc">Información legal</span>
+  <h1 class="mt-4 text-3xl font-semibold tracking-tight text-tinta sm:text-[34px]">Política de privacidad y cookies</h1>
+  <p class="!mt-2 font-mono text-[12px] text-slate-500">Última actualización: {{empresa.ultima_actualizacion}}</p>
+
+  <p>En {{empresa.nombre_comercial}} solo tratamos los datos que nos envías para responder a tu solicitud. Aquí te explicamos cómo, en cumplimiento del Reglamento (UE) 2016/679 (RGPD) y de la Ley Orgánica 3/2018 (LOPDGDD).</p>
+
+  <h2>1. Responsable del tratamiento</h2>
+  <dl>
+    <dt>Responsable</dt><dd>{{empresa.razon_social}}</dd>
+    <dt>NIF</dt><dd>{{empresa.nif}}</dd>
+    <dt>Domicilio</dt><dd>{{empresa.domicilio}}</dd>
+    <dt>Email para temas de privacidad</dt><dd>{{empresa.email}}</dd>
+  </dl>
+
+  <h2>2. Qué datos tratamos</h2>
+  <p>Los que escribes en el formulario de auditoría: nombre, empresa, email de trabajo y, si los indicas, teléfono y la descripción de tu infraestructura. No pedimos datos especialmente protegidos: por favor, no los incluyas en el mensaje.</p>
+
+  <h2>3. Para qué los usamos</h2>
+  <ul>
+    <li>Responder a tu solicitud y organizar la auditoría técnica inicial.</li>
+    <li>Enviarte un correo de confirmación de que hemos recibido la solicitud.</li>
+    <li>Preparar y enviarte la propuesta, y hacer el seguimiento de la relación comercial que se derive.</li>
+  </ul>
+  <p>No tomamos decisiones automatizadas que te afecten ni elaboramos perfiles. No usamos tus datos para publicidad ni te enviaremos boletines sin pedirte antes permiso.</p>
+
+  <h2>4. Base jurídica</h2>
+  <p>La aplicación, a petición tuya, de medidas precontractuales: nos pides una auditoría y necesitamos tus datos para prepararla y responderte (art. 6.1.b RGPD). Si después se firma un contrato, la base pasa a ser su ejecución.</p>
+
+  <h2>5. Cuánto tiempo los conservamos</h2>
+  <p>Mientras dure la relación comercial. Si no llegamos a trabajar juntos, eliminamos la solicitud como máximo un año después del último contacto. Si hay contrato, conservamos los datos durante los plazos que exige la ley (por ejemplo, los fiscales y mercantiles).</p>
+
+  <h2>6. Quién más accede a ellos</h2>
+  <p>No cedemos tus datos a terceros salvo obligación legal. Para funcionar usamos proveedores tecnológicos que actúan como encargados del tratamiento, con contrato y solo siguiendo nuestras instrucciones:</p>
+  <ul>
+    <li><strong>Supabase</strong>: base de datos donde se guarda tu solicitud.</li>
+    <li><strong>Vercel</strong>: alojamiento de esta web y de nuestro CRM interno.</li>
+    <li><strong>Resend</strong>: envío del correo de confirmación.</li>
+  </ul>
+  <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo. En ese caso, la transferencia se ampara en las garantías del RGPD, como las cláusulas contractuales tipo de la Comisión Europea o el Marco de Privacidad de Datos UE-EE. UU.</p>
+
+  <h2>7. Tus derechos</h2>
+  <p>Puedes pedirnos en cualquier momento acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo o recibirlos en un formato portable. Escríbenos a {{empresa.email}} indicando qué derecho quieres ejercer. Te responderemos en el plazo máximo de un mes.</p>
+  <p>Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos en <a href="https://www.aepd.es" rel="noopener">www.aepd.es</a>.</p>
+
+  <h2>8. Seguridad</h2>
+  <p>La conexión con la web está cifrada (HTTPS). Los datos del formulario se guardan en una base de datos a la que el público solo puede añadir solicitudes: leerlas o modificarlas exige una cuenta del equipo, y solo las cuentas que un administrador ha activado tienen acceso.</p>
+
+  <h2 id="cookies">9. Cookies</h2>
+  <p>Esta web no instala cookies propias ni de terceros, ni guarda información en tu navegador. Por eso no te mostramos un aviso de cookies.</p>
+  <p>Para saber cuántas visitas recibimos usamos Vercel Web Analytics, que según su proveedor funciona sin cookies y sin identificar a las personas usuarias. Las fuentes tipográficas y las librerías se sirven desde nuestro propio dominio, sin llamadas a servicios externos como Google Fonts.</p>
+
+  <h2>10. Cambios en esta política</h2>
+  <p>Si cambiamos cómo tratamos los datos, actualizaremos esta página y la fecha de arriba.</p>
+</main>
+
+<footer class="border-t border-linea">
+  <div class="mx-auto flex max-w-3xl flex-col gap-2 px-5 py-6 font-mono text-[11px] text-slate-500 sm:flex-row sm:justify-between">
+    <p>© 2026 AgusSolve.</p>
+    <nav aria-label="Legal" class="flex gap-5">
+      <a href="./aviso-legal" class="hover:text-tinta hover:underline">Aviso legal</a>
+      <a href="./privacidad" class="hover:text-tinta hover:underline">Privacidad y cookies</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { enviarEmail } from '@/lib/email';
-import { renderizarPlantilla } from '@/lib/formato';
+import { horaMadridAISO, isoAHoraMadrid, renderizarPlantilla } from '@/lib/formato';
 import type {
   Database, EstadoOportunidad, EventoAutomatizacion,
   Oportunidad, PlantillaMensaje, ReglaAutomatizacion,
@@ -99,7 +99,9 @@ async function ejecutarAccion(
         titulo?: string; tipo?: string; dias?: number; prioridad?: string;
       };
       const dias = Number(params.dias ?? 1);
-      const vencimiento = new Date(Date.now() + dias * 86400000).toISOString();
+      // Vence a las 9:00 (hora de Madrid) del día que toque.
+      const dia = isoAHoraMadrid(new Date(Date.now() + dias * 86400000)).slice(0, 10);
+      const vencimiento = horaMadridAISO(`${dia}T09:00`)!;
 
       const { error } = await supabase.from('tareas').insert({
         titulo: renderizarPlantilla(params.titulo ?? 'Seguimiento', variables),

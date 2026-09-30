@@ -14,10 +14,11 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export default async function FichaEmpresaPage({ params }: { params: { id: string } }) {
+export default async function FichaEmpresaPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const { supabase } = await sesionActual();
 
-  const { data } = await supabase.from('empresas').select('*').eq('id', params.id).single();
+  const { data } = await supabase.from('empresas').select('*').eq('id', id).single();
   if (!data) notFound();
   const empresa = data as Empresa;
 

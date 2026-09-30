@@ -9,14 +9,23 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const DIAS_CERRADAS = 90;
+
 export default async function PipelinePage() {
   const { supabase } = await sesionActual();
+
+  // Todas las abiertas, pero de las cerradas solo las de los últimos 90 días:
+  // con el tiempo, las columnas de Ganado/Perdido crecerían sin límite y el
+  // tablero pasaría del tope de 1000 filas de Supabase.
+  const hace90Dias = new Date(Date.now() - DIAS_CERRADAS * 86400000).toISOString();
 
   const [oportunidadesRes, perfilesRes] = await Promise.all([
     supabase
       .from('oportunidades')
       .select('*, empresas:empresa_id(id,nombre,sector), contactos:contacto_id(id,nombre,apellidos,email,telefono), perfiles:asignado_a(id,nombre_completo)')
-      .order('fecha_creacion', { ascending: false }),
+      .or(`estado.in.(${FASES_ABIERTAS.join(',')}),fecha_actualizacion.gte."${hace90Dias}"`)
+      .order('fecha_creacion', { ascending: false })
+      .limit(1000),
     supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo'),
   ]);
 
@@ -47,6 +56,11 @@ export default async function PipelinePage() {
       )}
 
       <KanbanBoard oportunidadesIniciales={oportunidades} />
+
+      <p className="mt-space-md font-body-sm text-[12px] text-on-surface-variant/70">
+        Las columnas de cerradas muestran los negocios de los últimos {DIAS_CERRADAS} días. Los
+        anteriores siguen en la ficha de cada empresa y cuentan en Informes.
+      </p>
     </>
   );
 }
