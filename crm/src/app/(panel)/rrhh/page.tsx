@@ -1,7 +1,8 @@
 import Link from 'next/link';
 
 import { FichaEmpleado } from '@/components/FichaEmpleado';
-import { BarrasHorizontales, TarjetaGrafico } from '@/components/graficos';
+import { TarjetaGrafico } from '@/components/graficos';
+import { EmbudoVentas, RankingHorizontal } from '@/components/graficos-crm';
 import { BotonFichar, RevisarVacaciones } from '@/components/rrhh-cliente';
 import { Avatar } from '@/components/rrhh-ui';
 import { CabeceraPagina, Chip, Metrica, Tarjeta, Vacio } from '@/components/ui';
@@ -201,13 +202,12 @@ export default async function RrhhPage() {
 
           <TarjetaGrafico titulo="Horas esta semana" subtitulo="Fichadas desde el lunes">
             {horas.length > 0 ? (
-              <BarrasHorizontales
-                resumenTabla="Horas fichadas esta semana por empleado"
+              <RankingHorizontal
+                etiquetaSerie="Horas fichadas"
                 unidad="horas"
                 filas={horas.slice(0, 8).map(({ e, min }) => ({
-                  etiqueta: nombreCompleto(e),
+                  nombre: nombreCompleto(e),
                   valor: Math.round(min / 6) / 10,
-                  color: COLORES_GRAFICO.crm,
                   href: `/rrhh/empleados/${e.id}`,
                 }))}
               />
@@ -217,17 +217,22 @@ export default async function RrhhPage() {
           </TarjetaGrafico>
 
           <TarjetaGrafico titulo="Selección" subtitulo="Candidatos por fase" extra={<Link href="/rrhh/seleccion" className="font-label-md text-[13px] text-secondary hover:underline">Abrir</Link>}>
-            <ul className="space-y-1.5">
-              {FASES_SELECCION.map((f) => {
-                const n = candidatos.filter((c) => c.estado === f).length;
-                return (
-                  <li key={f} className="flex items-center justify-between font-body-sm text-[13px]">
-                    <span className="text-on-surface-variant">{ETIQUETAS_CANDIDATO[f]}</span>
-                    <span className="font-bold tabular-nums text-on-surface">{n}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <EmbudoVentas
+              href="/rrhh/seleccion"
+              etiquetaSerie="Candidatos"
+              mostrarImporte={false}
+              fases={FASES_SELECCION.filter((f) => f !== 'descartado').map((f, i) => ({
+                nombre: ETIQUETAS_CANDIDATO[f],
+                valor: candidatos.filter((c) => c.estado === f).length,
+                color: COLORES_GRAFICO.rampa[i],
+              }))}
+            />
+            <p className="mt-space-sm font-body-sm text-[12px] text-on-surface-variant">
+              {(() => {
+                const n = candidatos.filter((c) => c.estado === 'descartado').length;
+                return `${n} ${n === 1 ? 'descartado' : 'descartados'} en total`;
+              })()}
+            </p>
           </TarjetaGrafico>
         </div>
       </div>

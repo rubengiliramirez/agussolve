@@ -1,9 +1,11 @@
 import Link from 'next/link';
 
+import { LeyendaGrafico } from '@/components/chart';
+import { TarjetaGrafico } from '@/components/graficos';
 import {
-  BarraParteDelTodo, BarrasHorizontales, ColumnasApiladas, Leyenda, TarjetaGrafico,
-} from '@/components/graficos';
-import { CabeceraPagina, Chip, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
+  AreaLeads, BarrasMensuales, DonutEstado, EmbudoVentas, MetricaTendencia, RankingHorizontal,
+} from '@/components/graficos-crm';
+import { CabeceraPagina, Chip, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { COLORES_GRAFICO } from '@/lib/colores-grafico';
 import { ingresosPorMes, leadsPorSemana, mesesRecientes, semanasRecientes } from '@/lib/estadisticas';
 import { euros, fechaHora, finDeHoyMadrid, horaMadridAISO, tiempoRelativo } from '@/lib/formato';
@@ -77,7 +79,6 @@ export default async function ResumenPage() {
 
   const prevision = abiertasResumen.reduce((s, r) => s + Number(r.valor_ponderado), 0);
   const ingresos = Number(fase('cerrado_ganado')?.valor_total ?? 0);
-  const tasaConversion = numCerradas ? Math.round((numGanadas / numCerradas) * 100) : 0;
 
   // ---------------------------------------------------------------- gráficos
   const porSemana = leadsPorSemana(
@@ -87,7 +88,8 @@ export default async function ResumenPage() {
   const estaSemana = porSemana[porSemana.length - 1];
   const semanaPasada = porSemana[porSemana.length - 2];
   const leadsEstaSemana = estaSemana.web + estaSemana.crm;
-  const diferencia = leadsEstaSemana - (semanaPasada.web + semanaPasada.crm);
+  const variacion = (actual: number, anterior: number) =>
+    anterior > 0 ? Math.round(((actual - anterior) / anterior) * 100) : null;
   const totalWeb = porSemana.reduce((s, w) => s + w.web, 0);
   const totalCrm = porSemana.reduce((s, w) => s + w.crm, 0);
 
@@ -97,21 +99,18 @@ export default async function ResumenPage() {
   );
   const hayIngresos = ingresosMes.some((m) => m.importe > 0);
 
+  const mesActual = ingresosMes[ingresosMes.length - 1];
+  const mesPasado = ingresosMes[ingresosMes.length - 2];
+
   const embudo = COLUMNAS_PIPELINE
     .filter((c) => c.estado !== 'cerrado_perdido')
     .map((c, i) => {
       const f = fase(c.estado);
       return {
-        etiqueta: c.titulo,
+        nombre: c.titulo,
         valor: Number(f?.num_oportunidades ?? 0),
+        importe: Number(f?.valor_total ?? 0),
         color: COLORES_GRAFICO.rampa[i],
-        detalle: euros(Number(f?.valor_total ?? 0)),
-        href: '/pipeline',
-        tooltip: [
-          { nombre: 'Oportunidades', valor: String(Number(f?.num_oportunidades ?? 0)) },
-          { nombre: 'Valor', valor: euros(Number(f?.valor_total ?? 0)) },
-          { nombre: 'Ponderado', valor: euros(Number(f?.valor_ponderado ?? 0)) },
-        ],
       };
     });
 
@@ -130,13 +129,11 @@ export default async function ResumenPage() {
   }
   const filasCarga = [
     // Lo que nadie atiende va primero y resaltado: es lo que hay que repartir.
-    ...(sinAsignar > 0
-      ? [{ etiqueta: 'Sin asignar', valor: sinAsignar, color: COLORES_GRAFICO.resaltado, href: '/pipeline' }]
-      : []),
+    ...(sinAsignar > 0 ? [{ nombre: 'Sin asignar', valor: sinAsignar, resaltado: true, href: '/pipeline' }] : []),
     ...[...carga.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
-      .map(([nombre, valor]) => ({ etiqueta: nombre, valor, color: COLORES_GRAFICO.apagado })),
+      .map(([nombre, valor]) => ({ nombre, valor })),
   ];
 
   const vencidas = tareas.filter((t) => new Date(t.fecha_vencimiento) < ahora);
@@ -155,29 +152,32 @@ export default async function ResumenPage() {
         </Link>
       </CabeceraPagina>
 
-      <section className="mb-space-xl grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
-        <Metrica
-          valor={String(numAbiertas)}
+      {/* ------------------------------------------- Cifras con tendencia */}
+      <section className="mb-space-lg grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
+        <MetricaTendencia
+          etiqueta="Leads esta semana"
+          valor={String(leadsEstaSemana)}
+          variacion={{ porcentaje: variacion(leadsEstaSemana, semanaPasada.web + semanaPasada.crm), periodo: 'la semana pasada' }}
+          serie={porSemana.map((w) => w.web + w.crm)}
+          color={COLORES_GRAFICO.web}
+        />
+        <MetricaTendencia
           etiqueta="Oportunidades abiertas"
-          nota={`${numTotal} en total`}
+          valor={String(numAbiertas)}
+          nota={`${numTotal} en total · ${sinAsignar} sin asignar`}
         />
-        <Metrica
-          valor={euros(prevision)}
+        <MetricaTendencia
           etiqueta="Previsión ponderada"
-          acento="text-brand-teal"
-          nota="Valor × probabilidad"
+          valor={euros(prevision)}
+          nota="Valor × probabilidad de lo abierto"
         />
-        <Metrica
-          valor={euros(ingresos)}
-          etiqueta="Ingresos cerrados"
-          acento="text-brand-emerald"
-          nota={`${numGanadas} negocios ganados`}
-        />
-        <Metrica
-          valor={`${tasaConversion}%`}
-          etiqueta="Tasa de conversión"
-          acento={tasaConversion >= 50 ? 'text-brand-emerald' : 'text-primary'}
-          nota={`sobre ${numCerradas} cerradas`}
+        <MetricaTendencia
+          etiqueta="Ingresos este mes"
+          valor={euros(mesActual.importe)}
+          nota={`${euros(ingresos)} en total`}
+          variacion={{ porcentaje: variacion(mesActual.importe, mesPasado.importe), periodo: 'el mes pasado' }}
+          serie={ingresosMes.map((m) => m.importe)}
+          color={COLORES_GRAFICO.web}
         />
       </section>
 
@@ -186,86 +186,66 @@ export default async function ResumenPage() {
         <TarjetaGrafico
           className="xl:col-span-2"
           titulo="Leads nuevos por semana"
-          subtitulo={`${leadsEstaSemana} esta semana · ${diferencia === 0 ? 'igual que' : `${diferencia > 0 ? '+' : '−'}${Math.abs(diferencia)} respecto a`} la anterior`}
+          subtitulo="Últimas 12 semanas, por origen"
           extra={
-            <Leyenda
-              series={[
-                { nombre: 'Formulario web', color: COLORES_GRAFICO.web, detalle: String(totalWeb) },
-                { nombre: 'Alta en el CRM', color: COLORES_GRAFICO.crm, detalle: String(totalCrm) },
-              ]}
+            <LeyendaGrafico
+              config={{
+                web: { etiqueta: 'Formulario web', color: COLORES_GRAFICO.web },
+                crm: { etiqueta: 'Alta en el CRM', color: COLORES_GRAFICO.crm },
+              }}
+              valores={{ web: String(totalWeb), crm: String(totalCrm) }}
             />
           }
         >
-          <ColumnasApiladas
-            resumenTabla="Leads nuevos por semana en las últimas 12 semanas, por origen"
-            series={[
-              { nombre: 'Formulario web', color: COLORES_GRAFICO.web },
-              { nombre: 'Alta en el CRM', color: COLORES_GRAFICO.crm },
-            ]}
-            grupos={porSemana.map((w) => ({ etiqueta: w.etiqueta, titulo: w.titulo, valores: [w.web, w.crm] }))}
-            etiquetaCada={2}
-            alto={220}
-          />
+          <AreaLeads datos={porSemana.map((w) => ({ etiqueta: w.etiqueta, titulo: w.titulo, web: w.web, crm: w.crm }))} />
         </TarjetaGrafico>
 
-        <TarjetaGrafico titulo="Estado de las oportunidades" subtitulo={`${numTotal} en total`}>
-          <BarraParteDelTodo
-            resumenTabla="Oportunidades abiertas, ganadas y perdidas"
-            partes={[
-              { nombre: 'Abiertas', valor: numAbiertas, color: COLORES_GRAFICO.crm },
-              { nombre: 'Ganadas', valor: numGanadas, color: COLORES_GRAFICO.web },
-              { nombre: 'Perdidas', valor: numCerradas - numGanadas, color: COLORES_GRAFICO.perdida },
-            ]}
-          />
-          <p className="mt-space-md font-body-sm text-[13px] text-on-surface-variant">
-            {numCerradas > 0 ? (
-              <>
-                Se gana <strong className="text-primary">{tasaConversion} %</strong> de lo que se cierra
-                ({numGanadas} de {numCerradas}).
-              </>
-            ) : (
-              'Aún no hay oportunidades cerradas para calcular la conversión.'
-            )}
-          </p>
-
+        <TarjetaGrafico titulo="Estado de las oportunidades" subtitulo={`${numTotal} en total · conversión sobre las cerradas`}>
+          <DonutEstado abiertas={numAbiertas} ganadas={numGanadas} perdidas={numCerradas - numGanadas} />
           <div className="mt-auto border-t border-surface-container-high/60 pt-space-md">
             <h3 className="mb-space-sm font-label-md text-[13px] font-bold text-primary">Prioridad de las abiertas</h3>
-            <BarraParteDelTodo
-              resumenTabla="Oportunidades abiertas por prioridad"
-              partes={[
-                { nombre: 'Alta', valor: prioridades.alta, color: COLORES_GRAFICO.resaltado },
-                { nombre: 'Media', valor: prioridades.media, color: COLORES_GRAFICO.crm },
-                { nombre: 'Baja', valor: prioridades.baja, color: COLORES_GRAFICO.apagado },
-              ]}
-            />
+            <ul className="flex flex-wrap gap-2">
+              {([
+                ['Alta', prioridades.alta, 'bg-error-container text-on-error-container'],
+                ['Media', prioridades.media, 'bg-surface-container-highest text-on-surface-variant'],
+                ['Baja', prioridades.baja, 'bg-surface-container text-on-surface-variant'],
+              ] as const).map(([nombre, n, tono]) => (
+                <li key={nombre} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-label-md text-[12px] font-bold ${tono}`}>
+                  {nombre} <span className="tabular-nums">{n}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </TarjetaGrafico>
 
-        <TarjetaGrafico titulo="Embudo de ventas" subtitulo="Oportunidades por fase y su valor">
-          <BarrasHorizontales resumenTabla="Oportunidades y valor por fase del embudo" filas={embudo} />
+        <TarjetaGrafico titulo="Embudo de ventas" subtitulo="Oportunidades en cada fase · pulsa para abrir el pipeline">
+          <EmbudoVentas fases={embudo} />
         </TarjetaGrafico>
 
         <TarjetaGrafico titulo="Carga por responsable" subtitulo="Oportunidades abiertas de cada persona">
           {filasCarga.length > 0 ? (
-            <BarrasHorizontales resumenTabla="Oportunidades abiertas por responsable" filas={filasCarga} />
+            <RankingHorizontal filas={filasCarga} etiquetaSerie="Oportunidades abiertas" />
           ) : (
             <Vacio>No hay oportunidades abiertas.</Vacio>
           )}
           {sinAsignar > 0 && (
             <p className="mt-auto pt-space-md font-body-sm text-[12px] text-on-surface-variant">
-              Asigna un responsable desde la ficha de cada oportunidad.
+              <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#eb6834]" aria-hidden />
+              {sinAsignar} sin responsable: asígnalo desde la ficha de cada oportunidad.
             </p>
           )}
         </TarjetaGrafico>
 
         <TarjetaGrafico titulo="Ingresos cerrados por mes" subtitulo="Últimos 6 meses, por fecha de cierre">
           {hayIngresos ? (
-            <ColumnasApiladas
-              resumenTabla="Ingresos cerrados por mes en los últimos 6 meses"
-              unidad="euros"
-              alto={150}
-              series={[{ nombre: 'Ingresos', color: COLORES_GRAFICO.web }]}
-              grupos={ingresosMes.map((m) => ({ etiqueta: m.etiqueta, titulo: `${m.titulo} · ${m.negocios} negocios`, valores: [m.importe] }))}
+            <BarrasMensuales
+              etiquetaSerie="Ingresos"
+              datos={ingresosMes.map((m) => ({
+                etiqueta: m.etiqueta,
+                titulo: m.titulo,
+                valor: m.importe,
+                detalle: String(m.negocios),
+              }))}
             />
           ) : (
             <Vacio>
