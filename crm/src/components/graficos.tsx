@@ -29,8 +29,8 @@ export const numero = (n: number) => NUMERO.format(n);
  * Los Server Components no pueden pasar funciones a un componente de
  * cliente, así que el formato se elige por nombre.
  */
-export type Unidad = 'numero' | 'euros';
-const FORMATOS: Record<Unidad, (n: number) => string> = { numero, euros };
+export type Unidad = 'numero' | 'euros' | 'horas';
+const FORMATOS: Record<Unidad, (n: number) => string> = { numero, euros, horas: (n) => `${numero(n)} h` };
 
 // ------------------------------------------------------------------ tooltip
 interface EstadoTooltip {

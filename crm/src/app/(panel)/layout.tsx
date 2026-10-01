@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { cerrarSesion } from '@/app/auth/actions';
+import { SelectorModulo } from '@/components/SelectorModulo';
 import { Sidebar } from '@/components/Sidebar';
 import { claseBotonSec } from '@/components/ui';
 import { sesionActual } from '@/lib/sesion';
@@ -62,6 +63,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         admin={perfil.rol === 'admin'}
       />
       <main className="sin-barra min-w-0 flex-1 overflow-y-auto px-margin-mobile py-space-lg lg:px-space-xl">
+        {/* Barra superior: selector de módulo arriba a la derecha */}
+        <div className="mb-space-sm flex justify-end">
+          <SelectorModulo />
+        </div>
         {children}
       </main>
     </div>

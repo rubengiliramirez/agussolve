@@ -16,7 +16,7 @@ export function TituloSeccion({
   children, accion,
 }: { children: ReactNode; accion?: ReactNode }) {
   return (
-    <div className="mb-space-md flex flex-wrap items-center justify-between gap-space-sm">
+    <div className="mb-space-md flex min-h-11 flex-wrap items-center justify-between gap-space-sm">
       <h2 className="font-headline-sm text-headline-sm font-bold text-primary">{children}</h2>
       {accion}
     </div>

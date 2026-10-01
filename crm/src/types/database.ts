@@ -1,3 +1,7 @@
+import type {
+  Candidato, Empleado, Evaluacion, Fichaje, Nomina, PlantillaOnboarding, TareaOnboarding, Vacaciones,
+} from '@/types/rrhh';
+
 /**
  * Tipos del modelo de datos de AgusSolve CRM.
  *
@@ -323,13 +327,28 @@ export interface Database {
       plantillas_mensaje: Tabla<PlantillaMensaje>;
       reglas_automatizacion: Tabla<ReglaAutomatizacion>;
       registro_automatizaciones: Tabla<RegistroAutomatizacion>;
+      // Recursos Humanos
+      empleados: Tabla<Empleado>;
+      fichajes: Tabla<Fichaje>;
+      vacaciones: Tabla<Vacaciones>;
+      plantilla_onboarding: Tabla<PlantillaOnboarding>;
+      tareas_onboarding: Tabla<TareaOnboarding>;
+      candidatos: Tabla<Candidato>;
+      evaluaciones: Tabla<Evaluacion>;
+      nominas: Tabla<Nomina>;
     };
     Views: {
       vista_resumen_pipeline: { Row: ResumenPipeline };
       vista_rendimiento_comercial: { Row: RendimientoComercial };
       vista_evolucion_mensual: { Row: EvolucionMensual };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      contratar_candidato: {
+        Args: { p_candidato: string; p_puesto?: string | null; p_fecha_alta?: string | null };
+        Returns: string;
+      };
+      mi_empleado_id: { Args: Record<string, never>; Returns: string | null };
+    };
     Enums: {
       estado_oportunidad: EstadoOportunidad;
       rol_usuario: RolUsuario;

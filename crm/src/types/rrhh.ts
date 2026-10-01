@@ -1,0 +1,144 @@
+/** Tipos y etiquetas del módulo de Recursos Humanos (migración 005). */
+
+export type EstadoEmpleado = 'activo' | 'baja';
+export type TipoFichaje = 'entrada' | 'salida';
+export type EstadoVacaciones = 'pendiente' | 'aprobada' | 'rechazada';
+export type EstadoCandidato = 'recibido' | 'entrevista' | 'prueba' | 'oferta' | 'contratado' | 'descartado';
+
+export interface Empleado {
+  id: string;
+  perfil_id: string | null;
+  nombre: string;
+  apellidos: string | null;
+  puesto: string;
+  departamento: string | null;
+  email_corporativo: string | null;
+  email_personal: string | null;
+  telefono: string | null;
+  foto_path: string | null;
+  fecha_alta: string;
+  estado: EstadoEmpleado;
+  dias_vacaciones: number;
+  candidato_id: string | null;
+  notas: string | null;
+  fecha_creacion: string;
+  fecha_actualizacion: string;
+}
+
+export interface Fichaje {
+  id: string;
+  empleado_id: string;
+  tipo: TipoFichaje;
+  momento: string;
+  registrado_por: string | null;
+  nota: string | null;
+}
+
+export interface Vacaciones {
+  id: string;
+  empleado_id: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  dias: number;
+  motivo: string | null;
+  estado: EstadoVacaciones;
+  revisado_por: string | null;
+  revisado_en: string | null;
+  comentario_revision: string | null;
+  fecha_creacion: string;
+}
+
+export interface TareaOnboarding {
+  id: string;
+  empleado_id: string;
+  titulo: string;
+  orden: number;
+  completada: boolean;
+  completada_en: string | null;
+  completada_por: string | null;
+}
+
+export interface PlantillaOnboarding {
+  id: string;
+  titulo: string;
+  orden: number;
+  activa: boolean;
+}
+
+export interface Candidato {
+  id: string;
+  nombre: string;
+  apellidos: string | null;
+  email: string;
+  telefono: string | null;
+  puesto: string;
+  cv_path: string | null;
+  estado: EstadoCandidato;
+  notas: string | null;
+  empleado_id: string | null;
+  fecha_creacion: string;
+  fecha_actualizacion: string;
+}
+
+export interface Evaluacion {
+  id: string;
+  empleado_id: string;
+  anio: number;
+  trimestre: number;
+  puntuacion: number;
+  comentario: string | null;
+  evaluador_id: string | null;
+  fecha_creacion: string;
+}
+
+export interface Nomina {
+  id: string;
+  empleado_id: string;
+  anio: number;
+  mes: number;
+  importe_neto: number | null;
+  pdf_path: string;
+  subida_por: string | null;
+  fecha_subida: string;
+  firma_path: string | null;
+  pdf_firmado_path: string | null;
+  firmada_en: string | null;
+  firmada_por: string | null;
+}
+
+export const BUCKET_RRHH = 'rrhh';
+
+export const ETIQUETAS_CANDIDATO: Record<EstadoCandidato, string> = {
+  recibido: 'CV recibido',
+  entrevista: 'Entrevista',
+  prueba: 'Prueba técnica',
+  oferta: 'Oferta',
+  contratado: 'Contratado',
+  descartado: 'Descartado',
+};
+
+/** Columnas del tablero de selección, en orden. */
+export const FASES_SELECCION: EstadoCandidato[] = [
+  'recibido', 'entrevista', 'prueba', 'oferta', 'contratado', 'descartado',
+];
+
+export const ETIQUETAS_VACACIONES: Record<EstadoVacaciones, string> = {
+  pendiente: 'Pendiente',
+  aprobada: 'Aprobada',
+  rechazada: 'Rechazada',
+};
+
+export const TONO_VACACIONES: Record<EstadoVacaciones, string> = {
+  pendiente: 'bg-surface-container-highest text-on-surface-variant',
+  aprobada: 'bg-brand-emerald-tint text-on-secondary-fixed-variant',
+  rechazada: 'bg-error-container text-on-error-container',
+};
+
+export const MESES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+export function nombreCompleto(e: { nombre: string; apellidos: string | null }): string {
+  return `${e.nombre} ${e.apellidos ?? ''}`.trim();
+}

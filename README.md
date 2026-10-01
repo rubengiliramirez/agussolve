@@ -208,6 +208,25 @@ Supabase → **Authentication** → **URL Configuration** → la URL del CRM en 
 - **El webhook sin `service_role`.** La base de datos avisa al CRM con `pg_net`; el CRM responde llamando a dos funciones protegidas por un secreto compartido, con la clave pública. Nunca hace falta una clave que se salte RLS.
 - **La landing sin terceros.** Estilos compilados, fuentes y librerías servidas desde el propio dominio, iconos SVG en línea y CSP estricta: ni Google Fonts ni CDNs ven la IP del visitante, y no hay cookies que obliguen a mostrar un banner.
 
+## Módulo de RRHH
+
+Arriba a la derecha, el selector **Oportunidades | RRHH** cambia de módulo (y la barra lateral). Requiere la migración `20261001100000_rrhh.sql`.
+
+| Pantalla | Quién | Qué hace |
+|---|---|---|
+| Resumen RRHH | admin | Cifras del equipo y tabla "Necesita atención" (vacaciones por aprobar, check de inicio, nóminas sin firmar, evaluaciones pendientes) |
+| Empleados y ficha | admin | Alta con foto, puesto y cuenta del CRM vinculada; editar; ver todo |
+| Horarios | admin | Quién está trabajando, horas del día y la semana, aprobar vacaciones |
+| Selección | admin | Candidatos por fase con su CV. **Contratar** crea la ficha con `nombre.apellido@agussolve.com` y el check de inicio |
+| Evaluaciones | admin | Nota del 1 al 5 y comentario por trimestre, últimos 4 trimestres |
+| Nóminas | admin | Subir el PDF de cada mes y ver cuáles están firmadas |
+| Mi espacio | todos | Su propia ficha: fichar, pedir vacaciones, ver evaluaciones y firmar nóminas |
+
+- **Archivos privados.** Fotos, CV y nóminas van al bucket `rrhh` de Supabase Storage, que es privado: el CRM genera enlaces que caducan en 1 hora. Se suben directamente desde el navegador (Vercel no acepta más de 4,5 MB por petición).
+- **Firma.** El trabajador dibuja su firma; el navegador la estampa en el PDF con `pdf-lib` y sube el PDF firmado a su carpeta. La hora y el autor de la firma los pone Postgres.
+- **Fichajes.** La hora la pone la base de datos, no el ordenador del trabajador. Solo un admin puede corregir un fichaje.
+- **Permisos en Postgres.** Un comercial solo ve su propia ficha (RLS con `mi_empleado_id()`); los candidatos solo los ve un admin; nadie aprueba sus propias vacaciones.
+
 ## Si sobra tiempo
 
 - **Realtime** en el Kanban, para que dos comerciales vean los cambios del otro en vivo.

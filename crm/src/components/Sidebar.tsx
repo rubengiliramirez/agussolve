@@ -7,6 +7,7 @@ import { useState, useTransition, type ComponentType, type SVGProps } from 'reac
 import { cerrarSesion } from '@/app/auth/actions';
 import {
   IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
+  IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoReloj, IconoSeleccion,
   IconoInformes, IconoPipeline, IconoResumen,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
@@ -17,7 +18,8 @@ interface Seccion {
   Icono: ComponentType<SVGProps<SVGSVGElement>>;
 }
 
-const SECCIONES: Seccion[] = [
+/** Módulo de Oportunidades (todo lo que ya existía). */
+const SECCIONES_OPORTUNIDADES: Seccion[] = [
   { href: '/',                 titulo: 'Resumen',          Icono: IconoResumen },
   { href: '/pipeline',         titulo: 'Pipeline',         Icono: IconoPipeline },
   { href: '/contactos',        titulo: 'Contactos',        Icono: IconoContactos },
@@ -26,6 +28,21 @@ const SECCIONES: Seccion[] = [
   { href: '/informes',         titulo: 'Informes',         Icono: IconoInformes },
   { href: '/catalogo',         titulo: 'Catálogo',         Icono: IconoCatalogo },
   { href: '/automatizaciones', titulo: 'Automatizaciones', Icono: IconoAutomatizaciones },
+];
+
+/** Módulo de RRHH para un admin: gestiona a todo el equipo. */
+const SECCIONES_RRHH_ADMIN: Seccion[] = [
+  { href: '/rrhh',              titulo: 'Resumen RRHH',  Icono: IconoInicio },
+  { href: '/rrhh/empleados',    titulo: 'Empleados',     Icono: IconoEquipo },
+  { href: '/rrhh/horarios',     titulo: 'Horarios',      Icono: IconoReloj },
+  { href: '/rrhh/seleccion',    titulo: 'Selección',     Icono: IconoSeleccion },
+  { href: '/rrhh/evaluaciones', titulo: 'Evaluaciones',  Icono: IconoEstrella },
+  { href: '/rrhh/nominas',      titulo: 'Nóminas',       Icono: IconoNomina },
+];
+
+/** Módulo de RRHH para el resto: solo su propio espacio. */
+const SECCIONES_RRHH_PERSONAL: Seccion[] = [
+  { href: '/rrhh', titulo: 'Mi espacio', Icono: IconoInicio },
 ];
 
 interface Props {
@@ -60,7 +77,14 @@ export function Sidebar({ nombre, email, admin = false }: Props) {
   const [pendiente, startTransition] = useTransition();
   const [destino, setDestino] = useState<string | null>(null);
 
-  const activa = (href: string) => (href === '/' ? ruta === '/' : ruta.startsWith(href));
+  const activa = (href: string) =>
+    href === '/' || href === '/rrhh' ? ruta === href : ruta.startsWith(href);
+
+  // El módulo lo decide la URL: todo lo que cuelga de /rrhh es RRHH.
+  const enRrhh = ruta === '/rrhh' || ruta.startsWith('/rrhh/');
+  const SECCIONES = enRrhh
+    ? admin ? SECCIONES_RRHH_ADMIN : SECCIONES_RRHH_PERSONAL
+    : SECCIONES_OPORTUNIDADES;
 
   function navegar(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
