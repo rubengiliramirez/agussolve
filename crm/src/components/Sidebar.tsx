@@ -112,13 +112,18 @@ export function Sidebar({ nombre, email, admin = false }: Props) {
         aria-label="Navegación principal"
       >
         {/* Marca */}
-        <Link href="/" className="mb-space-lg flex h-9 shrink-0 items-center gap-3 px-4">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-container font-headline-sm text-[15px] font-extrabold text-on-primary">
-            A
-          </span>
-          <span className="whitespace-nowrap font-headline-sm text-headline-sm font-bold tracking-tight text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
-            Agus<span className="text-secondary">Solve</span>
-          </span>
+        {/* Plegada se ve la nube; al desplegar aparece el nombre al lado. */}
+        <Link href={enRrhh ? '/rrhh' : '/'} aria-label="AgusSolve, ir al inicio" className="mb-space-lg flex h-9 shrink-0 items-center gap-2.5 px-3.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/marca/icono.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/marca/palabra.png"
+            alt=""
+            width={460}
+            height={95}
+            className="h-[22px] w-auto opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+          />
         </Link>
 
         {/* Navegación */}

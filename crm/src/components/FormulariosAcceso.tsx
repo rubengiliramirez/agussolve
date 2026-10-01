@@ -24,9 +24,8 @@ export function PantallaAcceso({
       <div className="flex min-h-full items-center justify-center py-space-xl">
       <div className="w-full max-w-md rounded-3xl bg-surface-container-lowest p-space-xl shadow-flyout">
         <div className="mb-space-lg">
-          <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-primary">
-            Agus<span className="text-secondary">Solve</span>
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/marca/logo.png" alt="AgusSolve" width={640} height={132} className="h-9 w-auto" />
           <h1 className="mt-space-md font-headline-md text-headline-md font-bold tracking-tight text-primary">
             {titulo}
           </h1>

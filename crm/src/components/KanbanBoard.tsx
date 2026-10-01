@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useMemo, useState, useTransition } from 'react';
 
 import { actualizarEstadoOportunidad } from '@/app/actions/oportunidades';
 import { LeadCard } from '@/components/LeadCard';
@@ -25,56 +25,6 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
     setPropsPrevias(oportunidadesIniciales);
     setOportunidades(oportunidadesIniciales);
   }
-
-  // ------------------------------------------------------------------------
-  // Barra de desplazamiento superior
-  //
-  // La barra nativa del tablero aparece bajo las columnas, que miden 32rem:
-  // queda fuera de la pantalla y nadie descubre que hay más fases a la
-  // derecha. La solución es un contenedor vacío ARRIBA con la misma anchura
-  // de contenido, y sincronizar el desplazamiento en los dos sentidos.
-  // ------------------------------------------------------------------------
-  const barraRef = useRef<HTMLDivElement>(null);
-  const tableroRef = useRef<HTMLDivElement>(null);
-  const [anchoContenido, setAnchoContenido] = useState(0);
-
-  useEffect(() => {
-    const tablero = tableroRef.current;
-    if (!tablero) return;
-
-    // Mismo recorrido en los dos: lo que sobra del tablero, más el ancho
-    // visible de la barra. Así el final de la barra es el final del tablero.
-    const medir = () => {
-      const visibleBarra = barraRef.current?.clientWidth ?? tablero.clientWidth;
-      setAnchoContenido(tablero.scrollWidth - tablero.clientWidth + visibleBarra);
-    };
-    medir();
-
-    // El ancho cambia al redimensionar la ventana o al plegarse la barra
-    // lateral, así que hay que volver a medir.
-    const observador = new ResizeObserver(medir);
-    observador.observe(tablero);
-    return () => observador.disconnect();
-  }, [oportunidades.length]);
-
-  /**
-   * Copia el desplazamiento de un contenedor al otro.
-   *
-   * Antes iba a trompicones por dos motivos: el tablero tenía
-   * `scroll-snap` obligatorio, así que cada vez que la barra lo movía, el
-   * navegador lo "imantaba" a la columna más cercana; y un cerrojo con
-   * requestAnimationFrame descartaba la mitad de los eventos.
-   *
-   * Ahora no hay imán y no hay cerrojo: solo se copia si los valores
-   * difieren. El eco del otro contenedor llega con el mismo valor y no hace
-   * nada, así que no hay bucle y el movimiento sigue al ratón píxel a píxel.
-   */
-  const espejo = useCallback((origen: HTMLDivElement | null, destino: HTMLDivElement | null) => {
-    if (!origen || !destino) return;
-    if (Math.abs(destino.scrollLeft - origen.scrollLeft) > 0.5) {
-      destino.scrollLeft = origen.scrollLeft;
-    }
-  }, []);
 
   const porEstado = useMemo(() => {
     const mapa = new Map<EstadoOportunidad, OportunidadConRelaciones[]>();
@@ -117,22 +67,20 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
         </div>
       )}
 
-      {/* Barra superior: solo controla el desplazamiento, no contiene nada */}
-      <div
-        ref={barraRef}
-        onScroll={() => espejo(barraRef.current, tableroRef.current)}
-        aria-hidden
-        className="barra-kanban mb-space-sm overflow-x-auto overflow-y-hidden overscroll-x-contain"
-      >
-        <div style={{ width: anchoContenido, height: 1 }} />
-      </div>
+      {/*
+        Barra de desplazamiento ARRIBA, sin duplicados ni sincronización.
 
-      {/* Tablero: su propia barra va oculta, la de arriba hace de mando */}
-      <div
-        ref={tableroRef}
-        onScroll={() => espejo(tableroRef.current, barraRef.current)}
-        className="sin-barra -mx-1 flex gap-space-md overflow-x-auto overscroll-x-contain px-1 pb-space-sm"
-      >
+        Antes había una barra falsa encima que copiaba su posición al tablero
+        en cada evento de scroll. En pantallas con zoom de Windows (125 %,
+        150 %) las posiciones son decimales, las dos barras se corregían
+        entre sí y el tablero iba a saltos.
+
+        Ahora hay un único contenedor con scroll, volteado en vertical
+        (scaleY(-1)): su barra nativa queda arriba. El contenido se vuelve a
+        voltear para verse normal. El navegador lo mueve él solo, a 60 fps.
+      */}
+      <div className="barra-kanban -mx-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1 [transform:scaleY(-1)]">
+        <div className="flex gap-space-md pb-1 pt-space-sm [transform:scaleY(-1)]">
         {COLUMNAS_PIPELINE.map((columna) => {
           const items = porEstado.get(columna.estado) ?? [];
           const total = items.reduce((s, o) => s + Number(o.valor_estimado ?? 0), 0);
@@ -209,6 +157,7 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
             </section>
           );
         })}
+        </div>
       </div>
     </>
   );
