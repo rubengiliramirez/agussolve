@@ -36,14 +36,18 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
   // ------------------------------------------------------------------------
   const barraRef = useRef<HTMLDivElement>(null);
   const tableroRef = useRef<HTMLDivElement>(null);
-  const sincronizando = useRef(false);
   const [anchoContenido, setAnchoContenido] = useState(0);
 
   useEffect(() => {
     const tablero = tableroRef.current;
     if (!tablero) return;
 
-    const medir = () => setAnchoContenido(tablero.scrollWidth);
+    // Mismo recorrido en los dos: lo que sobra del tablero, más el ancho
+    // visible de la barra. Así el final de la barra es el final del tablero.
+    const medir = () => {
+      const visibleBarra = barraRef.current?.clientWidth ?? tablero.clientWidth;
+      setAnchoContenido(tablero.scrollWidth - tablero.clientWidth + visibleBarra);
+    };
     medir();
 
     // El ancho cambia al redimensionar la ventana o al plegarse la barra
@@ -53,12 +57,23 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
     return () => observador.disconnect();
   }, [oportunidades.length]);
 
-  /** Evita el bucle infinito: A mueve a B, B mueve a A, … */
+  /**
+   * Copia el desplazamiento de un contenedor al otro.
+   *
+   * Antes iba a trompicones por dos motivos: el tablero tenía
+   * `scroll-snap` obligatorio, así que cada vez que la barra lo movía, el
+   * navegador lo "imantaba" a la columna más cercana; y un cerrojo con
+   * requestAnimationFrame descartaba la mitad de los eventos.
+   *
+   * Ahora no hay imán y no hay cerrojo: solo se copia si los valores
+   * difieren. El eco del otro contenedor llega con el mismo valor y no hace
+   * nada, así que no hay bucle y el movimiento sigue al ratón píxel a píxel.
+   */
   const espejo = useCallback((origen: HTMLDivElement | null, destino: HTMLDivElement | null) => {
-    if (!origen || !destino || sincronizando.current) return;
-    sincronizando.current = true;
-    destino.scrollLeft = origen.scrollLeft;
-    requestAnimationFrame(() => { sincronizando.current = false; });
+    if (!origen || !destino) return;
+    if (Math.abs(destino.scrollLeft - origen.scrollLeft) > 0.5) {
+      destino.scrollLeft = origen.scrollLeft;
+    }
   }, []);
 
   const porEstado = useMemo(() => {
@@ -107,7 +122,7 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
         ref={barraRef}
         onScroll={() => espejo(barraRef.current, tableroRef.current)}
         aria-hidden
-        className="barra-kanban mb-space-sm overflow-x-auto overflow-y-hidden"
+        className="barra-kanban mb-space-sm overflow-x-auto overflow-y-hidden overscroll-x-contain"
       >
         <div style={{ width: anchoContenido, height: 1 }} />
       </div>
@@ -116,7 +131,7 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
       <div
         ref={tableroRef}
         onScroll={() => espejo(tableroRef.current, barraRef.current)}
-        className="sin-barra -mx-1 flex snap-x snap-mandatory gap-space-md overflow-x-auto px-1 pb-space-sm"
+        className="sin-barra -mx-1 flex gap-space-md overflow-x-auto overscroll-x-contain px-1 pb-space-sm"
       >
         {COLUMNAS_PIPELINE.map((columna) => {
           const items = porEstado.get(columna.estado) ?? [];
@@ -141,7 +156,7 @@ export function KanbanBoard({ oportunidadesIniciales }: Props) {
                 if (id) mover(id, columna.estado);
               }}
               className={[
-                'flex w-[23rem] shrink-0 snap-start flex-col rounded-xl p-space-sm',
+                'flex w-[23rem] shrink-0 flex-col rounded-xl p-space-sm',
                 'min-h-[28rem] shadow-tier-1 transition-colors',
                 esDestino
                   ? 'bg-secondary-container/40 ring-2 ring-secondary'
