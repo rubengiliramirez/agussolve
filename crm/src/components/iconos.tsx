@@ -156,3 +156,89 @@ export function IconoInicio(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+// --------------------------------------------------------------- MÓDULOS
+// Iconos del selector de módulo (arriba a la derecha). Algo más grandes y
+// "redondos" que los de la barra lateral para que se lean bien sin texto.
+
+/** Oportunidades: diana con flecha (objetivos de venta). */
+export function IconoModuloOportunidades(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20.6 10.4A9 9 0 1 1 13.6 3.4" />
+      <path d="M16.3 11.2a4.5 4.5 0 1 1-3.5-3.5" />
+      <path d="M12 12 20 4" />
+      <path d="M16.5 4H20v3.5" />
+    </svg>
+  );
+}
+
+/** RRHH: dos personas (equipo). */
+export function IconoModuloRrhh(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="9" cy="8" r="3.25" />
+      <path d="M3 19.5a6 6 0 0 1 12 0" />
+      <path d="M15.5 4.9a3.25 3.25 0 0 1 0 6.2" />
+      <path d="M17.5 14.2a6 6 0 0 1 3.5 5.3" />
+    </svg>
+  );
+}
+
+// Listos para los próximos módulos. Basta con añadirlos a MODULOS en
+// SelectorModulo.tsx cuando exista su ruta.
+
+/** Facturación: ticket con euro. */
+export function IconoModuloFacturacion(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M5 3.5h14v17l-2.33-1.5-2.34 1.5L12 19l-2.33 1.5L7.33 19 5 20.5Z" />
+      <path d="M14.5 8.6a3 3 0 1 0 0 4.8" />
+      <path d="M8.5 10h4M8.5 12h4" />
+    </svg>
+  );
+}
+
+/** Proyectos: carpeta con tablero. */
+export function IconoModuloProyectos(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z" />
+      <path d="M8 11.5v4.5M12 11.5v2.5M16 11.5v3.5" />
+    </svg>
+  );
+}
+
+/** Soporte: auriculares con micro. */
+export function IconoModuloSoporte(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+      <rect x="3" y="13" width="4" height="6" rx="1.5" />
+      <rect x="17" y="13" width="4" height="6" rx="1.5" />
+      <path d="M19 19c0 1.4-1.6 2-4 2h-2" />
+    </svg>
+  );
+}
+
+/** Inventario: caja. */
+export function IconoModuloInventario(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9Z" />
+      <path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" />
+      <path d="m7.75 5.25 8.5 4.5" />
+    </svg>
+  );
+}
+
+/** Marketing: megáfono. */
+export function IconoModuloMarketing(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l9 4.5v-16L7 8.5H5.5A1.5 1.5 0 0 0 4 10Z" />
+      <path d="M7 15.5 8.5 21h2.5l-1-5" />
+      <path d="M19 9.5a3.5 3.5 0 0 1 0 5" />
+    </svg>
+  );
+}
