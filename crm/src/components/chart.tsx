@@ -108,13 +108,15 @@ interface ElementoTooltip {
  *   invisible del embudo).
  */
 export function ContenidoTooltip({
-  active, payload, label, config, unidad = 'numero', mostrarTotal = false, claveTitulo, ocultar = [], extra,
+  active, payload, label, config, unidad = 'numero', unidades = {}, mostrarTotal = false, claveTitulo, ocultar = [], extra,
 }: {
   active?: boolean;
   payload?: ReadonlyArray<ElementoTooltip>;
   label?: unknown;
   config: ConfigGrafico;
   unidad?: Unidad;
+  /** Unidad por serie, cuando se mezclan (p. ej. euros y número de leads). */
+  unidades?: Record<string, Unidad>;
   mostrarTotal?: boolean;
   claveTitulo?: string;
   ocultar?: string[];
@@ -142,7 +144,7 @@ export function ContenidoTooltip({
                 <span className="h-2.5 w-1 rounded-full" style={{ background: conf?.color ?? p.color }} aria-hidden />
                 {conf?.etiqueta ?? p.name}
               </span>
-              <span className="font-bold tabular-nums text-on-surface">{formatear(Number(p.value ?? 0), unidad)}</span>
+              <span className="font-bold tabular-nums text-on-surface">{formatear(Number(p.value ?? 0), unidades[clave] ?? unidad)}</span>
             </li>
           );
         })}

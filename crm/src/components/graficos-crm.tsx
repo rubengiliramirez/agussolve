@@ -47,7 +47,7 @@ function EtiquetaNombre(props: { x?: number | string; y?: number | string; paylo
  * gráfico de tendencia. La variación lleva flecha y texto, no solo color.
  */
 export function MetricaTendencia({
-  etiqueta, valor, nota, variacion, serie, color = '#256abf', mejorSiSube = true,
+  etiqueta, valor, nota, variacion, serie, color = '#256abf', mejorSiSube = true, children,
 }: {
   etiqueta: string;
   valor: string;
@@ -57,6 +57,8 @@ export function MetricaTendencia({
   serie?: number[];
   color?: string;
   mejorSiSube?: boolean;
+  /** Contenido extra al pie de la tarjeta (p. ej. una barra de reparto). */
+  children?: React.ReactNode;
 }) {
   const id = useId().replace(/:/g, '');
   const animar = useAnimar();
@@ -92,6 +94,8 @@ export function MetricaTendencia({
       <p className="mt-0.5 min-h-[18px] font-body-sm text-[12px] text-on-surface-variant">
         {nota}{variacion && variacion.porcentaje !== null ? `${nota ? ' · ' : ''}vs ${variacion.periodo}` : ''}
       </p>
+
+      {children && <div className="mt-auto pt-space-sm">{children}</div>}
 
       {datos.length > 1 && (
         <div className="-mx-space-md -mb-space-md mt-space-sm h-12" aria-hidden>
