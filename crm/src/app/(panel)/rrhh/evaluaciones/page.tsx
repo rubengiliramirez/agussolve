@@ -5,12 +5,12 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { Avatar, CamposEvaluacion, Estrellas } from '@/components/rrhh-ui';
 import { CabeceraPagina, Metrica, Tarjeta, Vacio } from '@/components/ui';
 import { enlacesFirmados, exigirAdminRrhh, trimestreActual, trimestresRecientes } from '@/lib/rrhh';
-import { nombreCompleto, type Empleado, type Evaluacion } from '@/types/rrhh';
+import { nombreCompleto, type Empleado, type Evaluacion, type EvaluacionesExistentes } from '@/types/rrhh';
 
 export const dynamic = 'force-dynamic';
 
 export default async function EvaluacionesPage() {
-  const { supabase } = await exigirAdminRrhh();
+  const { supabase, miEmpleado } = await exigirAdminRrhh();
   const trimestres = trimestresRecientes(4);
   const actual = trimestreActual();
 
@@ -26,6 +26,13 @@ export default async function EvaluacionesPage() {
   const nota = (empleadoId: string, anio: number, t: number) =>
     evaluaciones.find((e) => e.empleado_id === empleadoId && e.anio === anio && e.trimestre === t);
 
+  // Para avisar antes de sustituir una evaluación que ya existe.
+  const existentes: EvaluacionesExistentes = Object.fromEntries(
+    evaluaciones.map((e) => [`${e.empleado_id}|${e.anio}-${e.trimestre}`, { puntuacion: e.puntuacion }]),
+  );
+    // Nadie se evalúa a sí mismo: su propia fila no ofrece «Evaluar».
+  const evaluables = empleados.filter((e) => e.id !== miEmpleado?.id);
+
   const delTrimestre = evaluaciones.filter((e) => e.anio === actual.anio && e.trimestre === actual.trimestre);
   const mediaEquipo = delTrimestre.length ? delTrimestre.reduce((s, e) => s + e.puntuacion, 0) / delTrimestre.length : 0;
 
@@ -33,7 +40,7 @@ export default async function EvaluacionesPage() {
     <>
       <CabeceraPagina sobretitulo="Recursos humanos" titulo="Evaluaciones">
         <FormularioModal titulo="Nueva evaluación" etiquetaAbrir="Nueva evaluación" etiquetaGuardar="Guardar evaluación" accion={guardarEvaluacion}>
-          <CamposEvaluacion empleados={empleados} />
+          <CamposEvaluacion empleados={evaluables} existentes={existentes} />
         </FormularioModal>
       </CabeceraPagina>
 
@@ -71,9 +78,24 @@ export default async function EvaluacionesPage() {
                           <span className="block font-body-sm text-[12px] font-normal text-on-surface-variant">{e.puesto}</span>
                         </span>
                       </Link>
+                      {validas.length > 0 && (
+                        // Los comentarios, a la vista con clic o teclado (no dependen del ratón).
+                        <details className="mt-1">
+                          <summary className="flex min-h-9 cursor-pointer items-center font-label-md text-[12px] font-bold text-secondary">
+                            Comentarios ({validas.length})
+                          </summary>
+                          <ul className="max-w-md space-y-1 pb-1">
+                            {validas.map((n) => (
+                              <li key={n.id} className="font-body-sm text-[12px] text-on-surface">
+                                <strong>T{n.trimestre} {n.anio} · {n.puntuacion}/5:</strong> {n.comentario}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
                     </td>
                     {notas.map((n, i) => (
-                      <td key={trimestres[i].etiqueta} className="px-2 py-2.5 text-center" title={n?.comentario ?? undefined}>
+                      <td key={trimestres[i].etiqueta} className="px-2 py-2.5 text-center">
                         {n ? (
                           <span className="inline-flex flex-col items-center">
                             <span className="font-title-md text-[15px] font-bold text-on-surface">{n.puntuacion}</span>
@@ -86,15 +108,20 @@ export default async function EvaluacionesPage() {
                     ))}
                     <td className="px-2 py-2.5 text-center font-title-md text-[15px] font-bold text-primary">{media ? media.toFixed(1).replace('.', ',') : '—'}</td>
                     <td className="px-space-md py-2.5 text-right">
-                      <FormularioModal titulo={`Evaluar a ${e.nombre}`} etiquetaAbrir={notas[notas.length - 1] ? 'Editar' : 'Evaluar'} etiquetaGuardar="Guardar evaluación" accion={guardarEvaluacion} variante="secundario">
-                        <CamposEvaluacion
-                          empleadoId={e.id}
-                          inicial={notas[notas.length - 1] ? {
-                            puntuacion: notas[notas.length - 1]!.puntuacion,
-                            comentario: notas[notas.length - 1]!.comentario,
-                          } : undefined}
-                        />
-                      </FormularioModal>
+                      {e.id === miEmpleado?.id ? (
+                        <span className="font-body-sm text-[12px] text-on-surface-variant">Te evalúa otra persona</span>
+                      ) : (
+                        <FormularioModal titulo={`Evaluar a ${e.nombre}`} etiquetaAbrir={notas[notas.length - 1] ? 'Cambiar nota' : 'Evaluar'} etiquetaGuardar="Guardar evaluación" accion={guardarEvaluacion} variante="secundario">
+                          <CamposEvaluacion
+                            empleadoId={e.id}
+                            existentes={existentes}
+                            inicial={notas[notas.length - 1] ? {
+                              puntuacion: notas[notas.length - 1]!.puntuacion,
+                              comentario: notas[notas.length - 1]!.comentario,
+                            } : undefined}
+                          />
+                        </FormularioModal>
+                      )}
                     </td>
                   </tr>
                 );
@@ -106,7 +133,7 @@ export default async function EvaluacionesPage() {
         <Vacio>No hay empleados activos que evaluar.</Vacio>
       )}
       <p className="mt-space-sm font-body-sm text-[12px] text-on-surface-variant/70">
-        Pasa el ratón por una nota para ver el comentario. Cada trabajador ve sus propias evaluaciones en su espacio.
+        Pulsa «Comentarios» para leerlos. Cada trabajador ve solo sus propias evaluaciones, en su espacio.
       </p>
     </>
   );

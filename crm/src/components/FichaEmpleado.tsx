@@ -16,7 +16,8 @@ import {
 import type { Perfil } from '@/types/database';
 import {
   ETIQUETAS_VACACIONES, MESES, nombreCompleto, TONO_VACACIONES,
-  type Empleado, type Evaluacion, type Fichaje, type Nomina, type PlantillaOnboarding, type TareaOnboarding, type Vacaciones,
+  type Empleado, type Evaluacion, type EvaluacionHistorial, type Fichaje, type Nomina, type PlantillaOnboarding,
+  type TareaOnboarding, type Vacaciones,
 } from '@/types/rrhh';
 
 /**
@@ -33,7 +34,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
 
   const hace60 = new Date(Date.now() - 60 * 86400000).toISOString();
 
-  const [fichajesRes, vacacionesRes, tareasRes, evaluacionesRes, nominasRes, perfilesRes, festivosRes, plantillaRes] = await Promise.all([
+  const [fichajesRes, vacacionesRes, tareasRes, evaluacionesRes, nominasRes, perfilesRes, festivosRes, plantillaRes, historialRes] = await Promise.all([
     supabase.from('fichajes').select('*').eq('empleado_id', empleado.id)
       .or(filtroJornadas(hace60)).order('entrada', { ascending: false }).limit(300),
     supabase.from('vacaciones').select('*').eq('empleado_id', empleado.id)
@@ -46,6 +47,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
     admin ? supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo') : Promise.resolve({ data: [] }),
     supabase.from('festivos').select('fecha').gte('fecha', hoyMadrid()),
     admin ? supabase.from('plantilla_onboarding').select('*').eq('activa', true).order('orden') : Promise.resolve({ data: [] }),
+    supabase.from('evaluaciones_historial').select('*').eq('empleado_id', empleado.id).order('cambiada_en', { ascending: false }),
   ]);
 
   const fichajes = (fichajesRes.data ?? []) as Fichaje[];
@@ -84,6 +86,10 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
     ? evaluaciones.reduce((s, e) => s + e.puntuacion, 0) / evaluaciones.length
     : 0;
   const nombre = nombreCompleto(empleado);
+  const historial = (historialRes.data ?? []) as EvaluacionHistorial[];
+  const existentes = Object.fromEntries(
+    evaluaciones.map((e) => [`${empleado.id}|${e.anio}-${e.trimestre}`, { puntuacion: e.puntuacion }]),
+  );
 
   return (
     <>
@@ -300,7 +306,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
             accion={
               admin && !esPropia && (
                 <FormularioModal titulo={`Evaluar a ${empleado.nombre}`} etiquetaAbrir="Evaluar" etiquetaGuardar="Guardar evaluación" accion={guardarEvaluacion} variante="secundario">
-                  <CamposEvaluacion empleadoId={empleado.id} />
+                  <CamposEvaluacion empleadoId={empleado.id} existentes={existentes} />
                 </FormularioModal>
               )
             }
@@ -324,7 +330,26 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
                         <span className="font-label-md text-[13px] font-bold text-primary">T{e.trimestre} {e.anio}</span>
                         <span className="flex items-center gap-1.5"><Estrellas valor={e.puntuacion} tamano={14} /><span className="font-body-sm text-[12px] font-bold text-on-surface">{e.puntuacion}/5</span></span>
                       </div>
-                      {e.comentario && <p className="mt-1 whitespace-pre-wrap font-body-sm text-[13px] text-on-surface-variant">{e.comentario}</p>}
+                      <p className="mt-1 whitespace-pre-wrap font-body-sm text-[13px] text-on-surface-variant">{e.comentario}</p>
+                      {(() => {
+                        const anteriores = historial.filter((h) => h.evaluacion_id === e.id);
+                        if (anteriores.length === 0) return null;
+                        return (
+                          <details className="mt-1">
+                            <summary className="flex min-h-9 cursor-pointer items-center font-label-md text-[12px] font-bold text-secondary">
+                              Versiones anteriores ({anteriores.length})
+                            </summary>
+                            <ul className="space-y-1">
+                              {anteriores.map((h) => (
+                                <li key={h.id} className="border-l-2 border-outline-variant pl-2 font-body-sm text-[12px] text-on-surface-variant">
+                                  <strong className="text-on-surface">{h.puntuacion}/5</strong> · cambiada el {fechaCorta(h.cambiada_en)}
+                                  <span className="block whitespace-pre-wrap">{h.comentario}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        );
+                      })()}
                     </li>
                   ))}
                 </ul>

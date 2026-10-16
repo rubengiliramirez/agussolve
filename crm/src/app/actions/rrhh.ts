@@ -437,33 +437,44 @@ export async function contratarCandidato(formData: FormData): Promise<Resultado>
 // ===========================================================================
 // EVALUACIONES
 // ===========================================================================
+/**
+ * Guarda la evaluación de un trimestre. Si ya había una, hay que confirmar la
+ * sustitución: la anterior pasa a evaluaciones_historial (lo hace un trigger).
+ * La nota, el comentario y «nadie se evalúa a sí mismo» los comprueba la base de datos.
+ */
 export async function guardarEvaluacion(formData: FormData): Promise<Resultado> {
-  const { supabase, perfil, admin } = await sesionRrhh();
+  const { supabase, perfil, admin, miEmpleado } = await sesionRrhh();
   if (!admin || !perfil) return fallo(SOLO_ADMIN);
 
   const empleadoId = texto(formData, 'empleado_id');
   const [anio, trimestre] = (texto(formData, 'periodo') ?? '').split('-').map(Number);
   const puntuacion = numero(formData, 'puntuacion', 0);
+  const comentario = texto(formData, 'comentario') ?? '';
 
   if (!empleadoId) return fallo('Elige a quién evalúas.');
+  if (empleadoId === miEmpleado?.id) return fallo('No puedes evaluarte a ti mismo: tu evaluación la hace otra persona de RRHH.');
   if (!anio || !trimestre) return fallo('Elige el trimestre.');
   if (puntuacion < 1 || puntuacion > 5) return fallo('Elige una nota del 1 al 5.');
+  if (comentario.length < 10) return fallo('Escribe un comentario de al menos 10 caracteres: qué ha ido bien y qué mejorar.');
 
-  const { error } = await supabase.from('evaluaciones').upsert(
-    {
-      empleado_id: empleadoId,
-      anio,
-      trimestre,
-      puntuacion,
-      comentario: texto(formData, 'comentario'),
-      evaluador_id: perfil.id,
-    },
-    { onConflict: 'empleado_id,anio,trimestre' },
-  );
-  if (error) return fallo(error.message);
+  const { data: anterior } = await supabase.from('evaluaciones').select('id, puntuacion')
+    .eq('empleado_id', empleadoId).eq('anio', anio).eq('trimestre', trimestre).maybeSingle();
+
+  if (anterior && formData.get('confirmar_sustitucion') !== 'si') {
+    return fallo(`Ya hay una evaluación del T${trimestre} ${anio} (nota ${(anterior as { puntuacion: number }).puntuacion}). `
+      + 'Marca «Sí, sustituirla» para guardar la nueva; la anterior pasará al historial.');
+  }
+
+  const { error } = anterior
+    ? await supabase.from('evaluaciones').update({ puntuacion, comentario }).eq('id', (anterior as { id: string }).id)
+    : await supabase.from('evaluaciones').insert({ empleado_id: empleadoId, anio, trimestre, puntuacion, comentario });
+  if (error) {
+    if (error.message.includes('evaluaciones_comentario_obligatorio')) return fallo('El comentario tiene que tener entre 10 y 2.000 caracteres.');
+    return fallo(error.message);
+  }
 
   revalidarRrhh(empleadoId);
-  return { ok: true, mensaje: 'Evaluación guardada.' };
+  return { ok: true, mensaje: anterior ? 'Evaluación sustituida. La anterior está en el historial.' : 'Evaluación guardada.' };
 }
 
 // ===========================================================================

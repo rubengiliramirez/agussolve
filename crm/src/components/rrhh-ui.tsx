@@ -1,10 +1,10 @@
-import { FechasVacaciones, SelectorPuntuacion } from '@/components/rrhh-cliente';
+import { AvisoSustitucion, FechasVacaciones, SelectorPuntuacion } from '@/components/rrhh-cliente';
 import { SubidaArchivo } from '@/components/SubidaArchivo';
 import { Campo, claseInput } from '@/components/ui';
 import { hoyMadrid, iniciales } from '@/lib/formato';
 import { trimestreActual, trimestresRecientes } from '@/lib/rrhh';
 import type { Perfil } from '@/types/database';
-import { MESES, nombreCompleto, type Candidato, type Empleado } from '@/types/rrhh';
+import { MESES, nombreCompleto, type Candidato, type Empleado, type EvaluacionesExistentes } from '@/types/rrhh';
 
 // ------------------------------------------------------------------ piezas
 export function Avatar({
@@ -167,8 +167,13 @@ function OpcionesEmpleado({ empleados, nombre = 'empleado_id' }: { empleados: Em
 }
 
 export function CamposEvaluacion({
-  empleadoId, empleados = [], inicial,
-}: { empleadoId?: string; empleados?: Empleado[]; inicial?: { periodo?: string; puntuacion?: number; comentario?: string | null } }) {
+  empleadoId, empleados = [], inicial, existentes = {},
+}: {
+  empleadoId?: string;
+  empleados?: Empleado[];
+  inicial?: { periodo?: string; puntuacion?: number; comentario?: string | null };
+  existentes?: EvaluacionesExistentes;
+}) {
   const actual = trimestreActual();
   return (
     <>
@@ -181,14 +186,13 @@ export function CamposEvaluacion({
         </select>
       </Campo>
       <SelectorPuntuacion inicial={inicial?.puntuacion} />
-      <Campo etiqueta="Comentario" nombre="comentario">
-        <textarea id="comentario" name="comentario" rows={4} maxLength={2000} defaultValue={inicial?.comentario ?? ''}
+      <Campo etiqueta="Comentario *" nombre="comentario">
+        <textarea id="comentario" name="comentario" rows={4} required minLength={10} maxLength={2000} defaultValue={inicial?.comentario ?? ''}
           placeholder="Qué ha ido bien, qué mejorar y objetivos para el siguiente trimestre."
           className={`${claseInput} resize-none`} />
       </Campo>
-      <p className="font-body-sm text-[12px] text-on-surface-variant">
-        Si ya existe una evaluación de ese trimestre, se sustituye.
-      </p>
+      <p className="font-body-sm text-[12px] text-on-surface-variant">Mínimo 10 caracteres. El trabajador lo verá en su espacio.</p>
+      <AvisoSustitucion empleadoFijo={empleadoId} existentes={existentes} />
     </>
   );
 }

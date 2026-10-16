@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
 
 import {
   activarTareaPlantilla, cambiarEstadoCandidato, cancelarVacaciones, eliminarTareaPlantilla, fichar,
@@ -405,6 +405,47 @@ export function BotonQuitar({
         </button>
       </div>
       {aviso && <span role="alert" className="font-body-sm text-[12px] font-semibold text-error">{aviso}</span>}
+    </div>
+  );
+}
+
+/**
+ * Si ya hay una evaluación de esa persona en ese trimestre, avisa y pide
+ * confirmar la sustitución (ficha 6). Lee el empleado y el trimestre elegidos
+ * en el mismo formulario. El servidor vuelve a comprobarlo.
+ */
+export function AvisoSustitucion({
+  empleadoFijo, existentes,
+}: { empleadoFijo?: string; existentes: Record<string, { puntuacion: number }> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [clave, setClave] = useState('');
+
+  useEffect(() => {
+    const form = ref.current?.closest('form');
+    if (!form) return;
+    const leer = () => {
+      const empleado = empleadoFijo ?? (form.elements.namedItem('empleado_id') as HTMLSelectElement | null)?.value ?? '';
+      const periodo = (form.elements.namedItem('periodo') as HTMLSelectElement | null)?.value ?? '';
+      setClave(`${empleado}|${periodo}`);
+    };
+    leer();
+    form.addEventListener('change', leer);
+    return () => form.removeEventListener('change', leer);
+  }, [empleadoFijo]);
+
+  const anterior = existentes[clave];
+  const [anio, trimestre] = clave.split('|')[1]?.split('-') ?? [];
+  return (
+    <div ref={ref}>
+      {anterior && (
+        <div role="alert" className="rounded-lg bg-[#fdf3dc] px-space-md py-space-sm font-body-sm text-[13px] text-[#5c3d00]">
+          <p className="font-bold">! Ya hay una evaluación del T{trimestre} {anio} (nota {anterior.puntuacion})</p>
+          <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="checkbox" name="confirmar_sustitucion" value="si" required className="h-5 w-5 shrink-0 accent-brand-teal" />
+            <span>Sí, sustituirla. La anterior se guardará en el historial.</span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }

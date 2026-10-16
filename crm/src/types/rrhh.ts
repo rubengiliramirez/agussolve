@@ -112,10 +112,29 @@ export interface Evaluacion {
   anio: number;
   trimestre: number;
   puntuacion: number;
-  comentario: string | null;
+  comentario: string;
   evaluador_id: string | null;
   fecha_creacion: string;
+  /** Última vez que se cambió (null si nunca). */
+  fecha_actualizacion: string | null;
 }
+
+/** Versión anterior de una evaluación que se cambió. */
+export interface EvaluacionHistorial {
+  id: string;
+  evaluacion_id: string;
+  empleado_id: string;
+  anio: number;
+  trimestre: number;
+  puntuacion: number;
+  comentario: string;
+  evaluador_id: string | null;
+  cambiada_por: string | null;
+  cambiada_en: string;
+}
+
+/** Evaluaciones que ya existen, por "empleadoId|anio-trimestre" (para avisar antes de sustituir). */
+export type EvaluacionesExistentes = Record<string, { puntuacion: number }>;
 
 export interface Nomina {
   id: string;
