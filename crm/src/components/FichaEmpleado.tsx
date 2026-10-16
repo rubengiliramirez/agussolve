@@ -1,7 +1,9 @@
-import { anadirTareaEmpleado, guardarEmpleado, guardarEvaluacion, solicitarVacaciones, subirNomina } from '@/app/actions/rrhh';
+import {
+  anadirTareaEmpleado, guardarEmpleado, guardarEvaluacion, quitarTareaEmpleado, solicitarVacaciones, subirNomina,
+} from '@/app/actions/rrhh';
 import { FirmaNomina } from '@/components/FirmaNomina';
 import { FormularioModal } from '@/components/FormularioModal';
-import { BotonFichar, CancelarVacaciones, CasillaInicio, RevisarVacaciones } from '@/components/rrhh-cliente';
+import { BotonFichar, BotonQuitar, CancelarVacaciones, CasillaInicio, RevisarVacaciones } from '@/components/rrhh-cliente';
 import {
   Avatar, CamposEmpleado, CamposEvaluacion, CamposNomina, CamposVacaciones, Estrellas, Progreso,
 } from '@/components/rrhh-ui';
@@ -14,7 +16,7 @@ import {
 import type { Perfil } from '@/types/database';
 import {
   ETIQUETAS_VACACIONES, MESES, nombreCompleto, TONO_VACACIONES,
-  type Empleado, type Evaluacion, type Fichaje, type Nomina, type TareaOnboarding, type Vacaciones,
+  type Empleado, type Evaluacion, type Fichaje, type Nomina, type PlantillaOnboarding, type TareaOnboarding, type Vacaciones,
 } from '@/types/rrhh';
 
 /**
@@ -31,7 +33,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
 
   const hace60 = new Date(Date.now() - 60 * 86400000).toISOString();
 
-  const [fichajesRes, vacacionesRes, tareasRes, evaluacionesRes, nominasRes, perfilesRes, festivosRes] = await Promise.all([
+  const [fichajesRes, vacacionesRes, tareasRes, evaluacionesRes, nominasRes, perfilesRes, festivosRes, plantillaRes] = await Promise.all([
     supabase.from('fichajes').select('*').eq('empleado_id', empleado.id)
       .or(filtroJornadas(hace60)).order('entrada', { ascending: false }).limit(300),
     supabase.from('vacaciones').select('*').eq('empleado_id', empleado.id)
@@ -43,6 +45,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
       .order('anio', { ascending: false }).order('mes', { ascending: false }).limit(24),
     admin ? supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo') : Promise.resolve({ data: [] }),
     supabase.from('festivos').select('fecha').gte('fecha', hoyMadrid()),
+    admin ? supabase.from('plantilla_onboarding').select('*').eq('activa', true).order('orden') : Promise.resolve({ data: [] }),
   ]);
 
   const fichajes = (fichajesRes.data ?? []) as Fichaje[];
@@ -73,6 +76,10 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
     ocupadosPorAnio[anio] = (ocupadosPorAnio[anio] ?? 0) + v.dias;
   }
   const hechas = tareas.filter((t) => t.completada).length;
+  // Tareas de la plantilla que esta ficha todavía no tiene (para «Añadir tarea»).
+  const titulosSuyos = new Set(tareas.map((t) => t.titulo.toLowerCase()));
+  const plantillaQueFalta = ((plantillaRes.data ?? []) as PlantillaOnboarding[])
+    .filter((p) => !titulosSuyos.has(p.titulo.toLowerCase()));
   const media = evaluaciones.length
     ? evaluaciones.reduce((s, e) => s + e.puntuacion, 0) / evaluaciones.length
     : 0;
@@ -224,12 +231,31 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
               admin && (
                 <FormularioModal titulo={`Añadir tarea a ${empleado.nombre}`} etiquetaAbrir="Añadir tarea" etiquetaGuardar="Añadir tarea" accion={anadirTareaEmpleado} variante="secundario">
                   <input type="hidden" name="empleado_id" value={empleado.id} />
-                  <Campo etiqueta="Tarea *" nombre="titulo">
-                    <input id="titulo" name="titulo" required minLength={3} maxLength={120} className={claseInput} />
+                  <fieldset className="space-y-1">
+                    <legend className="font-label-md text-[13px] font-bold text-primary">De la plantilla</legend>
+                    {plantillaQueFalta.length > 0 ? (
+                      plantillaQueFalta.map((p) => (
+                        <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-surface-container-low">
+                          <input type="checkbox" name="de_plantilla" value={p.id} className="h-5 w-5 shrink-0 accent-brand-teal" />
+                          <span className="font-body-md text-[14px] text-on-surface">{p.titulo}</span>
+                        </label>
+                      ))
+                    ) : (
+                      <p className="font-body-sm text-[13px] text-on-surface-variant">Ya tiene todas las tareas de la plantilla.</p>
+                    )}
+                  </fieldset>
+                  <Campo etiqueta="O escribe una tarea nueva" nombre="titulo">
+                    <input id="titulo" name="titulo" minLength={3} maxLength={120} placeholder="Por ejemplo: recoger la llave de la oficina" className={claseInput} />
                   </Campo>
-                  <p className="font-body-sm text-[12px] text-on-surface-variant">
-                    Solo se añade a esta ficha. Para que la tengan todas las fichas nuevas, añádela en RRHH → Primer día.
-                  </p>
+                  <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg bg-surface-container-low px-3 py-2.5">
+                    <input type="checkbox" name="guardar_en_plantilla" value="si" className="mt-0.5 h-5 w-5 shrink-0 accent-brand-teal" />
+                    <span className="font-body-md text-[14px] text-on-surface">
+                      Guardar la tarea nueva también en la plantilla
+                      <span className="block font-body-sm text-[12px] text-on-surface-variant">
+                        La tendrán las fichas que se creen a partir de ahora. A las fichas que ya existen no se les añade.
+                      </span>
+                    </span>
+                  </label>
                 </FormularioModal>
               )
             }
@@ -241,16 +267,22 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
             {tareas.length > 0 ? (
               <div className="mt-space-sm">
                 {tareas.map((t) => (
-                  <CasillaInicio
-                    key={t.id}
-                    id={t.id}
-                    titulo={t.titulo}
-                    completada={t.completada}
-                    editable={admin}
-                    detalle={t.completada_en
-                      ? `Marcada${t.perfiles?.nombre_completo ? ` por ${t.perfiles.nombre_completo}` : ''} el ${fechaCorta(t.completada_en)} a las ${hora(t.completada_en)}`
-                      : undefined}
-                  />
+                  <div key={t.id} className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <CasillaInicio
+                        id={t.id}
+                        titulo={t.titulo}
+                        completada={t.completada}
+                        editable={admin}
+                        detalle={t.completada_en
+                          ? `Marcada${t.perfiles?.nombre_completo ? ` por ${t.perfiles.nombre_completo}` : ''} el ${fechaCorta(t.completada_en)} a las ${hora(t.completada_en)}`
+                          : undefined}
+                      />
+                    </div>
+                    {admin && (t.fija
+                      ? <span className="shrink-0 px-3 py-2.5 font-body-sm text-[12px] text-on-surface-variant">Obligatoria</span>
+                      : <BotonQuitar nombre={t.titulo} accion={quitarTareaEmpleado.bind(null, t.id)} />)}
+                  </div>
                 ))}
               </div>
             ) : (

@@ -64,6 +64,8 @@ export interface TareaOnboarding {
   completada: boolean;
   completada_en: string | null;
   completada_por: string | null;
+  /** Obligatoria (de las fijas de la plantilla): no se puede quitar. */
+  fija: boolean;
   /** Quién la marcó (solo si la consulta lo pide con el join). */
   perfiles?: { nombre_completo: string } | null;
 }

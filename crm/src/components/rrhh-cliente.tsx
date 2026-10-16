@@ -3,8 +3,8 @@
 import { useEffect, useId, useState, useTransition } from 'react';
 
 import {
-  activarTareaPlantilla, cambiarEstadoCandidato, cancelarVacaciones, fichar, marcarTareaInicio,
-  moverTareaPlantilla, revisarVacaciones,
+  activarTareaPlantilla, cambiarEstadoCandidato, cancelarVacaciones, eliminarTareaPlantilla, fichar,
+  marcarTareaInicio, moverTareaPlantilla, revisarVacaciones,
 } from '@/app/actions/rrhh';
 import { ETIQUETAS_CANDIDATO, FASES_SELECCION, type EstadoCandidato } from '@/types/rrhh';
 
@@ -345,18 +345,66 @@ export function AccionesPlantilla({
           aria-label={`Bajar «${titulo}»`} onClick={() => ejecutar(() => moverTareaPlantilla(id, 'bajar'))}>
           <span aria-hidden>↓</span>
         </button>
-        {/* Ancho fijo para que las flechas queden alineadas aunque no haya botón */}
-        <span className="flex w-24 justify-end">
-          {!fija && (
-            <button type="button" disabled={pendiente}
-              onClick={() => ejecutar(() => activarTareaPlantilla(id, !activa))}
-              className="min-h-11 rounded-lg px-3 font-label-md text-[13px] font-bold text-secondary hover:bg-surface-container-low disabled:opacity-50">
-              {activa ? 'Desactivar' : 'Activar'}
-            </button>
+        {/* Ancho fijo para que las flechas queden alineadas aunque no haya botones */}
+        <span className="flex w-48 items-center justify-end gap-1">
+          {fija ? (
+            <span className="px-3 font-body-sm text-[12px] text-on-surface-variant">No se puede quitar</span>
+          ) : (
+            <>
+              <button type="button" disabled={pendiente}
+                onClick={() => ejecutar(() => activarTareaPlantilla(id, !activa))}
+                className="min-h-11 rounded-lg px-3 font-label-md text-[13px] font-bold text-secondary hover:bg-surface-container-low disabled:opacity-50">
+                {activa ? 'Desactivar' : 'Activar'}
+              </button>
+              <BotonQuitar nombre={titulo} etiqueta="Eliminar" accion={() => eliminarTareaPlantilla(id)} />
+            </>
           )}
         </span>
       </div>
       {aviso && <p role="alert" className="font-body-sm text-[12px] font-semibold text-error">{aviso}</p>}
+    </div>
+  );
+}
+
+/**
+ * Botón «Quitar» con confirmación en dos pasos (ficha 6): primero pregunta
+ * nombrando la tarea y después pide «Sí, quitar». `accion` es una server
+ * action ya atada a su id (accion.bind(null, id)).
+ */
+export function BotonQuitar({
+  nombre, accion, etiqueta = 'Quitar',
+}: { nombre: string; accion: () => Promise<{ ok: boolean; error?: string }>; etiqueta?: string }) {
+  const [pendiente, startTransition] = useTransition();
+  const [preguntando, setPreguntando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  if (!preguntando) {
+    return (
+      <button type="button" onClick={() => { setAviso(null); setPreguntando(true); }}
+        className="min-h-11 shrink-0 rounded-lg px-3 font-label-md text-[13px] font-bold text-error hover:bg-error-container/50">
+        {etiqueta}
+      </button>
+    );
+  }
+  return (
+    <div role="group" aria-label={`Confirmar: ${etiqueta.toLowerCase()} «${nombre}»`} className="flex shrink-0 flex-col items-end gap-1">
+      <span className="font-body-sm text-[12px] text-on-surface">¿{etiqueta} «{nombre}»?</span>
+      <div className="flex gap-1">
+        <button type="button" autoFocus disabled={pendiente} onClick={() => setPreguntando(false)}
+          className="min-h-9 rounded-md bg-surface-container-highest px-3 font-label-md text-[12px] font-bold text-primary">
+          No
+        </button>
+        <button type="button" disabled={pendiente}
+          onClick={() => startTransition(async () => {
+            const r = await accion();
+            if (r.ok) setPreguntando(false);
+            else setAviso(r.error ?? 'No se pudo quitar.');
+          })}
+          className="min-h-9 rounded-md bg-error px-3 font-label-md text-[12px] font-bold text-white disabled:opacity-50">
+          {pendiente ? 'Quitando…' : `Sí, ${etiqueta.toLowerCase()}`}
+        </button>
+      </div>
+      {aviso && <span role="alert" className="font-body-sm text-[12px] font-semibold text-error">{aviso}</span>}
     </div>
   );
 }
