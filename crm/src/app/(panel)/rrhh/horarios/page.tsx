@@ -126,7 +126,7 @@ export default async function HorariosPage() {
                       {v.empleado_id === miEmpleado?.id ? (
                         <span className="font-body-sm text-[12px] text-on-surface-variant">La tuya la revisa otro admin</span>
                       ) : (
-                        <RevisarVacaciones id={v.id} />
+                        <RevisarVacaciones id={v.id} descripcion={`${e ? nombreCompleto(e) : 'Empleado'} · ${fechaCorta(v.fecha_inicio)} – ${fechaCorta(v.fecha_fin)} · ${v.dias} días`} />
                       )}
                     </li>
                   );

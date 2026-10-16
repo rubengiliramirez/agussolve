@@ -6,7 +6,7 @@ import {
   Avatar, CamposEmpleado, CamposEvaluacion, CamposNomina, CamposVacaciones, Estrellas, Progreso,
 } from '@/components/rrhh-ui';
 import { Chip, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
-import { euros, fechaCorta, fechaHora, hora } from '@/lib/formato';
+import { euros, fechaCorta, fechaHora, hora, hoyMadrid } from '@/lib/formato';
 import {
   enlacesFirmados, estadoJornada, filtroJornadas, horasYMinutos, inicioHoyISO, inicioSemanaISO,
   minutosTrabajados, saldoVacaciones, sesionRrhh,
@@ -31,7 +31,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
 
   const hace60 = new Date(Date.now() - 60 * 86400000).toISOString();
 
-  const [fichajesRes, vacacionesRes, tareasRes, evaluacionesRes, nominasRes, perfilesRes] = await Promise.all([
+  const [fichajesRes, vacacionesRes, tareasRes, evaluacionesRes, nominasRes, perfilesRes, festivosRes] = await Promise.all([
     supabase.from('fichajes').select('*').eq('empleado_id', empleado.id)
       .or(filtroJornadas(hace60)).order('entrada', { ascending: false }).limit(300),
     supabase.from('vacaciones').select('*').eq('empleado_id', empleado.id)
@@ -42,6 +42,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
     supabase.from('nominas').select('*').eq('empleado_id', empleado.id)
       .order('anio', { ascending: false }).order('mes', { ascending: false }).limit(24),
     admin ? supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo') : Promise.resolve({ data: [] }),
+    supabase.from('festivos').select('fecha').gte('fecha', hoyMadrid()),
   ]);
 
   const fichajes = (fichajesRes.data ?? []) as Fichaje[];
@@ -62,6 +63,14 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
   const minutosHoy = minutosTrabajados(fichajes, inicioHoy);
   const minutosSemana = minutosTrabajados(fichajes, inicioSemana);
   const saldo = saldoVacaciones(empleado, vacaciones);
+  const festivos = ((festivosRes.data ?? []) as { fecha: string }[]).map((f) => f.fecha);
+  // Días ya pedidos o aprobados por año, para la previsión del formulario.
+  const ocupadosPorAnio: Record<string, number> = {};
+  for (const v of vacaciones) {
+    if (v.estado !== 'pendiente' && v.estado !== 'aprobada') continue;
+    const anio = v.fecha_inicio.slice(0, 4);
+    ocupadosPorAnio[anio] = (ocupadosPorAnio[anio] ?? 0) + v.dias;
+  }
   const hechas = tareas.filter((t) => t.completada).length;
   const media = evaluaciones.length
     ? evaluaciones.reduce((s, e) => s + e.puntuacion, 0) / evaluaciones.length
@@ -153,7 +162,12 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
             accion={
               (esPropia || admin) && (
                 <FormularioModal titulo="Pedir vacaciones" etiquetaAbrir={esPropia ? 'Pedir vacaciones' : 'Registrar'} etiquetaGuardar="Enviar solicitud" accion={solicitarVacaciones} variante="secundario">
-                  <CamposVacaciones empleadoId={esPropia ? undefined : empleado.id} />
+                  <CamposVacaciones
+                    empleadoId={esPropia ? undefined : empleado.id}
+                    festivos={festivos}
+                    derecho={empleado.dias_vacaciones}
+                    ocupadosPorAnio={ocupadosPorAnio}
+                  />
                 </FormularioModal>
               )
             }
@@ -179,10 +193,15 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
                       <p className="font-body-sm text-[12px] text-on-surface-variant">
                         {v.dias} {v.dias === 1 ? 'día' : 'días'}{v.motivo ? ` · ${v.motivo}` : ''}
                       </p>
+                      {v.estado === 'rechazada' && v.comentario_revision && (
+                        <p className="mt-0.5 font-body-sm text-[12px] text-on-error-container">Motivo del rechazo: {v.comentario_revision}</p>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       <Chip tono={TONO_VACACIONES[v.estado]}>{ETIQUETAS_VACACIONES[v.estado]}</Chip>
-                      {v.estado === 'pendiente' && admin && !esPropia && <RevisarVacaciones id={v.id} />}
+                      {v.estado === 'pendiente' && admin && !esPropia && (
+                        <RevisarVacaciones id={v.id} descripcion={`${nombre} · ${fechaCorta(v.fecha_inicio)} – ${fechaCorta(v.fecha_fin)} · ${v.dias} días`} />
+                      )}
                       {v.estado === 'pendiente' && esPropia && <CancelarVacaciones id={v.id} />}
                     </div>
                   </li>

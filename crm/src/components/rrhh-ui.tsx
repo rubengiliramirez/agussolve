@@ -1,4 +1,4 @@
-import { SelectorPuntuacion } from '@/components/rrhh-cliente';
+import { FechasVacaciones, SelectorPuntuacion } from '@/components/rrhh-cliente';
 import { SubidaArchivo } from '@/components/SubidaArchivo';
 import { Campo, claseInput } from '@/components/ui';
 import { hoyMadrid, iniciales } from '@/lib/formato';
@@ -129,24 +129,19 @@ export function CamposEmpleado({
   );
 }
 
-export function CamposVacaciones({ empleadoId }: { empleadoId?: string }) {
-  const hoy = hoyMadrid();
+export function CamposVacaciones({
+  empleadoId, festivos, derecho, ocupadosPorAnio,
+}: { empleadoId?: string; festivos: string[]; derecho: number; ocupadosPorAnio: Record<string, number> }) {
   return (
     <>
       {empleadoId && <input type="hidden" name="empleado_id" value={empleadoId} />}
-      <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
-        <Campo etiqueta="Desde *" nombre="fecha_inicio">
-          <input id="fecha_inicio" name="fecha_inicio" type="date" required min={hoy} defaultValue={hoy} className={claseInput} />
-        </Campo>
-        <Campo etiqueta="Hasta (incluido) *" nombre="fecha_fin">
-          <input id="fecha_fin" name="fecha_fin" type="date" required min={hoy} defaultValue={hoy} className={claseInput} />
-        </Campo>
-      </div>
+      <FechasVacaciones hoy={hoyMadrid()} festivos={festivos} derecho={derecho} ocupadosPorAnio={ocupadosPorAnio} />
       <Campo etiqueta="Motivo (opcional)" nombre="motivo">
         <input id="motivo" name="motivo" maxLength={200} placeholder="Vacaciones de verano" className={claseInput} />
       </Campo>
       <p className="font-body-sm text-[12px] text-on-surface-variant">
-        Se cuentan solo los días de lunes a viernes. La solicitud queda pendiente hasta que la apruebe un administrador.
+        Se cuentan los días de lunes a viernes, sin los festivos de Aragón ni los de Zaragoza. La solicitud
+        queda pendiente hasta que la revise RRHH.
       </p>
     </>
   );

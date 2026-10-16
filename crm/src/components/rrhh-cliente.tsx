@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useId, useState, useTransition } from 'react';
 
 import {
   cambiarEstadoCandidato, cancelarVacaciones, fichar, marcarTareaInicio, revisarVacaciones,
@@ -102,39 +102,155 @@ export function CasillaInicio({
   );
 }
 
-/** Aprobar / rechazar una solicitud de vacaciones (admin). */
-export function RevisarVacaciones({ id }: { id: string }) {
+/**
+ * Aprobar o rechazar una solicitud de vacaciones (RRHH).
+ * Rechazar abre un cuadro que pide el motivo: el trabajador lo verá.
+ */
+export function RevisarVacaciones({ id, descripcion }: { id: string; descripcion: string }) {
   const [pendiente, startTransition] = useTransition();
-  const accion = (estado: 'aprobada' | 'rechazada') =>
+  const [rechazando, setRechazando] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const [aviso, setAviso] = useState<string | null>(null);
+  const idTitulo = useId();
+
+  const enviar = (estado: 'aprobada' | 'rechazada') =>
     startTransition(async () => {
-      await revisarVacaciones(id, estado);
+      const r = await revisarVacaciones(id, estado, estado === 'rechazada' ? motivo : undefined);
+      if (r.ok) {
+        setRechazando(false);
+        setAviso(null);
+      } else {
+        setAviso(r.error ?? 'No se pudo guardar.');
+      }
     });
 
+  useEffect(() => {
+    if (!rechazando) return;
+    const alPulsar = (e: KeyboardEvent) => { if (e.key === 'Escape' && !pendiente) setRechazando(false); };
+    document.addEventListener('keydown', alPulsar);
+    return () => document.removeEventListener('keydown', alPulsar);
+  }, [rechazando, pendiente]);
+
   return (
-    <div className="flex gap-1.5">
-      <button type="button" disabled={pendiente} onClick={() => accion('aprobada')}
-        className="rounded-md bg-brand-emerald-tint px-2.5 py-1 font-label-md text-[12px] font-bold text-on-secondary-fixed-variant hover:brightness-95 disabled:opacity-50">
-        Aprobar
-      </button>
-      <button type="button" disabled={pendiente} onClick={() => accion('rechazada')}
-        className="rounded-md bg-error-container px-2.5 py-1 font-label-md text-[12px] font-bold text-on-error-container hover:brightness-95 disabled:opacity-50">
-        Rechazar
-      </button>
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex gap-1.5">
+        <button type="button" disabled={pendiente} onClick={() => enviar('aprobada')}
+          className="min-h-9 rounded-md bg-brand-emerald-tint px-3 font-label-md text-[13px] font-bold text-on-secondary-fixed-variant hover:brightness-95 disabled:opacity-50">
+          Aprobar
+        </button>
+        <button type="button" disabled={pendiente} onClick={() => { setAviso(null); setRechazando(true); }}
+          className="min-h-9 rounded-md bg-error-container px-3 font-label-md text-[13px] font-bold text-on-error-container hover:brightness-95 disabled:opacity-50">
+          Rechazar
+        </button>
+      </div>
+      {aviso && !rechazando && <p role="alert" className="font-body-sm text-[12px] font-semibold text-error">{aviso}</p>}
+
+      {rechazando && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-inverse-surface/40 p-space-md">
+          <div role="dialog" aria-modal="true" aria-labelledby={idTitulo}
+            className="my-space-xl w-full max-w-md rounded-2xl bg-surface-container-lowest p-space-lg text-left shadow-flyout">
+            <h2 id={idTitulo} className="font-headline-sm text-[20px] font-bold text-primary">Rechazar vacaciones</h2>
+            <p className="mt-1 font-body-sm text-[13px] text-on-surface-variant">{descripcion}</p>
+            <label htmlFor={`${idTitulo}-motivo`} className="mt-space-md block font-label-md text-[13px] font-bold text-primary">
+              Motivo del rechazo *
+            </label>
+            <textarea id={`${idTitulo}-motivo`} autoFocus rows={3} maxLength={300} value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              className="mt-1 w-full resize-none rounded-lg bg-surface-container-low px-3 py-2 font-body-md text-[14px] text-on-surface outline-none focus:ring-2 focus:ring-brand-teal" />
+            <p className="font-body-sm text-[12px] text-on-surface-variant">La persona lo verá junto a su solicitud.</p>
+            {aviso && <p role="alert" className="mt-space-sm rounded-lg bg-error-container px-space-md py-space-sm font-body-sm text-[13px] font-semibold text-on-error-container">{aviso}</p>}
+            <div className="mt-space-md flex justify-end gap-space-sm">
+              <button type="button" disabled={pendiente} onClick={() => setRechazando(false)}
+                className="min-h-11 rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary hover:bg-surface-container-high">
+                Cancelar
+              </button>
+              <button type="button" disabled={pendiente || motivo.trim().length < 3} onClick={() => enviar('rechazada')}
+                className="min-h-11 rounded-lg bg-error px-4 font-label-md text-[14px] font-bold text-white hover:brightness-95 disabled:opacity-50">
+                {pendiente ? 'Guardando…' : 'Rechazar vacaciones'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
+/** El trabajador cancela su solicitud pendiente (no se borra: queda «Cancelada»). */
 export function CancelarVacaciones({ id }: { id: string }) {
   const [pendiente, startTransition] = useTransition();
+  const [aviso, setAviso] = useState<string | null>(null);
   return (
-    <button
-      type="button"
-      disabled={pendiente}
-      onClick={() => startTransition(async () => { await cancelarVacaciones(id); })}
-      className="font-label-md text-[12px] font-bold text-error hover:underline disabled:opacity-50"
-    >
-      Cancelar
-    </button>
+    <span className="inline-flex flex-col items-end">
+      <button
+        type="button"
+        disabled={pendiente}
+        onClick={() => startTransition(async () => {
+          const r = await cancelarVacaciones(id);
+          setAviso(r.ok ? null : r.error ?? 'No se pudo cancelar.');
+        })}
+        className="min-h-9 px-1 font-label-md text-[13px] font-bold text-error hover:underline disabled:opacity-50"
+      >
+        {pendiente ? 'Cancelando…' : 'Cancelar solicitud'}
+      </button>
+      {aviso && <span role="alert" className="font-body-sm text-[12px] font-semibold text-error">{aviso}</span>}
+    </span>
+  );
+}
+
+/**
+ * Fechas de la solicitud con el cálculo a la vista: cuántos días laborables
+ * son y cuántos quedarán. Es solo una previsión: quien decide es la base de
+ * datos (mismo cálculo, en dias_laborables y preparar_vacaciones).
+ */
+export function FechasVacaciones({
+  hoy, festivos, derecho, ocupadosPorAnio,
+}: { hoy: string; festivos: string[]; derecho: number; ocupadosPorAnio: Record<string, number> }) {
+  const [inicio, setInicio] = useState(hoy);
+  const [fin, setFin] = useState(hoy);
+  const libres = new Set(festivos);
+
+  let dias = 0;
+  if (inicio && fin && fin >= inicio) {
+    for (let d = new Date(`${inicio}T12:00:00Z`); d <= new Date(`${fin}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
+      const dia = d.getUTCDay(); // 0 domingo, 6 sábado
+      if (dia !== 0 && dia !== 6 && !libres.has(d.toISOString().slice(0, 10))) dias += 1;
+    }
+  }
+  const anio = inicio.slice(0, 4);
+  const quedan = derecho - (ocupadosPorAnio[anio] ?? 0);
+
+  let texto = '';
+  let problema = false;
+  if (!inicio || !fin) texto = 'Elige las dos fechas.';
+  else if (fin < inicio) { texto = 'La fecha de fin es anterior a la de inicio.'; problema = true; }
+  else if (inicio < hoy) { texto = 'No se pueden pedir fechas pasadas.'; problema = true; }
+  else if (fin.slice(0, 4) !== anio) { texto = 'No puede pasar de un año a otro: divídela en dos solicitudes.'; problema = true; }
+  else if (dias === 0) { texto = 'En esas fechas no hay ningún día laborable.'; problema = true; }
+  else if (dias > quedan) { texto = `Son ${dias} días laborables y en ${anio} solo quedan ${Math.max(0, quedan)}.`; problema = true; }
+  else texto = `Son ${dias} ${dias === 1 ? 'día laborable' : 'días laborables'}. Te quedarán ${quedan - dias} de ${derecho} en ${anio}.`;
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-space-md">
+        <div className="space-y-1">
+          <label htmlFor="fecha_inicio" className="font-label-md text-[13px] font-bold text-primary">Desde *</label>
+          <input id="fecha_inicio" name="fecha_inicio" type="date" required min={hoy} value={inicio}
+            onChange={(e) => { setInicio(e.target.value); if (fin < e.target.value) setFin(e.target.value); }}
+            className="w-full rounded-lg bg-surface-container-low px-3 py-2 font-body-md text-[14px] text-on-surface outline-none focus:ring-2 focus:ring-brand-teal" />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="fecha_fin" className="font-label-md text-[13px] font-bold text-primary">Hasta (incluido) *</label>
+          <input id="fecha_fin" name="fecha_fin" type="date" required min={inicio || hoy} value={fin}
+            onChange={(e) => setFin(e.target.value)}
+            className="w-full rounded-lg bg-surface-container-low px-3 py-2 font-body-md text-[14px] text-on-surface outline-none focus:ring-2 focus:ring-brand-teal" />
+        </div>
+      </div>
+      <p aria-live="polite"
+        className={`rounded-lg px-space-md py-space-sm font-body-sm text-[13px] font-semibold ${problema ? 'bg-error-container text-on-error-container' : 'bg-brand-emerald-tint text-on-secondary-fixed-variant'}`}>
+        {problema ? '! ' : '✓ '}{texto}
+      </p>
+    </>
   );
 }
 

@@ -111,7 +111,10 @@ export function estadoJornada(jornadas: Fichaje[]): { dentro: boolean; desde: st
   return { dentro: true, desde: abierta.entrada, olvido: null };
 }
 
-/** Días de vacaciones aprobados este año y los que le quedan. */
+/**
+ * Días de vacaciones de este año: aprobados, pendientes y los que quedan.
+ * Los pendientes ya se descuentan, igual que hace la base de datos al pedir.
+ */
 export function saldoVacaciones(empleado: Empleado, solicitudes: Vacaciones[]) {
   const anio = hoyMadrid().slice(0, 4);
   const usados = solicitudes
@@ -120,7 +123,7 @@ export function saldoVacaciones(empleado: Empleado, solicitudes: Vacaciones[]) {
   const pedidos = solicitudes
     .filter((v) => v.estado === 'pendiente' && v.fecha_inicio.startsWith(anio))
     .reduce((s, v) => s + v.dias, 0);
-  return { usados, pedidos, disponibles: Math.max(0, empleado.dias_vacaciones - usados) };
+  return { usados, pedidos, disponibles: Math.max(0, empleado.dias_vacaciones - usados - pedidos) };
 }
 
 /** Año y trimestre de hoy (hora de Madrid). */

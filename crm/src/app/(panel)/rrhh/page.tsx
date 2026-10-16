@@ -87,7 +87,7 @@ export default async function RrhhPage() {
       clave: `v-${v.id}`, empleado: e, tipo: 'Vacaciones', tono: 'bg-primary-fixed text-on-primary-fixed',
       texto: `Pide ${v.dias} ${v.dias === 1 ? 'día' : 'días'}: ${fechaCorta(v.fecha_inicio)} – ${fechaCorta(v.fecha_fin)}`,
       // Nadie se aprueba sus propias vacaciones: las suyas las revisa otro admin.
-      accion: v.empleado_id === miEmpleado?.id ? <span className="font-body-sm text-[12px] text-on-surface-variant">Tuya</span> : <RevisarVacaciones id={v.id} />,
+      accion: v.empleado_id === miEmpleado?.id ? <span className="font-body-sm text-[12px] text-on-surface-variant">Tuya</span> : <RevisarVacaciones id={v.id} descripcion={`${nombreCompleto(e)} · ${fechaCorta(v.fecha_inicio)} – ${fechaCorta(v.fecha_fin)} · ${v.dias} días`} />,
     });
   }
 

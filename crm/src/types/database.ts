@@ -1,5 +1,5 @@
 import type {
-  Candidato, Empleado, Evaluacion, Fichaje, Nomina, PlantillaOnboarding, TareaOnboarding, Vacaciones,
+  Candidato, Empleado, Evaluacion, Festivo, Fichaje, Nomina, PlantillaOnboarding, TareaOnboarding, Vacaciones,
 } from '@/types/rrhh';
 
 /**
@@ -330,6 +330,7 @@ export interface Database {
       // Recursos Humanos
       empleados: Tabla<Empleado>;
       fichajes: Tabla<Fichaje>;
+      festivos: Tabla<Festivo>;
       vacaciones: Tabla<Vacaciones>;
       plantilla_onboarding: Tabla<PlantillaOnboarding>;
       tareas_onboarding: Tabla<TareaOnboarding>;

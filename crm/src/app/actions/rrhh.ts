@@ -90,6 +90,23 @@ export async function fichar(): Promise<Resultado> {
 // ===========================================================================
 // VACACIONES
 // ===========================================================================
+/** Traduce los errores de las restricciones de la tabla a palabras de RRHH. */
+function mensajeVacaciones(error: { message: string }): string {
+  const m = error.message;
+  if (m.includes('vacaciones_mismo_anio')) {
+    return 'Una solicitud no puede pasar de un año a otro: divídela en dos (hasta el 31/12 y desde el 01/01).';
+  }
+  if (m.includes('vacaciones_rango_check') || m.includes('vacaciones_maximo_check')) {
+    return 'Revisa las fechas: la de fin no puede ser anterior a la de inicio y como máximo son 60 días seguidos.';
+  }
+  if (m.includes('vacaciones_motivo_rechazo')) return 'Escribe el motivo del rechazo.';
+  return m; // los demás mensajes ya vienen redactados desde la base de datos
+}
+
+/**
+ * Pide vacaciones. Las reglas (fechas pasadas, festivos, saldo, solapes) las
+ * decide el trigger preparar_vacaciones de la base de datos.
+ */
 export async function solicitarVacaciones(formData: FormData): Promise<Resultado> {
   const { supabase, miEmpleado, admin } = await sesionRrhh();
 
@@ -100,8 +117,6 @@ export async function solicitarVacaciones(formData: FormData): Promise<Resultado
   const inicio = texto(formData, 'fecha_inicio');
   const fin = texto(formData, 'fecha_fin');
   if (!inicio || !fin) return fallo('Indica la fecha de inicio y la de fin.');
-  if (fin < inicio) return fallo('La fecha de fin no puede ser anterior a la de inicio.');
-  if (!admin && inicio < hoyMadrid()) return fallo('No se pueden pedir vacaciones en fechas pasadas.');
 
   const { error } = await supabase.from('vacaciones').insert({
     empleado_id: empleadoId,
@@ -109,35 +124,46 @@ export async function solicitarVacaciones(formData: FormData): Promise<Resultado
     fecha_fin: fin,
     motivo: texto(formData, 'motivo'),
   });
-  if (error) {
-    if (error.code === '23514') return fallo('Revisa las fechas: como máximo 60 días seguidos.');
-    return fallo(error.message);
-  }
+  if (error) return fallo(mensajeVacaciones(error));
 
   revalidarRrhh(empleadoId);
   return { ok: true, mensaje: 'Solicitud enviada.' };
 }
 
+/** Cancela una solicitud pendiente. No se borra: queda como «Cancelada». */
 export async function cancelarVacaciones(id: string): Promise<Resultado> {
   const { supabase, miEmpleado } = await sesionRrhh();
-  const { error } = await supabase.from('vacaciones').delete().eq('id', id).eq('estado', 'pendiente');
-  if (error) return fallo(error.message);
+  const { data, error } = await supabase
+    .from('vacaciones')
+    .update({ estado: 'cancelada' })
+    .eq('id', id)
+    .eq('estado', 'pendiente')
+    .select('empleado_id');
+  if (error) return fallo(mensajeVacaciones(error));
+  if (!data?.length) return fallo('Esta solicitud ya no está pendiente.');
   revalidarRrhh(miEmpleado?.id);
   return OK;
 }
 
-export async function revisarVacaciones(id: string, estado: EstadoVacaciones): Promise<Resultado> {
+/** Aprueba o rechaza. Rechazar exige un motivo, que verá el trabajador. */
+export async function revisarVacaciones(
+  id: string,
+  estado: EstadoVacaciones,
+  motivo?: string,
+): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
   if (!admin) return fallo(SOLO_ADMIN);
   if (estado !== 'aprobada' && estado !== 'rechazada') return fallo('Estado no válido.');
+  const comentario = motivo?.trim() || null;
+  if (estado === 'rechazada' && !comentario) return fallo('Escribe el motivo del rechazo: el trabajador lo verá.');
 
   const { data, error } = await supabase
     .from('vacaciones')
-    .update({ estado })
+    .update({ estado, comentario_revision: estado === 'rechazada' ? comentario : null })
     .eq('id', id)
     .select('empleado_id')
     .single();
-  if (error) return fallo(error.message);
+  if (error) return fallo(mensajeVacaciones(error));
 
   revalidarRrhh((data as { empleado_id: string } | null)?.empleado_id);
   return OK;

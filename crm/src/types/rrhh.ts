@@ -1,7 +1,7 @@
 /** Tipos y etiquetas del módulo de Recursos Humanos (migración 005). */
 
 export type EstadoEmpleado = 'activo' | 'baja';
-export type EstadoVacaciones = 'pendiente' | 'aprobada' | 'rechazada';
+export type EstadoVacaciones = 'pendiente' | 'aprobada' | 'rechazada' | 'cancelada';
 export type EstadoCandidato = 'recibido' | 'entrevista' | 'prueba' | 'oferta' | 'contratado' | 'descartado';
 
 export interface Empleado {
@@ -45,6 +45,13 @@ export interface Vacaciones {
   revisado_en: string | null;
   comentario_revision: string | null;
   fecha_creacion: string;
+}
+
+/** Festivo de Aragón o local de Zaragoza: no cuenta como día de vacaciones. */
+export interface Festivo {
+  fecha: string;
+  nombre: string;
+  ambito: 'autonomico' | 'local';
 }
 
 export interface TareaOnboarding {
@@ -125,12 +132,14 @@ export const ETIQUETAS_VACACIONES: Record<EstadoVacaciones, string> = {
   pendiente: 'Pendiente',
   aprobada: 'Aprobada',
   rechazada: 'Rechazada',
+  cancelada: 'Cancelada',
 };
 
 export const TONO_VACACIONES: Record<EstadoVacaciones, string> = {
   pendiente: 'bg-surface-container-highest text-on-surface-variant',
   aprobada: 'bg-brand-emerald-tint text-on-secondary-fixed-variant',
   rechazada: 'bg-error-container text-on-error-container',
+  cancelada: 'bg-surface-container text-on-surface-variant',
 };
 
 export const MESES = [
