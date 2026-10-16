@@ -108,7 +108,7 @@ export default async function RrhhPage() {
     const e = porId.get(id);
     if (!e || e.estado !== 'activo') continue;
     avisos.push({
-      clave: `o-${id}`, empleado: e, tipo: 'Check de inicio', tono: 'bg-secondary/10 text-secondary',
+      clave: `o-${id}`, empleado: e, tipo: 'Primer día', tono: 'bg-secondary/10 text-secondary',
       texto: `Le ${faltan === 1 ? 'falta 1 tarea' : `faltan ${faltan} tareas`} del primer día`,
       href: `/rrhh/empleados/${id}`,
     });

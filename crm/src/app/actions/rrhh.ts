@@ -188,6 +188,70 @@ export async function marcarTareaInicio(id: string, completada: boolean): Promis
   return OK;
 }
 
+// ---------------------------------------------------------------- plantilla
+// Las reglas de las tareas fijas (no se quitan, ni se renombran, ni se
+// desactivan) las pone el trigger proteger_plantilla de la base de datos.
+
+function revalidarPlantilla() {
+  revalidatePath('/rrhh/primer-dia');
+}
+
+/** Añade una tarea al final de la plantilla. Solo afecta a las fichas nuevas. */
+export async function anadirTareaPlantilla(formData: FormData): Promise<Resultado> {
+  const { supabase, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_ADMIN);
+
+  const titulo = texto(formData, 'titulo');
+  if (!titulo || titulo.length < 3) return fallo('Escribe la tarea (al menos 3 letras).');
+  if (titulo.length > 120) return fallo('La tarea es demasiado larga (máximo 120 caracteres).');
+
+  const { data: ultima } = await supabase
+    .from('plantilla_onboarding').select('orden').order('orden', { ascending: false }).limit(1).maybeSingle();
+  const orden = ((ultima as { orden: number } | null)?.orden ?? 0) + 1;
+
+  const { error } = await supabase.from('plantilla_onboarding').insert({ titulo, orden });
+  if (error) {
+    if (error.code === '23505') return fallo('Esa tarea ya está en la plantilla.');
+    return fallo(error.message);
+  }
+  revalidarPlantilla();
+  return { ok: true, mensaje: 'Tarea añadida a la plantilla.' };
+}
+
+/** Activa o desactiva una tarea de la plantilla (las fijas no se pueden desactivar). */
+export async function activarTareaPlantilla(id: string, activa: boolean): Promise<Resultado> {
+  const { supabase, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_ADMIN);
+  const { error } = await supabase.from('plantilla_onboarding').update({ activa }).eq('id', id);
+  if (error) return fallo(error.message);
+  revalidarPlantilla();
+  return OK;
+}
+
+/** Sube o baja una tarea un puesto en la plantilla. */
+export async function moverTareaPlantilla(id: string, direccion: 'subir' | 'bajar'): Promise<Resultado> {
+  const { supabase, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_ADMIN);
+
+  const { data, error } = await supabase.from('plantilla_onboarding').select('id, orden').order('orden');
+  if (error) return fallo(error.message);
+  const lista = (data ?? []) as { id: string; orden: number }[];
+
+  const i = lista.findIndex((t) => t.id === id);
+  const j = direccion === 'subir' ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= lista.length) return OK;
+  [lista[i], lista[j]] = [lista[j], lista[i]];
+
+  // Se renumera 1, 2, 3… y solo se guardan las que cambian.
+  for (const [posicion, tarea] of lista.entries()) {
+    if (tarea.orden === posicion + 1) continue;
+    const r = await supabase.from('plantilla_onboarding').update({ orden: posicion + 1 }).eq('id', tarea.id);
+    if (r.error) return fallo(r.error.message);
+  }
+  revalidarPlantilla();
+  return OK;
+}
+
 // ===========================================================================
 // SELECCIÓN
 // ===========================================================================
@@ -242,7 +306,7 @@ export async function cambiarEstadoCandidato(id: string, estado: EstadoCandidato
 
 /**
  * Contrata: la función de Postgres crea la ficha con el correo corporativo
- * (nombre.apellido@agussolve.com) y el check de inicio, en una transacción.
+ * (nombre.apellido@agussolve.com) y las tareas del primer día, en una transacción.
  * Después lleva a la ficha nueva.
  */
 export async function contratarCandidato(formData: FormData): Promise<Resultado> {

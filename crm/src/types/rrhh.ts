@@ -62,6 +62,8 @@ export interface TareaOnboarding {
   completada: boolean;
   completada_en: string | null;
   completada_por: string | null;
+  /** Quién la marcó (solo si la consulta lo pide con el join). */
+  perfiles?: { nombre_completo: string } | null;
 }
 
 export interface PlantillaOnboarding {
@@ -69,6 +71,8 @@ export interface PlantillaOnboarding {
   titulo: string;
   orden: number;
   activa: boolean;
+  /** «Entregar el portátil» y «Crear el correo corporativo»: no se pueden quitar. */
+  fija: boolean;
 }
 
 export interface Candidato {

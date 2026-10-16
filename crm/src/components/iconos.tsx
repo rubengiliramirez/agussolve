@@ -157,6 +157,17 @@ export function IconoInicio(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Tareas del primer día: portapapeles con una marca. */
+export function IconoPrimerDia(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1" />
+      <path d="m9 12.5 2 2 4-4" />
+    </svg>
+  );
+}
+
 // --------------------------------------------------------------- MÓDULOS
 // Iconos del selector de módulo (arriba a la derecha). Algo más grandes y
 // "redondos" que los de la barra lateral para que se lean bien sin texto.

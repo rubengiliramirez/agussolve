@@ -7,7 +7,7 @@ import { useState, useTransition, type ComponentType, type SVGProps } from 'reac
 import { cerrarSesion } from '@/app/auth/actions';
 import {
   IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
-  IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoReloj, IconoSeleccion,
+  IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoPrimerDia, IconoReloj, IconoSeleccion,
   IconoInformes, IconoPipeline, IconoResumen,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
@@ -34,6 +34,7 @@ const SECCIONES_OPORTUNIDADES: Seccion[] = [
 const SECCIONES_RRHH_ADMIN: Seccion[] = [
   { href: '/rrhh',              titulo: 'Resumen RRHH',  Icono: IconoInicio },
   { href: '/rrhh/empleados',    titulo: 'Empleados',     Icono: IconoEquipo },
+  { href: '/rrhh/primer-dia',   titulo: 'Primer día',    Icono: IconoPrimerDia },
   { href: '/rrhh/horarios',     titulo: 'Horarios',      Icono: IconoReloj },
   { href: '/rrhh/seleccion',    titulo: 'Selección',     Icono: IconoSeleccion },
   { href: '/rrhh/evaluaciones', titulo: 'Evaluaciones',  Icono: IconoEstrella },

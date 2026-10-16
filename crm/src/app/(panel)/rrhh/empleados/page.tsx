@@ -93,7 +93,7 @@ export default async function EmpleadosPage({
                   <p className="font-body-sm text-[11px] text-on-surface-variant">Alta: {fechaCorta(e.fecha_alta)}</p>
                   {propias.length > 0 && (
                     <div>
-                      <p className="mb-0.5 font-body-sm text-[11px] text-on-surface-variant">Check de inicio</p>
+                      <p className="mb-0.5 font-body-sm text-[11px] text-on-surface-variant">Tareas del primer día</p>
                       <Progreso hechas={propias.filter((t) => t.completada).length} total={propias.length} />
                     </div>
                   )}

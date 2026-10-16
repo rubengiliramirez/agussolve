@@ -22,7 +22,7 @@ import {
  *  - /rrhh/empleados/[id]  → un admin gestionando a alguien (o a sí mismo).
  *  - /rrhh                 → "Mi espacio" de cualquier trabajador.
  * Lo que se puede hacer depende de quién mira: el admin edita, evalúa, sube
- * nóminas y marca el check de inicio; el titular ficha, pide vacaciones y
+ * nóminas y marca las tareas del primer día; el titular ficha, pide vacaciones y
  * firma sus nóminas.
  */
 export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
@@ -36,7 +36,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
       .or(filtroJornadas(hace60)).order('entrada', { ascending: false }).limit(300),
     supabase.from('vacaciones').select('*').eq('empleado_id', empleado.id)
       .order('fecha_inicio', { ascending: false }).limit(50),
-    supabase.from('tareas_onboarding').select('*').eq('empleado_id', empleado.id).order('orden'),
+    supabase.from('tareas_onboarding').select('*, perfiles:completada_por(nombre_completo)').eq('empleado_id', empleado.id).order('orden'),
     supabase.from('evaluaciones').select('*').eq('empleado_id', empleado.id)
       .order('anio', { ascending: false }).order('trimestre', { ascending: false }),
     supabase.from('nominas').select('*').eq('empleado_id', empleado.id)
@@ -213,9 +213,9 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
           </Tarjeta>
         </section>
 
-        {/* ------------------------------------------------ check de inicio */}
+        {/* ------------------------------------------------ tareas del primer día */}
         <section>
-          <TituloSeccion>Check de inicio</TituloSeccion>
+          <TituloSeccion>Tareas del primer día</TituloSeccion>
           <Tarjeta>
             <Progreso hechas={hechas} total={tareas.length} />
             {tareas.length > 0 ? (
@@ -227,7 +227,9 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
                     titulo={t.titulo}
                     completada={t.completada}
                     editable={admin}
-                    detalle={t.completada_en ? `Hecho el ${fechaCorta(t.completada_en)}` : undefined}
+                    detalle={t.completada_en
+                      ? `Marcada${t.perfiles?.nombre_completo ? ` por ${t.perfiles.nombre_completo}` : ''} el ${fechaCorta(t.completada_en)} a las ${hora(t.completada_en)}`
+                      : undefined}
                   />
                 ))}
               </div>

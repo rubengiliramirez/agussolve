@@ -37,13 +37,13 @@ export function Estrellas({ valor, tamano = 16 }: { valor: number; tamano?: numb
   );
 }
 
-/** Barra de progreso fina (check de inicio). */
+/** Barra de progreso fina (tareas del primer día). */
 export function Progreso({ hechas, total }: { hechas: number; total: number }) {
   const pct = total ? Math.round((hechas / total) * 100) : 0;
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-container-high" role="progressbar"
-        aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas} aria-label="Check de inicio">
+        aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas} aria-label="Tareas del primer día">
         <div className={`h-full rounded-full ${pct === 100 ? 'bg-brand-emerald' : 'bg-[#256abf]'}`} style={{ width: `${pct}%` }} />
       </div>
       <span className="shrink-0 font-body-sm text-[12px] tabular-nums text-on-surface-variant">{hechas}/{total}</span>
@@ -258,7 +258,7 @@ export function CamposContratar({ candidato }: { candidato: Candidato }) {
         <p className="font-bold text-primary">Al contratar se crea automáticamente:</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
           <li>Su ficha de empleado con el correo <strong>{correoPrevisto(candidato)}</strong> (con un número si ya existe).</li>
-          <li>El check de inicio con las tareas del primer día.</li>
+          <li>Sus tareas del primer día, copiadas de la plantilla.</li>
         </ul>
       </div>
     </>

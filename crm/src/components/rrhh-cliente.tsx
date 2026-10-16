@@ -3,7 +3,8 @@
 import { useEffect, useId, useState, useTransition } from 'react';
 
 import {
-  cambiarEstadoCandidato, cancelarVacaciones, fichar, marcarTareaInicio, revisarVacaciones,
+  activarTareaPlantilla, cambiarEstadoCandidato, cancelarVacaciones, fichar, marcarTareaInicio,
+  moverTareaPlantilla, revisarVacaciones,
 } from '@/app/actions/rrhh';
 import { ETIQUETAS_CANDIDATO, FASES_SELECCION, type EstadoCandidato } from '@/types/rrhh';
 
@@ -69,7 +70,7 @@ export function BotonFichar({
   );
 }
 
-/** Casilla del check de inicio. Solo un admin la puede marcar. */
+/** Casilla de una tarea del primer día. Solo un admin la puede marcar. */
 export function CasillaInicio({
   id, titulo, completada, editable, detalle,
 }: { id: string; titulo: string; completada: boolean; editable: boolean; detalle?: string }) {
@@ -319,3 +320,43 @@ export function SelectorPuntuacion({ inicial = 0 }: { inicial?: number }) {
   );
 }
 
+
+/** Botones de una fila de la plantilla del primer día: subir, bajar y activar. */
+export function AccionesPlantilla({
+  id, titulo, activa, fija, primera, ultima,
+}: { id: string; titulo: string; activa: boolean; fija: boolean; primera: boolean; ultima: boolean }) {
+  const [pendiente, startTransition] = useTransition();
+  const [aviso, setAviso] = useState<string | null>(null);
+  const ejecutar = (accion: () => Promise<{ ok: boolean; error?: string }>) =>
+    startTransition(async () => {
+      const r = await accion();
+      setAviso(r.ok ? null : r.error ?? 'No se pudo guardar.');
+    });
+  const claseIcono = 'flex h-11 w-11 items-center justify-center rounded-lg text-primary hover:bg-surface-container-low disabled:opacity-30';
+
+  return (
+    <div className="flex flex-col items-end">
+      <div className="flex items-center gap-1">
+        <button type="button" className={claseIcono} disabled={pendiente || primera}
+          aria-label={`Subir «${titulo}»`} onClick={() => ejecutar(() => moverTareaPlantilla(id, 'subir'))}>
+          <span aria-hidden>↑</span>
+        </button>
+        <button type="button" className={claseIcono} disabled={pendiente || ultima}
+          aria-label={`Bajar «${titulo}»`} onClick={() => ejecutar(() => moverTareaPlantilla(id, 'bajar'))}>
+          <span aria-hidden>↓</span>
+        </button>
+        {/* Ancho fijo para que las flechas queden alineadas aunque no haya botón */}
+        <span className="flex w-24 justify-end">
+          {!fija && (
+            <button type="button" disabled={pendiente}
+              onClick={() => ejecutar(() => activarTareaPlantilla(id, !activa))}
+              className="min-h-11 rounded-lg px-3 font-label-md text-[13px] font-bold text-secondary hover:bg-surface-container-low disabled:opacity-50">
+              {activa ? 'Desactivar' : 'Activar'}
+            </button>
+          )}
+        </span>
+      </div>
+      {aviso && <p role="alert" className="font-body-sm text-[12px] font-semibold text-error">{aviso}</p>}
+    </div>
+  );
+}
