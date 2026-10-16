@@ -106,10 +106,14 @@ export function CamposEmpleado({
         <Campo etiqueta="Cuenta del CRM" nombre="perfil_id">
           <select id="perfil_id" name="perfil_id" defaultValue={empleado?.perfil_id ?? ''} className={claseInput}>
             <option value="">Sin cuenta (no ficha ni firma desde el CRM)</option>
-            {perfiles.map((p) => (
+            {/* Las cuentas de administrador no tienen ficha (la base de datos lo impide). */}
+            {perfiles.filter((p) => p.rol !== 'admin').map((p) => (
               <option key={p.id} value={p.id}>{p.nombre_completo} · {p.email}</option>
             ))}
           </select>
+          <span className="block font-body-sm text-[12px] text-on-surface-variant">
+            Las cuentas de administrador no aparecen: gestionan RRHH y no tienen ficha.
+          </span>
         </Campo>
         {empleado && (
           <Campo etiqueta="Estado" nombre="estado">
