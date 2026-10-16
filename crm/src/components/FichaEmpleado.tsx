@@ -1,11 +1,11 @@
-import { guardarEmpleado, guardarEvaluacion, solicitarVacaciones, subirNomina } from '@/app/actions/rrhh';
+import { anadirTareaEmpleado, guardarEmpleado, guardarEvaluacion, solicitarVacaciones, subirNomina } from '@/app/actions/rrhh';
 import { FirmaNomina } from '@/components/FirmaNomina';
 import { FormularioModal } from '@/components/FormularioModal';
 import { BotonFichar, CancelarVacaciones, CasillaInicio, RevisarVacaciones } from '@/components/rrhh-cliente';
 import {
   Avatar, CamposEmpleado, CamposEvaluacion, CamposNomina, CamposVacaciones, Estrellas, Progreso,
 } from '@/components/rrhh-ui';
-import { Chip, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
+import { Campo, Chip, claseInput, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { euros, fechaCorta, fechaHora, hora, hoyMadrid } from '@/lib/formato';
 import {
   enlacesFirmados, estadoJornada, filtroJornadas, horasYMinutos, inicioHoyISO, inicioSemanaISO,
@@ -215,7 +215,23 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
 
         {/* ------------------------------------------------ tareas del primer día */}
         <section>
-          <TituloSeccion>Tareas del primer día</TituloSeccion>
+          <TituloSeccion
+            accion={
+              admin && (
+                <FormularioModal titulo={`Añadir tarea a ${empleado.nombre}`} etiquetaAbrir="Añadir tarea" etiquetaGuardar="Añadir tarea" accion={anadirTareaEmpleado} variante="secundario">
+                  <input type="hidden" name="empleado_id" value={empleado.id} />
+                  <Campo etiqueta="Tarea *" nombre="titulo">
+                    <input id="titulo" name="titulo" required minLength={3} maxLength={120} className={claseInput} />
+                  </Campo>
+                  <p className="font-body-sm text-[12px] text-on-surface-variant">
+                    Solo se añade a esta ficha. Para que la tengan todas las fichas nuevas, añádela en RRHH → Primer día.
+                  </p>
+                </FormularioModal>
+              )
+            }
+          >
+            Tareas del primer día
+          </TituloSeccion>
           <Tarjeta>
             <Progreso hechas={hechas} total={tareas.length} />
             {tareas.length > 0 ? (

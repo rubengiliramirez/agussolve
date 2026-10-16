@@ -44,8 +44,16 @@ export default async function PrimerDiaPage() {
             <input id="titulo" name="titulo" required minLength={3} maxLength={120} className={claseInput} />
           </Campo>
           <p className="font-body-sm text-[12px] text-on-surface-variant">
-            Por ejemplo: «Explicar el registro de jornada». Se añade al final de la lista.
+            Por ejemplo: «Explicar el registro de jornada». Se añade al final de la lista y la recibirán
+            todas las fichas nuevas.
           </p>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg bg-surface-container-low px-3 py-2.5">
+            <input type="checkbox" name="a_fichas_existentes" value="si" className="mt-0.5 h-5 w-5 shrink-0 accent-brand-teal" />
+            <span className="font-body-md text-[14px] text-on-surface">
+              Añadirla también a las fichas activas que ya existen
+              <span className="block font-body-sm text-[12px] text-on-surface-variant">Quien ya la tenga no la recibirá dos veces.</span>
+            </span>
+          </label>
         </FormularioModal>
       </CabeceraPagina>
 
@@ -54,7 +62,8 @@ export default async function PrimerDiaPage() {
           <TituloSeccion>Plantilla</TituloSeccion>
           <p className="mb-space-md font-body-sm text-[13px] text-on-surface-variant">
             Al crear una ficha, a mano o al contratar a un candidato, se copian las tareas activas en este
-            orden. Cambiar la plantilla no modifica las fichas que ya existen.
+            orden. Para las fichas que ya existen, marca la casilla al añadir la tarea, o añádela desde la
+            ficha de cada persona.
           </p>
           <Tarjeta className="!p-0">
             {plantilla.length > 0 ? (

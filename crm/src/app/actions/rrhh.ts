@@ -214,8 +214,54 @@ export async function anadirTareaPlantilla(formData: FormData): Promise<Resultad
     if (error.code === '23505') return fallo('Esa tarea ya está en la plantilla.');
     return fallo(error.message);
   }
+
+  // Opcional: añadirla también a las fichas activas que ya existen.
+  let anadidas = 0;
+  if (formData.get('a_fichas_existentes') === 'si') {
+    const [{ data: activos }, { data: yaLaTienen }] = await Promise.all([
+      supabase.from('empleados').select('id').eq('estado', 'activo'),
+      supabase.from('tareas_onboarding').select('empleado_id').eq('titulo', titulo),
+    ]);
+    const conTarea = new Set(((yaLaTienen ?? []) as { empleado_id: string }[]).map((t) => t.empleado_id));
+    const filas = ((activos ?? []) as { id: string }[])
+      .filter((e) => !conTarea.has(e.id))
+      .map((e) => ({ empleado_id: e.id, titulo, orden }));
+    if (filas.length) {
+      const r = await supabase.from('tareas_onboarding').insert(filas);
+      if (r.error) return fallo(`La tarea está en la plantilla, pero no se pudo añadir a las fichas: ${r.error.message}`);
+      anadidas = filas.length;
+    }
+  }
+
   revalidarPlantilla();
-  return { ok: true, mensaje: 'Tarea añadida a la plantilla.' };
+  revalidarRrhh();
+  return {
+    ok: true,
+    mensaje: anadidas ? `Tarea añadida a la plantilla y a ${anadidas} fichas.` : 'Tarea añadida a la plantilla.',
+  };
+}
+
+/** Añade una tarea del primer día solo a la ficha de una persona. */
+export async function anadirTareaEmpleado(formData: FormData): Promise<Resultado> {
+  const { supabase, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_ADMIN);
+
+  const empleadoId = texto(formData, 'empleado_id');
+  const titulo = texto(formData, 'titulo');
+  if (!empleadoId || !UUID.test(empleadoId)) return fallo('Falta la ficha.');
+  if (!titulo || titulo.length < 3) return fallo('Escribe la tarea (al menos 3 letras).');
+  if (titulo.length > 120) return fallo('La tarea es demasiado larga (máximo 120 caracteres).');
+
+  const { data: ultima } = await supabase.from('tareas_onboarding').select('orden')
+    .eq('empleado_id', empleadoId).order('orden', { ascending: false }).limit(1).maybeSingle();
+  const orden = ((ultima as { orden: number } | null)?.orden ?? 0) + 1;
+
+  const { error } = await supabase.from('tareas_onboarding').insert({ empleado_id: empleadoId, titulo, orden });
+  if (error) return fallo(error.message);
+
+  revalidarRrhh(empleadoId);
+  revalidarPlantilla();
+  return { ok: true, mensaje: 'Tarea añadida.' };
 }
 
 /** Activa o desactiva una tarea de la plantilla (las fijas no se pueden desactivar). */
