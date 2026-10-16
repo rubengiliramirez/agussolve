@@ -7,9 +7,9 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { FaseCandidato } from '@/components/rrhh-cliente';
 import { CamposCandidato, CamposContratar } from '@/components/rrhh-ui';
 import { CabeceraPagina, Metrica } from '@/components/ui';
-import { tiempoRelativo } from '@/lib/formato';
+import { fechaCorta, hora, tiempoRelativo } from '@/lib/formato';
 import { enlacesFirmados, exigirAdminRrhh } from '@/lib/rrhh';
-import { ETIQUETAS_CANDIDATO, FASES_SELECCION, type Candidato } from '@/types/rrhh';
+import { ETIQUETAS_CANDIDATO, FASES_SELECCION, type CambioFase, type Candidato } from '@/types/rrhh';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,8 +25,16 @@ const PUNTO: Record<string, string> = {
 export default async function SeleccionPage() {
   const { supabase } = await exigirAdminRrhh();
 
-  const { data } = await supabase.from('candidatos').select('*').order('fecha_creacion', { ascending: false }).limit(1000);
-  const candidatos = (data ?? []) as Candidato[];
+  const [candidatosRes, cambiosRes, correosRes] = await Promise.all([
+    supabase.from('candidatos').select('*').order('fecha_creacion', { ascending: false }).limit(1000),
+    supabase.from('candidatos_cambios_fase').select('*, perfiles:hecho_por(nombre_completo)')
+      .order('hecho_en', { ascending: false }).limit(5000),
+    supabase.from('empleados').select('email_corporativo').not('email_corporativo', 'is', null),
+  ]);
+  const candidatos = (candidatosRes.data ?? []) as Candidato[];
+  const cambios = (cambiosRes.data ?? []) as CambioFase[];
+  // Para que la confirmación de «Contratar» enseñe el correo exacto (con número si hace falta).
+  const correos = ((correosRes.data ?? []) as { email_corporativo: string }[]).map((e) => e.email_corporativo);
   const cvs = await enlacesFirmados(supabase, candidatos.map((c) => c.cv_path));
 
   const enProceso = candidatos.filter((c) => !['contratado', 'descartado'].includes(c.estado)).length;
@@ -70,6 +78,29 @@ export default async function SeleccionPage() {
                       <p className="font-body-sm text-[11px] text-on-surface-variant/80">Recibido {tiempoRelativo(c.fecha_creacion)}</p>
                       {c.notas && <p className="mt-1 line-clamp-2 font-body-sm text-[12px] text-on-surface-variant">{c.notas}</p>}
 
+                      {(() => {
+                        const suyos = cambios.filter((h) => h.candidato_id === c.id);
+                        if (suyos.length === 0) return null;
+                        return (
+                          <details className="mt-space-sm rounded-md bg-surface-container-low/70 px-2 py-1">
+                            <summary className="flex min-h-9 cursor-pointer items-center font-label-md text-[12px] font-bold text-secondary">
+                              Historial ({suyos.length})
+                            </summary>
+                            <ol className="space-y-1 pb-1">
+                              {suyos.map((h) => (
+                                <li key={h.id} className="font-body-sm text-[12px] text-on-surface">
+                                  {h.fase_anterior ? `${ETIQUETAS_CANDIDATO[h.fase_anterior]} → ` : 'Alta en '}
+                                  <strong>{ETIQUETAS_CANDIDATO[h.fase_nueva]}</strong>
+                                  <span className="block text-on-surface-variant">
+                                    {fechaCorta(h.hecho_en)} {hora(h.hecho_en)}{h.perfiles?.nombre_completo ? ` · ${h.perfiles.nombre_completo}` : ''}
+                                  </span>
+                                </li>
+                              ))}
+                            </ol>
+                          </details>
+                        );
+                      })()}
+
                       <div className="mt-space-sm flex items-center gap-space-sm">
                         {cv ? (
                           <a href={cv} target="_blank" rel="noopener" className="font-label-md text-[12px] font-bold text-secondary hover:underline">Ver CV</a>
@@ -86,7 +117,7 @@ export default async function SeleccionPage() {
                           <FaseCandidato id={c.id} estado={c.estado} />
                           {c.estado !== 'descartado' && (
                             <FormularioModal titulo={`Contratar a ${c.nombre}`} etiquetaAbrir="Contratar" etiquetaGuardar="Contratar y crear ficha" accion={contratarCandidato} variante="secundario">
-                              <CamposContratar candidato={c} />
+                              <CamposContratar candidato={c} correosExistentes={correos} />
                             </FormularioModal>
                           )}
                         </div>

@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { hoyMadrid } from '@/lib/formato';
 import { sesionRrhh } from '@/lib/rrhh';
 import { fallo, numero, OK, SOLO_ADMIN, texto, type Resultado } from '@/lib/sesion';
-import type { EstadoCandidato, EstadoVacaciones } from '@/types/rrhh';
+import { BUCKET_RRHH, type EstadoCandidato, type EstadoVacaciones } from '@/types/rrhh';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -312,8 +312,18 @@ export async function guardarCandidato(formData: FormData): Promise<Resultado> {
   if (!id || !UUID.test(id)) return fallo('Identificador no válido.');
   if (!nombre || !email || !puesto) return fallo('Nombre, email y puesto son obligatorios.');
 
+  // El CV en PDF es obligatorio. La base de datos también lo exige (not null + check).
   const cv = texto(formData, 'cv_path');
-  if (cv && !rutaValida(cv, 'cvs', id)) return fallo('El CV no se ha subido bien. Vuelve a elegirlo.');
+  if (!cv) return fallo('Sube el CV en PDF: es obligatorio.');
+  if (!rutaValida(cv, 'cvs', id) || !cv.toLowerCase().endsWith('.pdf')) {
+    return fallo('El CV no se ha subido bien. Vuelve a elegirlo (solo PDF).');
+  }
+  // Se comprueba el tipo real del archivo subido, no solo su nombre.
+  const carpeta = cv.slice(0, cv.lastIndexOf('/'));
+  const nombreArchivo = cv.slice(cv.lastIndexOf('/') + 1);
+  const { data: subidos } = await supabase.storage.from(BUCKET_RRHH).list(carpeta, { search: nombreArchivo });
+  const tipo = (subidos?.find((a) => a.name === nombreArchivo)?.metadata as { mimetype?: string } | undefined)?.mimetype;
+  if (tipo !== 'application/pdf') return fallo('El CV tiene que ser un PDF.');
 
   const { error } = await supabase.from('candidatos').upsert(
     {
@@ -329,6 +339,7 @@ export async function guardarCandidato(formData: FormData): Promise<Resultado> {
     { onConflict: 'id' },
   );
   if (error) {
+    if (error.message.includes('candidatos_cv_pdf')) return fallo('El CV tiene que ser un PDF.');
     if (error.code === '23514') return fallo('Revisa el formato del email.');
     return fallo(error.message);
   }

@@ -19,6 +19,8 @@ export interface Empleado {
   estado: EstadoEmpleado;
   dias_vacaciones: number;
   candidato_id: string | null;
+  /** CV que trajo de Selección al contratarle. */
+  cv_path?: string | null;
   notas: string | null;
   fecha_creacion: string;
   fecha_actualizacion: string;
@@ -82,12 +84,24 @@ export interface Candidato {
   email: string;
   telefono: string | null;
   puesto: string;
-  cv_path: string | null;
+  /** Obligatorio: cvs/<id>/<archivo>.pdf */
+  cv_path: string;
   estado: EstadoCandidato;
   notas: string | null;
   empleado_id: string | null;
   fecha_creacion: string;
   fecha_actualizacion: string;
+}
+
+/** Un cambio de fase de un candidato (lo apunta la base de datos). */
+export interface CambioFase {
+  id: string;
+  candidato_id: string;
+  fase_anterior: EstadoCandidato | null;
+  fase_nueva: EstadoCandidato;
+  hecho_por: string | null;
+  hecho_en: string;
+  perfiles?: { nombre_completo: string } | null;
 }
 
 export interface Evaluacion {

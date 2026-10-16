@@ -54,6 +54,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
 
   const enlaces = await enlacesFirmados(supabase, [
     empleado.foto_path,
+    admin ? empleado.cv_path : null,
     ...nominas.flatMap((n) => [n.pdf_path, n.pdf_firmado_path, n.firma_path]),
   ]);
 
@@ -100,6 +101,9 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
               )}
               {empleado.telefono && <div><dt className="sr-only">Teléfono</dt><dd className="text-on-surface">{empleado.telefono}</dd></div>}
               <div><dt className="inline text-on-surface-variant">Alta: </dt><dd className="inline text-on-surface">{fechaCorta(empleado.fecha_alta)}</dd></div>
+              {admin && empleado.cv_path && enlaces.get(empleado.cv_path) && (
+                <div><dt className="sr-only">CV</dt><dd><a className="font-bold text-secondary hover:underline" href={enlaces.get(empleado.cv_path)} target="_blank" rel="noopener">Ver CV</a></dd></div>
+              )}
               {admin && (
                 <div><dt className="inline text-on-surface-variant">Cuenta CRM: </dt><dd className="inline text-on-surface">{empleado.perfil_id ? 'vinculada' : 'sin vincular'}</dd></div>
               )}

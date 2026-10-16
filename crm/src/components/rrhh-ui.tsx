@@ -51,13 +51,21 @@ export function Progreso({ hechas, total }: { hechas: number; total: number }) {
   );
 }
 
-/** Correo que se generará al contratar (misma regla que la función de Postgres). */
-export function correoPrevisto(c: Pick<Candidato, 'nombre' | 'apellidos'>, dominio = 'agussolve.com') {
+/**
+ * Correo que se generará al contratar: misma regla que contratar_candidato()
+ * en Postgres, incluido el número si ya existe (jose.nunez2@…).
+ */
+export function correoPrevisto(
+  c: Pick<Candidato, 'nombre' | 'apellidos'>, existentes: string[] = [], dominio = 'agussolve.com',
+) {
   const slug = (t: string) =>
     t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
   const primerApellido = slug((c.apellidos ?? '').trim().split(/\s+/)[0] ?? '');
-  const base = slug(c.nombre.trim()) + (primerApellido ? `.${primerApellido}` : '');
-  return `${base || 'empleado'}@${dominio}`;
+  const base = slug(c.nombre.trim()) + (primerApellido ? `.${primerApellido}` : '') || 'empleado';
+  const usados = new Set(existentes.map((e) => e.toLowerCase()));
+  let correo = `${base}@${dominio}`;
+  for (let n = 2; usados.has(correo); n++) correo = `${base}${n}@${dominio}`;
+  return correo;
 }
 
 // ------------------------------------------------------------- formularios
@@ -234,7 +242,7 @@ export function CamposCandidato({ id }: { id: string }) {
       <Campo etiqueta="Puesto al que opta *" nombre="puesto">
         <input id="puesto" name="puesto" required placeholder="Ingeniero/a Cloud" className={claseInput} />
       </Campo>
-      <SubidaArchivo nombre="cv_path" etiqueta="CV" carpeta="cvs/{id}" accept="application/pdf" ayuda="PDF, hasta 10 MB." />
+      <SubidaArchivo nombre="cv_path" etiqueta="CV en PDF *" carpeta="cvs/{id}" accept="application/pdf" ayuda="Obligatorio. Solo PDF, hasta 10 MB." />
       <Campo etiqueta="Notas" nombre="notas">
         <textarea id="notas" name="notas" rows={3} className={`${claseInput} resize-none`} placeholder="Cómo llegó, primeras impresiones…" />
       </Campo>
@@ -242,7 +250,7 @@ export function CamposCandidato({ id }: { id: string }) {
   );
 }
 
-export function CamposContratar({ candidato }: { candidato: Candidato }) {
+export function CamposContratar({ candidato, correosExistentes }: { candidato: Candidato; correosExistentes: string[] }) {
   return (
     <>
       <input type="hidden" name="candidato_id" value={candidato.id} />
@@ -255,11 +263,16 @@ export function CamposContratar({ candidato }: { candidato: Candidato }) {
         </Campo>
       </div>
       <div className="rounded-lg bg-brand-emerald-tint p-space-md font-body-sm text-[13px] text-on-surface">
-        <p className="font-bold text-primary">Al contratar se crea automáticamente:</p>
+        <p className="font-bold text-primary">Al contratar se crea, todo a la vez:</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
-          <li>Su ficha de empleado con el correo <strong>{correoPrevisto(candidato)}</strong> (con un número si ya existe).</li>
+          <li>Su ficha de empleado con sus datos y el correo <strong>{correoPrevisto(candidato, correosExistentes)}</strong>.</li>
+          <li>Su CV queda guardado en la ficha.</li>
           <li>Sus tareas del primer día, copiadas de la plantilla.</li>
+          <li>El candidato pasa a «Contratado» y queda enlazado con su ficha.</li>
         </ul>
+        <p className="mt-2 text-on-surface-variant">
+          Si lo pulsas dos veces no se crea otra ficha. La cuenta para entrar al CRM se vincula después desde su ficha.
+        </p>
       </div>
     </>
   );
