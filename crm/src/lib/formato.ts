@@ -40,6 +40,12 @@ export function fechaHora(iso: string | null | undefined): string {
   }).format(new Date(iso));
 }
 
+/** Solo la hora, en Madrid: "09:05". */
+export function hora(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: ZONA }).format(new Date(iso));
+}
+
 /** Partes de una fecha tal y como se ven en Madrid. */
 function partesMadrid(fecha: Date) {
   const partes = new Intl.DateTimeFormat('en-GB', {

@@ -348,6 +348,7 @@ export interface Database {
         Returns: string;
       };
       mi_empleado_id: { Args: Record<string, never>; Returns: string | null };
+      fichar: { Args: Record<string, never>; Returns: 'entrada' | 'salida' };
     };
     Enums: {
       estado_oportunidad: EstadoOportunidad;

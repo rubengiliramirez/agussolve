@@ -1,7 +1,6 @@
 /** Tipos y etiquetas del módulo de Recursos Humanos (migración 005). */
 
 export type EstadoEmpleado = 'activo' | 'baja';
-export type TipoFichaje = 'entrada' | 'salida';
 export type EstadoVacaciones = 'pendiente' | 'aprobada' | 'rechazada';
 export type EstadoCandidato = 'recibido' | 'entrevista' | 'prueba' | 'oferta' | 'contratado' | 'descartado';
 
@@ -25,13 +24,13 @@ export interface Empleado {
   fecha_actualizacion: string;
 }
 
+/** Una jornada: entrada y salida (null mientras está abierta). */
 export interface Fichaje {
   id: string;
   empleado_id: string;
-  tipo: TipoFichaje;
-  momento: string;
+  entrada: string;
+  salida: string | null;
   registrado_por: string | null;
-  nota: string | null;
 }
 
 export interface Vacaciones {

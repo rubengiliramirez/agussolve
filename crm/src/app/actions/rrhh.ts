@@ -4,9 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { hoyMadrid } from '@/lib/formato';
-import { inicioHoyISO, sesionRrhh } from '@/lib/rrhh';
+import { sesionRrhh } from '@/lib/rrhh';
 import { fallo, numero, OK, SOLO_ADMIN, texto, type Resultado } from '@/lib/sesion';
-import type { EstadoCandidato, EstadoVacaciones, Fichaje } from '@/types/rrhh';
+import type { EstadoCandidato, EstadoVacaciones } from '@/types/rrhh';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -67,28 +67,24 @@ export async function guardarEmpleado(formData: FormData): Promise<Resultado> {
 // ===========================================================================
 // FICHAJES
 // ===========================================================================
-/** Ficha entrada o salida para uno mismo: alterna según el último fichaje de hoy. */
+/**
+ * Ficha la entrada o la salida de quien ha iniciado sesión.
+ * Las reglas las decide la función fichar() de la base de datos: una sola
+ * jornada abierta, horas con now() y aviso si se olvidó fichar la salida.
+ */
 export async function fichar(): Promise<Resultado> {
   const { supabase, miEmpleado } = await sesionRrhh();
   if (!miEmpleado) return fallo('Tu cuenta no está vinculada a una ficha de empleado.');
 
-  const { data } = await supabase
-    .from('fichajes')
-    .select('*')
-    .eq('empleado_id', miEmpleado.id)
-    .gte('momento', inicioHoyISO())
-    .order('momento', { ascending: false })
-    .limit(1);
-
-  const ultimo = (data?.[0] ?? null) as Fichaje | null;
-  const tipo = ultimo?.tipo === 'entrada' ? 'salida' : 'entrada';
-
-  // La hora la pone la base de datos (trigger sellar_fichaje), no el navegador.
-  const { error } = await supabase.from('fichajes').insert({ empleado_id: miEmpleado.id, tipo });
-  if (error) return fallo(error.message);
+  const { data, error } = await supabase.rpc('fichar');
+  if (error) {
+    // Dos clics a la vez: el índice único rechaza la segunda entrada.
+    if (error.code === '23505') return fallo('Ya tienes una entrada abierta. Recarga la página.');
+    return fallo(error.message);
+  }
 
   revalidarRrhh(miEmpleado.id);
-  return { ok: true, mensaje: tipo === 'entrada' ? 'Entrada registrada.' : 'Salida registrada.' };
+  return { ok: true, mensaje: data === 'entrada' ? 'Entrada registrada.' : 'Salida registrada.' };
 }
 
 // ===========================================================================

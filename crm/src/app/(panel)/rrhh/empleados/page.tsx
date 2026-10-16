@@ -7,7 +7,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { Avatar, CamposEmpleado, Progreso } from '@/components/rrhh-ui';
 import { CabeceraPagina, Chip, Tarjeta, Vacio } from '@/components/ui';
 import { fechaCorta } from '@/lib/formato';
-import { enlacesFirmados, estadoJornada, exigirAdminRrhh, inicioHoyISO } from '@/lib/rrhh';
+import { enlacesFirmados, estadoJornada, exigirAdminRrhh } from '@/lib/rrhh';
 import type { Perfil } from '@/types/database';
 import { nombreCompleto, type Empleado, type Fichaje, type TareaOnboarding } from '@/types/rrhh';
 
@@ -34,7 +34,7 @@ export default async function EmpleadosPage({
     consulta,
     supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo'),
     supabase.from('tareas_onboarding').select('empleado_id, completada').limit(5000),
-    supabase.from('fichajes').select('*').gte('momento', inicioHoyISO()).limit(2000),
+    supabase.from('fichajes').select('*').is('salida', null).limit(2000), // jornadas abiertas
   ]);
 
   const empleados = (empleadosRes.data ?? []) as Empleado[];

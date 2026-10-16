@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { RevisarVacaciones } from '@/components/rrhh-cliente';
 import { Avatar } from '@/components/rrhh-ui';
 import { CabeceraPagina, Chip, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
-import { fechaCorta, fechaHora, hoyMadrid } from '@/lib/formato';
+import { fechaCorta, hora, hoyMadrid } from '@/lib/formato';
 import {
-  enlacesFirmados, estadoJornada, estaDeVacaciones, exigirAdminRrhh, horasYMinutos,
+  enlacesFirmados, estadoJornada, estaDeVacaciones, exigirAdminRrhh, filtroJornadas, horasYMinutos,
   inicioHoyISO, inicioSemanaISO, minutosTrabajados,
 } from '@/lib/rrhh';
 import { nombreCompleto, type Empleado, type Fichaje, type Vacaciones } from '@/types/rrhh';
@@ -15,10 +15,11 @@ export const dynamic = 'force-dynamic';
 export default async function HorariosPage() {
   const { supabase, miEmpleado } = await exigirAdminRrhh();
   const hoy = hoyMadrid();
+  const inicioSemana = inicioSemanaISO();
 
   const [empleadosRes, fichajesRes, vacacionesRes] = await Promise.all([
     supabase.from('empleados').select('*').eq('estado', 'activo').order('nombre'),
-    supabase.from('fichajes').select('*').gte('momento', inicioSemanaISO()).order('momento').limit(5000),
+    supabase.from('fichajes').select('*').or(filtroJornadas(inicioSemana)).order('entrada').limit(5000),
     supabase.from('vacaciones').select('*').or(`estado.eq.pendiente,fecha_fin.gte.${hoy}`).order('fecha_inicio').limit(500),
   ]);
 
@@ -31,15 +32,14 @@ export default async function HorariosPage() {
 
   const filas = empleados.map((e) => {
     const suyos = fichajes.filter((f) => f.empleado_id === e.id);
-    const deHoy = suyos.filter((f) => f.momento >= inicioHoy);
-    const jornada = estadoJornada(deHoy);
-    const primeraEntrada = deHoy.find((f) => f.tipo === 'entrada');
+    const jornada = estadoJornada(suyos);
+    const primeraEntrada = suyos.find((f) => f.entrada >= inicioHoy); // vienen ordenadas por entrada
     const vacacionesHoy = estaDeVacaciones(vacaciones.filter((v) => v.empleado_id === e.id));
     return {
       e, jornada, vacacionesHoy,
-      entrada: primeraEntrada?.momento ?? null,
-      hoyMin: minutosTrabajados(deHoy),
-      semanaMin: minutosTrabajados(suyos),
+      entrada: primeraEntrada?.entrada ?? null,
+      hoyMin: minutosTrabajados(suyos, inicioHoy),
+      semanaMin: minutosTrabajados(suyos, inicioSemana),
     };
   });
 
@@ -78,7 +78,9 @@ export default async function HorariosPage() {
                       </Link>
                     </td>
                     <td className="px-space-md py-2.5">
-                      {vacacionesHoy ? (
+                      {jornada.olvido ? (
+                        <Chip tono="bg-error-container text-on-error-container">! Entrada sin salida</Chip>
+                      ) : vacacionesHoy ? (
                         <Chip tono="bg-primary-fixed text-on-primary-fixed">De vacaciones</Chip>
                       ) : jornada.dentro ? (
                         <Chip tono="bg-brand-emerald-tint text-on-secondary-fixed-variant">Trabajando</Chip>
@@ -87,7 +89,7 @@ export default async function HorariosPage() {
                       )}
                     </td>
                     <td className="px-space-md py-2.5 font-body-sm text-[13px] tabular-nums text-on-surface-variant">
-                      {entrada ? fechaHora(entrada).split(', ')[1] : '—'}
+                      {entrada ? hora(entrada) : '—'}
                     </td>
                     <td className="px-space-md py-2.5 font-body-sm text-[13px] tabular-nums text-on-surface">{hoyMin ? horasYMinutos(hoyMin) : '—'}</td>
                     <td className="px-space-md py-2.5 font-body-sm text-[13px] tabular-nums text-on-surface">{semanaMin ? horasYMinutos(semanaMin) : '—'}</td>

@@ -58,29 +58,37 @@ export function inicioHoyISO(): string {
   return horaMadridAISO(`${hoyMadrid()}T00:00`)!;
 }
 
-/** Una jornada abierta más de 12 h se da por olvidada al contar horas. */
-const MAXIMO_ABIERTA = 12 * 3600000;
+/**
+ * Una jornada abierta más de 16 h es un olvido de fichar la salida.
+ * Es la misma regla que aplica la función fichar() de la base de datos.
+ */
+export const HORAS_OLVIDO = 16;
+const MS_OLVIDO = HORAS_OLVIDO * 3600000;
 
 /**
- * Minutos trabajados a partir de una lista de fichajes en orden cronológico.
- * Empareja cada entrada con la salida siguiente. Si la última entrada sigue
- * abierta, cuenta hasta ahora (con un tope de 12 h por si se olvidó fichar).
+ * Filtro para traer las jornadas que tocan un periodo: las que empiezan o
+ * terminan después de `desde` y las que siguen abiertas.
  */
-export function minutosTrabajados(fichajes: Fichaje[], hasta = Date.now()): number {
-  let total = 0;
-  let entrada: number | null = null;
+export function filtroJornadas(desde: string): string {
+  return `entrada.gte."${desde}",salida.gte."${desde}",salida.is.null`;
+}
 
-  for (const f of [...fichajes].sort((a, b) => a.momento.localeCompare(b.momento))) {
-    const t = new Date(f.momento).getTime();
-    if (f.tipo === 'entrada') {
-      entrada = t;
-    } else if (entrada !== null) {
-      total += t - entrada;
-      entrada = null;
-    }
+/**
+ * Minutos trabajados en esas jornadas, contando solo a partir de `desde`.
+ * Una jornada abierta cuenta hasta ahora. Si es un olvido (más de 16 h
+ * abierta) no cuenta nada hasta que RRHH la corrija: no inventamos horas.
+ */
+export function minutosTrabajados(jornadas: Fichaje[], desde?: string, hasta = Date.now()): number {
+  const inicio = desde ? new Date(desde).getTime() : 0;
+  let total = 0;
+  for (const j of jornadas) {
+    const entrada = new Date(j.entrada).getTime();
+    if (!j.salida && hasta - entrada > MS_OLVIDO) continue;
+    const salida = j.salida ? new Date(j.salida).getTime() : hasta;
+    const desdeCuenta = Math.max(entrada, inicio);
+    if (salida > desdeCuenta) total += salida - desdeCuenta;
   }
-  if (entrada !== null) total += Math.min(hasta - entrada, MAXIMO_ABIERTA);
-  return Math.max(0, Math.round(total / 60000));
+  return Math.round(total / 60000);
 }
 
 export function horasYMinutos(minutos: number): string {
@@ -89,10 +97,18 @@ export function horasYMinutos(minutos: number): string {
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
 }
 
-/** ¿Está trabajando ahora? Lo dice el último fichaje de hoy. */
-export function estadoJornada(fichajesDeHoy: Fichaje[]): { dentro: boolean; desde: string | null } {
-  const ultimo = [...fichajesDeHoy].sort((a, b) => b.momento.localeCompare(a.momento))[0];
-  return ultimo?.tipo === 'entrada' ? { dentro: true, desde: ultimo.momento } : { dentro: false, desde: null };
+/**
+ * ¿Está trabajando ahora? Lo dice su jornada abierta.
+ * Si esa jornada lleva abierta más de 16 h no está "dentro": es un olvido
+ * (`olvido` trae la hora de esa entrada para avisar).
+ */
+export function estadoJornada(jornadas: Fichaje[]): { dentro: boolean; desde: string | null; olvido: string | null } {
+  const abierta = jornadas.find((j) => !j.salida);
+  if (!abierta) return { dentro: false, desde: null, olvido: null };
+  if (Date.now() - new Date(abierta.entrada).getTime() > MS_OLVIDO) {
+    return { dentro: false, desde: null, olvido: abierta.entrada };
+  }
+  return { dentro: true, desde: abierta.entrada, olvido: null };
 }
 
 /** Días de vacaciones aprobados este año y los que le quedan. */

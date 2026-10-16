@@ -9,7 +9,7 @@ import { CabeceraPagina, Chip, Metrica, Tarjeta, Vacio } from '@/components/ui';
 import { COLORES_GRAFICO } from '@/lib/colores-grafico';
 import { fechaCorta, hoyMadrid } from '@/lib/formato';
 import {
-  enlacesFirmados, estadoJornada, estaDeVacaciones, inicioHoyISO, inicioSemanaISO,
+  enlacesFirmados, estadoJornada, estaDeVacaciones, filtroJornadas, inicioSemanaISO,
   minutosTrabajados, sesionRrhh, trimestreActual,
 } from '@/lib/rrhh';
 import {
@@ -46,10 +46,11 @@ export default async function RrhhPage() {
   const { supabase, miEmpleado } = sesion;
   const { anio, trimestre } = trimestreActual();
   const hoy = hoyMadrid();
+  const inicioSemana = inicioSemanaISO();
 
   const [empleadosRes, fichajesRes, vacacionesRes, tareasRes, nominasRes, evaluacionesRes, candidatosRes] = await Promise.all([
     supabase.from('empleados').select('*').order('nombre'),
-    supabase.from('fichajes').select('*').gte('momento', inicioSemanaISO()).limit(5000),
+    supabase.from('fichajes').select('*').or(filtroJornadas(inicioSemana)).limit(5000),
     supabase.from('vacaciones').select('*').or(`estado.eq.pendiente,fecha_fin.gte.${hoy}`).order('fecha_inicio').limit(500),
     supabase.from('tareas_onboarding').select('*').eq('completada', false).limit(2000),
     supabase.from('nominas').select('*').is('firmada_en', null).order('anio', { ascending: false }).order('mes', { ascending: false }).limit(500),
@@ -70,9 +71,8 @@ export default async function RrhhPage() {
   const fotos = await enlacesFirmados(supabase, empleados.map((e) => e.foto_path));
   const foto = (e: Empleado) => (e.foto_path ? fotos.get(e.foto_path) : null);
 
-  const inicioHoy = inicioHoyISO();
   const porEmpleado = (id: string) => fichajes.filter((f) => f.empleado_id === id);
-  const dentroAhora = activos.filter((e) => estadoJornada(porEmpleado(e.id).filter((f) => f.momento >= inicioHoy)).dentro);
+  const dentroAhora = activos.filter((e) => estadoJornada(porEmpleado(e.id)).dentro);
   const deVacaciones = activos.filter((e) => estaDeVacaciones(vacaciones.filter((v) => v.empleado_id === e.id)));
   const vacacionesPendientes = vacaciones.filter((v) => v.estado === 'pendiente');
 
@@ -88,6 +88,17 @@ export default async function RrhhPage() {
       texto: `Pide ${v.dias} ${v.dias === 1 ? 'día' : 'días'}: ${fechaCorta(v.fecha_inicio)} – ${fechaCorta(v.fecha_fin)}`,
       // Nadie se aprueba sus propias vacaciones: las suyas las revisa otro admin.
       accion: v.empleado_id === miEmpleado?.id ? <span className="font-body-sm text-[12px] text-on-surface-variant">Tuya</span> : <RevisarVacaciones id={v.id} />,
+    });
+  }
+
+  // Entradas sin salida de más de 16 h: hay que corregirlas.
+  for (const e of activos) {
+    const { olvido } = estadoJornada(porEmpleado(e.id));
+    if (!olvido) continue;
+    avisos.push({
+      clave: `f-${e.id}`, empleado: e, tipo: 'Fichaje', tono: 'bg-error-container text-on-error-container',
+      texto: `! Entrada sin salida desde el ${fechaCorta(olvido)}`,
+      href: `/rrhh/empleados/${e.id}`,
     });
   }
 
@@ -122,11 +133,11 @@ export default async function RrhhPage() {
   }
 
   const horas = activos
-    .map((e) => ({ e, min: minutosTrabajados(porEmpleado(e.id)) }))
+    .map((e) => ({ e, min: minutosTrabajados(porEmpleado(e.id), inicioSemana) }))
     .sort((a, b) => b.min - a.min);
 
   const enProceso = candidatos.filter((c) => !['contratado', 'descartado'].includes(c.estado));
-  const jornadaPropia = miEmpleado ? estadoJornada(porEmpleado(miEmpleado.id).filter((f) => f.momento >= inicioHoy)) : null;
+  const jornadaPropia = miEmpleado ? estadoJornada(porEmpleado(miEmpleado.id)) : null;
 
   return (
     <>
@@ -196,7 +207,7 @@ export default async function RrhhPage() {
         <div className="flex flex-col gap-space-md">
           {miEmpleado && jornadaPropia && (
             <TarjetaGrafico titulo="Mi jornada" subtitulo="Tu fichaje de hoy">
-              <BotonFichar dentro={jornadaPropia.dentro} desde={jornadaPropia.desde} />
+              <BotonFichar dentro={jornadaPropia.dentro} desde={jornadaPropia.desde} olvido={jornadaPropia.olvido} />
             </TarjetaGrafico>
           )}
 

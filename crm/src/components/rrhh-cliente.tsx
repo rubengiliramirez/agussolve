@@ -7,8 +7,13 @@ import {
 } from '@/app/actions/rrhh';
 import { ETIQUETAS_CANDIDATO, FASES_SELECCION, type EstadoCandidato } from '@/types/rrhh';
 
-/** Botón grande de fichar. Muestra el tiempo que lleva dentro, en vivo. */
-export function BotonFichar({ dentro, desde }: { dentro: boolean; desde: string | null }) {
+/**
+ * Botón grande de fichar. Muestra el tiempo que lleva dentro, en vivo.
+ * Si hay una entrada olvidada (`olvido`), no deja fichar y explica qué hacer.
+ */
+export function BotonFichar({
+  dentro, desde, olvido = null,
+}: { dentro: boolean; desde: string | null; olvido?: string | null }) {
   const [pendiente, startTransition] = useTransition();
   const [aviso, setAviso] = useState<string | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
@@ -20,6 +25,18 @@ export function BotonFichar({ dentro, desde }: { dentro: boolean; desde: string 
   }, [dentro]);
 
   const minutos = dentro && desde ? Math.max(0, Math.floor((ahora - new Date(desde).getTime()) / 60000)) : 0;
+
+  if (olvido) {
+    const cuando = new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid',
+    }).format(new Date(olvido)).replace(', ', ' a las ');
+    return (
+      <div role="alert" className="rounded-xl bg-error-container px-space-md py-space-sm font-body-sm text-[13px] text-on-error-container">
+        <p className="font-bold">! Tienes una entrada sin salida</p>
+        <p className="mt-0.5">Fichaste la entrada el {cuando} y no consta la salida. Pide a RRHH que la corrija para poder volver a fichar.</p>
+      </div>
+    );
+  }
 
   return (
     <div>

@@ -6,9 +6,9 @@ import {
   Avatar, CamposEmpleado, CamposEvaluacion, CamposNomina, CamposVacaciones, Estrellas, Progreso,
 } from '@/components/rrhh-ui';
 import { Chip, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
-import { euros, fechaCorta, fechaHora } from '@/lib/formato';
+import { euros, fechaCorta, fechaHora, hora } from '@/lib/formato';
 import {
-  enlacesFirmados, estadoJornada, horasYMinutos, inicioHoyISO, inicioSemanaISO,
+  enlacesFirmados, estadoJornada, filtroJornadas, horasYMinutos, inicioHoyISO, inicioSemanaISO,
   minutosTrabajados, saldoVacaciones, sesionRrhh,
 } from '@/lib/rrhh';
 import type { Perfil } from '@/types/database';
@@ -33,7 +33,7 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
 
   const [fichajesRes, vacacionesRes, tareasRes, evaluacionesRes, nominasRes, perfilesRes] = await Promise.all([
     supabase.from('fichajes').select('*').eq('empleado_id', empleado.id)
-      .gte('momento', hace60).order('momento', { ascending: false }).limit(300),
+      .or(filtroJornadas(hace60)).order('entrada', { ascending: false }).limit(300),
     supabase.from('vacaciones').select('*').eq('empleado_id', empleado.id)
       .order('fecha_inicio', { ascending: false }).limit(50),
     supabase.from('tareas_onboarding').select('*').eq('empleado_id', empleado.id).order('orden'),
@@ -58,10 +58,9 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
 
   const inicioHoy = inicioHoyISO();
   const inicioSemana = inicioSemanaISO();
-  const deHoy = fichajes.filter((f) => f.momento >= inicioHoy);
-  const jornada = estadoJornada(deHoy);
-  const minutosHoy = minutosTrabajados(deHoy);
-  const minutosSemana = minutosTrabajados(fichajes.filter((f) => f.momento >= inicioSemana));
+  const jornada = estadoJornada(fichajes);
+  const minutosHoy = minutosTrabajados(fichajes, inicioHoy);
+  const minutosSemana = minutosTrabajados(fichajes, inicioSemana);
   const saldo = saldoVacaciones(empleado, vacaciones);
   const hechas = tareas.filter((t) => t.completada).length;
   const media = evaluaciones.length
@@ -111,10 +110,12 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
           <TituloSeccion>Jornada</TituloSeccion>
           <Tarjeta>
             {esPropia ? (
-              <BotonFichar dentro={jornada.dentro} desde={jornada.desde} />
+              <BotonFichar dentro={jornada.dentro} desde={jornada.desde} olvido={jornada.olvido} />
             ) : (
               <p className="font-body-md text-[14px] text-on-surface">
-                {jornada.dentro ? `Trabajando desde las ${fechaHora(jornada.desde).split(', ')[1]}` : 'Ahora mismo está fuera.'}
+                {jornada.olvido
+                  ? `! Entrada sin salida desde el ${fechaCorta(jornada.olvido)} a las ${hora(jornada.olvido)}`
+                  : jornada.dentro ? `Trabajando desde las ${hora(jornada.desde)}` : 'Ahora mismo está fuera.'}
               </p>
             )}
             <div className="mt-space-md grid grid-cols-2 gap-space-sm">
@@ -127,16 +128,16 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
                 <p className="font-body-sm text-[11px] uppercase tracking-[0.06em] text-on-surface-variant">Esta semana</p>
               </div>
             </div>
-            <h3 className="mt-space-md font-label-md text-[13px] font-bold text-primary">Últimos fichajes</h3>
+            <h3 className="mt-space-md font-label-md text-[13px] font-bold text-primary">Últimas jornadas</h3>
             {fichajes.length > 0 ? (
               <ul className="mt-1 divide-y divide-surface-container-high/50">
                 {fichajes.slice(0, 6).map((f) => (
-                  <li key={f.id} className="flex items-center justify-between py-1.5 font-body-sm text-[13px]">
-                    <span className="flex items-center gap-2">
-                      <span className={`h-2 w-2 rounded-full ${f.tipo === 'entrada' ? 'bg-brand-emerald' : 'bg-outline'}`} aria-hidden />
-                      {f.tipo === 'entrada' ? 'Entrada' : 'Salida'}
+                  <li key={f.id} className="flex items-center justify-between gap-2 py-1.5 font-body-sm text-[13px]">
+                    <span className="text-on-surface">{fechaCorta(f.entrada)}</span>
+                    <span className="tabular-nums text-on-surface-variant">
+                      {hora(f.entrada)} – {f.salida ? hora(f.salida) : f.entrada === jornada.desde ? 'en curso' : '! sin salida'}
+                      {f.salida && <span className="ml-2 font-semibold text-on-surface">{horasYMinutos(minutosTrabajados([f]))}</span>}
                     </span>
-                    <span className="tabular-nums text-on-surface-variant">{fechaHora(f.momento)}</span>
                   </li>
                 ))}
               </ul>
