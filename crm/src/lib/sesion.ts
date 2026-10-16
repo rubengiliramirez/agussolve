@@ -7,6 +7,12 @@ export interface Resultado {
   ok: boolean;
   error?: string;
   mensaje?: string;
+  /** Usuario y contraseña temporal de una cuenta recién creada: se enseñan una sola vez. */
+  credenciales?: { correo: string; contrasena: string };
+  /** Aviso que no impide el resultado (p. ej. ficha creada pero sin cuenta). */
+  aviso?: string;
+  /** A dónde ir después (p. ej. la ficha nueva). */
+  href?: string;
 }
 
 export const OK: Resultado = { ok: true };

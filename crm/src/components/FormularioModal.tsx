@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 
+import { CredencialesAcceso } from '@/components/CredencialesAcceso';
 import { claseBoton, claseBotonSec } from '@/components/ui';
 import type { Resultado } from '@/lib/sesion';
 
@@ -37,6 +38,8 @@ export function FormularioModal({
 }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Si la acción devuelve credenciales (cuenta creada), se enseñan en el mismo cuadro.
+  const [tras, setTras] = useState<Resultado | null>(null);
   const idTitulo = useId();
   const dialogo = useRef<HTMLDivElement>(null);
   const disparador = useRef<HTMLButtonElement>(null);
@@ -44,11 +47,14 @@ export function FormularioModal({
   function cerrar() {
     setAbierto(false);
     setAviso(null);
+    setTras(null);
   }
 
   async function enviar(formData: FormData) {
     const resultado = await accion(formData);
-    if (resultado.ok) {
+    if (resultado.ok && (resultado.credenciales || resultado.aviso || resultado.href)) {
+      setTras(resultado);
+    } else if (resultado.ok) {
       cerrar();
     } else {
       setAviso(resultado.error ?? 'No se pudo guardar.');
@@ -123,22 +129,33 @@ export function FormularioModal({
               {titulo}
             </h2>
 
-            <form action={enviar} className="space-y-space-md">
-              {children}
+            {tras ? (
+              <CredencialesAcceso
+                correo={tras.credenciales?.correo}
+                contrasena={tras.credenciales?.contrasena}
+                aviso={tras.aviso}
+                mensaje={tras.mensaje}
+                href={tras.href}
+                onCerrar={cerrar}
+              />
+            ) : (
+              <form action={enviar} className="space-y-space-md">
+                {children}
 
-              {aviso && (
-                <p role="alert" className="rounded-lg bg-error-container px-space-md py-space-sm font-body-sm text-[13px] font-semibold text-on-error-container">
-                  {aviso}
-                </p>
-              )}
+                {aviso && (
+                  <p role="alert" className="rounded-lg bg-error-container px-space-md py-space-sm font-body-sm text-[13px] font-semibold text-on-error-container">
+                    {aviso}
+                  </p>
+                )}
 
-              <div className="flex justify-end gap-space-sm">
-                <button type="button" onClick={cerrar} className={claseBotonSec}>
-                  Cancelar
-                </button>
-                <BotonGuardar texto={etiquetaGuardar} />
-              </div>
-            </form>
+                <div className="flex justify-end gap-space-sm">
+                  <button type="button" onClick={cerrar} className={claseBotonSec}>
+                    Cancelar
+                  </button>
+                  <BotonGuardar texto={etiquetaGuardar} />
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

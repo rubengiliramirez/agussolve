@@ -50,6 +50,8 @@ interface Props {
   nombre: string;
   email: string;
   admin?: boolean;
+  /** Cuenta de «empleado»: solo ve su espacio de RRHH. */
+  soloRrhh?: boolean;
 }
 
 /**
@@ -72,7 +74,7 @@ interface Props {
  *    tailwind.config.ts) hace que `hover:` solo se aplique con ratón; en
  *    móvil la barra se queda en iconos y cada uno lleva su nombre en `title`.
  */
-export function Sidebar({ nombre, email, admin = false }: Props) {
+export function Sidebar({ nombre, email, admin = false, soloRrhh = false }: Props) {
   const ruta = usePathname();
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
@@ -82,7 +84,7 @@ export function Sidebar({ nombre, email, admin = false }: Props) {
     href === '/' || href === '/rrhh' ? ruta === href : ruta.startsWith(href);
 
   // El módulo lo decide la URL: todo lo que cuelga de /rrhh es RRHH.
-  const enRrhh = ruta === '/rrhh' || ruta.startsWith('/rrhh/');
+  const enRrhh = soloRrhh || ruta === '/rrhh' || ruta.startsWith('/rrhh/');
   const SECCIONES = enRrhh
     ? admin ? SECCIONES_RRHH_ADMIN : SECCIONES_RRHH_PERSONAL
     : SECCIONES_OPORTUNIDADES;

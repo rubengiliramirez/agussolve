@@ -18,7 +18,7 @@ export type EstadoOportunidad =
   | 'cerrado_ganado'
   | 'cerrado_perdido';
 
-export type RolUsuario = 'admin' | 'comercial';
+export type RolUsuario = 'admin' | 'comercial' | 'empleado';
 export type TipoInteraccion = 'llamada' | 'email' | 'reunion' | 'whatsapp' | 'nota' | 'formulario_web';
 export type TipoTarea = 'llamada' | 'email' | 'reunion' | 'seguimiento' | 'otro';
 export type EstadoTarea = 'pendiente' | 'completada' | 'cancelada';

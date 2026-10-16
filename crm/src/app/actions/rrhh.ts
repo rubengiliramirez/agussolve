@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 
 import { hoyMadrid } from '@/lib/formato';
+import { crearCuentaEmpleado, restablecerContrasena, type RolCuenta } from '@/lib/cuentas';
 import { sesionRrhh } from '@/lib/rrhh';
 import { fallo, numero, OK, SOLO_ADMIN, texto, type Resultado } from '@/lib/sesion';
 import { BUCKET_RRHH, type EstadoCandidato, type EstadoVacaciones } from '@/types/rrhh';
@@ -23,6 +23,18 @@ function revalidarRrhh(empleadoId?: string | null) {
 // ===========================================================================
 // FICHA DEL EMPLEADO (solo admin)
 // ===========================================================================
+/** «Acceso al CRM» del formulario: con qué rol se crea la cuenta (o ninguna). */
+function rolAcceso(formData: FormData): RolCuenta | null {
+  const valor = texto(formData, 'acceso');
+  return valor === 'comercial' ? 'comercial' : valor === 'ninguno' ? null : 'empleado';
+}
+
+/**
+ * Crea o edita una ficha.
+ * Al CREARLA: la base de datos genera el correo corporativo y, salvo que se
+ * elija «Sin cuenta», se crea su cuenta de acceso con una contraseña temporal
+ * que se enseña una sola vez.
+ */
 export async function guardarEmpleado(formData: FormData): Promise<Resultado> {
   const { supabase, perfil, admin } = await sesionRrhh();
   if (!perfil) return fallo('Sesión caducada.');
@@ -36,32 +48,82 @@ export async function guardarEmpleado(formData: FormData): Promise<Resultado> {
 
   const foto = texto(formData, 'foto_path');
   if (foto && !rutaValida(foto, 'fotos', id)) return fallo('La foto no se ha subido bien. Vuelve a elegirla.');
+  if (foto && !/\.(png|jpe?g|webp)$/i.test(foto)) return fallo('La foto tiene que ser PNG, JPG o WebP.');
 
   const datos = {
-    id,
     nombre,
     puesto,
     apellidos: texto(formData, 'apellidos'),
     departamento: texto(formData, 'departamento'),
-    email_corporativo: texto(formData, 'email_corporativo')?.toLowerCase() ?? null,
     email_personal: texto(formData, 'email_personal')?.toLowerCase() ?? null,
     telefono: texto(formData, 'telefono'),
     fecha_alta: texto(formData, 'fecha_alta') ?? hoyMadrid(),
     dias_vacaciones: Math.min(60, Math.max(0, numero(formData, 'dias_vacaciones', 22))),
-    estado: (texto(formData, 'estado') === 'baja' ? 'baja' : 'activo') as 'activo' | 'baja',
-    perfil_id: texto(formData, 'perfil_id'),
     foto_path: foto,
     notas: texto(formData, 'notas'),
   };
 
-  const { error } = await supabase.from('empleados').upsert(datos, { onConflict: 'id' });
-  if (error) {
-    if (error.code === '23505') return fallo('Ese correo corporativo o esa cuenta del CRM ya están en otra ficha.');
-    return fallo(error.message);
+  const { data: existente } = await supabase.from('empleados').select('id').eq('id', id).maybeSingle();
+
+  // ---------------------------------------------------------------- editar
+  if (existente) {
+    const { error } = await supabase.from('empleados').update({
+      ...datos,
+      estado: (texto(formData, 'estado') === 'baja' ? 'baja' : 'activo') as 'activo' | 'baja',
+      perfil_id: texto(formData, 'perfil_id'),
+    }).eq('id', id);
+    if (error) {
+      if (error.code === '23505') return fallo('Esa cuenta del CRM ya está enlazada a otra ficha.');
+      return fallo(error.message);
+    }
+    revalidarRrhh(id);
+    return { ok: true, mensaje: 'Ficha guardada.' };
   }
 
+  // ---------------------------------------------------------------- crear
+  // El correo corporativo no se envía: lo genera la base de datos.
+  const { data: nueva, error } = await supabase.from('empleados')
+    .insert({ id, ...datos })
+    .select('id, nombre, apellidos, email_corporativo')
+    .single();
+  if (error || !nueva) return fallo(error?.message ?? 'No se pudo crear la ficha.');
   revalidarRrhh(id);
-  return { ok: true, mensaje: 'Ficha guardada.' };
+
+  const rol = rolAcceso(formData);
+  if (!rol) return { ok: true, mensaje: 'Ficha creada sin cuenta de acceso.' };
+
+  const cuenta = await crearCuentaEmpleado(supabase, nueva, rol);
+  revalidarRrhh(id);
+  return cuenta.ok
+    ? { ok: true, credenciales: cuenta.credenciales, href: `/rrhh/empleados/${id}` }
+    : { ok: true, aviso: `Ficha creada, pero sin cuenta: ${cuenta.error} Puedes crearla después desde su ficha.`, href: `/rrhh/empleados/${id}` };
+}
+
+/** Crea la cuenta de acceso de una ficha que todavía no tiene. */
+export async function crearCuentaFicha(empleadoId: string, rol: RolCuenta): Promise<Resultado> {
+  const { supabase, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_ADMIN);
+  const { data: e } = await supabase.from('empleados')
+    .select('id, nombre, apellidos, email_corporativo, perfil_id').eq('id', empleadoId).maybeSingle();
+  if (!e) return fallo('La ficha no existe.');
+  if ((e as { perfil_id: string | null }).perfil_id) return fallo('Esta ficha ya tiene cuenta. Usa «Restablecer contraseña».');
+
+  const cuenta = await crearCuentaEmpleado(supabase, e as { id: string; nombre: string; apellidos: string | null; email_corporativo: string | null }, rol === 'comercial' ? 'comercial' : 'empleado');
+  revalidarRrhh(empleadoId);
+  return cuenta.ok ? { ok: true, credenciales: cuenta.credenciales } : fallo(cuenta.error);
+}
+
+/** Nueva contraseña temporal para la cuenta enlazada a una ficha. */
+export async function restablecerContrasenaFicha(empleadoId: string): Promise<Resultado> {
+  const { supabase, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_ADMIN);
+  const { data } = await supabase.from('empleados')
+    .select('perfil_id, perfiles:perfil_id(email, rol)').eq('id', empleadoId).maybeSingle();
+  const fila = data as { perfil_id: string | null; perfiles: { email: string; rol: string } | null } | null;
+  if (!fila?.perfil_id || !fila.perfiles) return fallo('Esta ficha no tiene cuenta todavía.');
+
+  const r = await restablecerContrasena(fila.perfil_id, fila.perfiles.email, fila.perfiles.rol);
+  return r.ok ? { ok: true, credenciales: r.credenciales } : fallo(r.error);
 }
 
 // ===========================================================================
@@ -429,9 +491,23 @@ export async function contratarCandidato(formData: FormData): Promise<Resultado>
     p_fecha_alta: texto(formData, 'fecha_alta') ?? hoyMadrid(),
   });
   if (error || !data) return fallo(error?.message ?? 'No se pudo contratar.');
-
   revalidarRrhh();
-  redirect(`/rrhh/empleados/${data}`);
+
+  // Cuenta de acceso con el correo corporativo que ha generado la función.
+  const empleadoId = data as string;
+  const href = `/rrhh/empleados/${empleadoId}`;
+  const rol = rolAcceso(formData);
+  const { data: e } = await supabase.from('empleados')
+    .select('id, nombre, apellidos, email_corporativo, perfil_id').eq('id', empleadoId).single();
+  const ficha = e as { id: string; nombre: string; apellidos: string | null; email_corporativo: string | null; perfil_id: string | null };
+  if (ficha.perfil_id) return { ok: true, href, mensaje: '✓ Contratado. Su ficha se ha enlazado a la cuenta del CRM que ya tenía.' };
+  if (!rol) return { ok: true, href, mensaje: '✓ Contratado. La ficha no tiene cuenta de acceso: puedes crearla desde ella.' };
+
+  const cuenta = await crearCuentaEmpleado(supabase, ficha, rol);
+  revalidarRrhh(empleadoId);
+  return cuenta.ok
+    ? { ok: true, credenciales: cuenta.credenciales, href }
+    : { ok: true, aviso: `Contratado, pero sin cuenta: ${cuenta.error} Puedes crearla desde su ficha.`, href };
 }
 
 // ===========================================================================

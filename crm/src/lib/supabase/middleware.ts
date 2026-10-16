@@ -47,6 +47,26 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Cuenta recién creada o con contraseña restablecida: primero, su contraseña.
+  const meta = (user?.app_metadata ?? {}) as { debe_cambiar_contrasena?: boolean; rol?: string };
+  if (user && meta.debe_cambiar_contrasena
+      && !pathname.startsWith('/nueva-contrasena') && !pathname.startsWith('/auth')) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/nueva-contrasena';
+    url.search = '?primera=1';
+    return NextResponse.redirect(url);
+  }
+
+  // Un «empleado» solo usa su espacio de RRHH. (Los datos de ventas ya se los
+  // niega RLS; esto solo evita que vea pantallas vacías.)
+  const permitidaEmpleado = ['/rrhh', '/perfil', '/nueva-contrasena', '/auth'].some((r) => pathname.startsWith(r));
+  if (user && meta.rol === 'empleado' && !permitidaEmpleado) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/rrhh';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+
   if (user && (pathname.startsWith('/login') || pathname.startsWith('/recuperar'))) {
     const url = request.nextUrl.clone();
     url.pathname = '/';

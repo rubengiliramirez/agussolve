@@ -88,9 +88,13 @@ export function CamposEmpleado({
         <Campo etiqueta="Departamento" nombre="departamento">
           <input id="departamento" name="departamento" defaultValue={empleado?.departamento ?? ''} placeholder="Ingeniería" className={claseInput} />
         </Campo>
-        <Campo etiqueta="Correo corporativo" nombre="email_corporativo">
-          <input id="email_corporativo" name="email_corporativo" type="email" defaultValue={empleado?.email_corporativo ?? ''} placeholder="nombre.apellido@agussolve.com" className={claseInput} />
-        </Campo>
+        <div className="space-y-1">
+          <p className="font-label-md text-[13px] font-bold text-primary">Correo corporativo</p>
+          <p className="rounded-lg bg-surface-container-low px-3 py-2 font-body-md text-[14px] text-on-surface-variant">
+            {empleado?.email_corporativo ?? 'Se genera solo: nombre.apellido@agussolve.com'}
+          </p>
+          <p className="font-body-sm text-[12px] text-on-surface-variant">Es su usuario para entrar al CRM y no se cambia.</p>
+        </div>
         <Campo etiqueta="Correo personal" nombre="email_personal">
           <input id="email_personal" name="email_personal" type="email" defaultValue={empleado?.email_personal ?? ''} className={claseInput} />
         </Campo>
@@ -103,18 +107,22 @@ export function CamposEmpleado({
         <Campo etiqueta="Días de vacaciones al año" nombre="dias_vacaciones">
           <input id="dias_vacaciones" name="dias_vacaciones" type="number" min={0} max={60} defaultValue={empleado?.dias_vacaciones ?? 22} className={claseInput} />
         </Campo>
-        <Campo etiqueta="Cuenta del CRM" nombre="perfil_id">
-          <select id="perfil_id" name="perfil_id" defaultValue={empleado?.perfil_id ?? ''} className={claseInput}>
-            <option value="">Sin cuenta (no ficha ni firma desde el CRM)</option>
-            {/* Las cuentas de administrador no tienen ficha (la base de datos lo impide). */}
-            {perfiles.filter((p) => p.rol !== 'admin').map((p) => (
-              <option key={p.id} value={p.id}>{p.nombre_completo} · {p.email}</option>
-            ))}
-          </select>
-          <span className="block font-body-sm text-[12px] text-on-surface-variant">
-            Las cuentas de administrador no aparecen: gestionan RRHH y no tienen ficha.
-          </span>
-        </Campo>
+        {empleado ? (
+          <Campo etiqueta="Cuenta del CRM" nombre="perfil_id">
+            <select id="perfil_id" name="perfil_id" defaultValue={empleado?.perfil_id ?? ''} className={claseInput}>
+              <option value="">Sin cuenta (no ficha ni firma desde el CRM)</option>
+              {/* Las cuentas de administrador no tienen ficha (la base de datos lo impide). */}
+              {perfiles.filter((p) => p.rol !== 'admin').map((p) => (
+                <option key={p.id} value={p.id}>{p.nombre_completo} · {p.email}</option>
+              ))}
+            </select>
+            <span className="block font-body-sm text-[12px] text-on-surface-variant">
+              Las cuentas de administrador no aparecen: gestionan RRHH y no tienen ficha.
+            </span>
+          </Campo>
+        ) : (
+          <CampoAcceso />
+        )}
         {empleado && (
           <Campo etiqueta="Estado" nombre="estado">
             <select id="estado" name="estado" defaultValue={empleado.estado} className={claseInput}>
@@ -138,6 +146,22 @@ export function CamposEmpleado({
         <textarea id="notas" name="notas" rows={2} defaultValue={empleado?.notas ?? ''} className={`${claseInput} resize-none`} />
       </Campo>
     </>
+  );
+}
+
+/** «Acceso al CRM» al crear una ficha o contratar: con qué rol se crea su cuenta. */
+export function CampoAcceso() {
+  return (
+    <Campo etiqueta="Acceso al CRM *" nombre="acceso">
+      <select id="acceso" name="acceso" defaultValue="empleado" className={claseInput}>
+        <option value="empleado">Solo su espacio de RRHH (fichar, vacaciones, nóminas…)</option>
+        <option value="comercial">RRHH y ventas (comercial)</option>
+        <option value="ninguno">Sin cuenta por ahora</option>
+      </select>
+      <span className="block font-body-sm text-[12px] text-on-surface-variant">
+        Al guardar verás su contraseña temporal para dársela.
+      </span>
+    </Campo>
   );
 }
 
@@ -276,12 +300,14 @@ export function CamposContratar({ candidato, correosExistentes }: { candidato: C
           <li>Su ficha de empleado con sus datos y el correo <strong>{correoPrevisto(candidato, correosExistentes)}</strong>.</li>
           <li>Su CV queda guardado en la ficha.</li>
           <li>Sus tareas del primer día, copiadas de la plantilla.</li>
+          <li>Su cuenta para entrar al CRM con ese correo; verás la contraseña temporal al confirmar.</li>
           <li>El candidato pasa a «Contratado» y queda enlazado con su ficha.</li>
         </ul>
         <p className="mt-2 text-on-surface-variant">
-          Si lo pulsas dos veces no se crea otra ficha. La cuenta para entrar al CRM se vincula después desde su ficha.
+          Si lo pulsas dos veces no se crea otra ficha.
         </p>
       </div>
+      <CampoAcceso />
     </>
   );
 }

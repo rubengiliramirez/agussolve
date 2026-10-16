@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
+import { sincronizarRol } from '@/lib/cuentas';
 import { horaMadridAISO, mananaALasNueveMadrid } from '@/lib/formato';
 import {
   esAdmin, fallo, numero, OK, sesionActual, SOLO_ADMIN, texto, type Resultado,
@@ -297,7 +298,7 @@ export async function guardarMiPerfil(formData: FormData): Promise<Resultado> {
 /** Da o quita acceso a un miembro y cambia su rol. Solo admin. */
 export async function gestionarMiembro(
   id: string,
-  cambios: { activo?: boolean; rol?: 'admin' | 'comercial' },
+  cambios: { activo?: boolean; rol?: 'admin' | 'comercial' | 'empleado' },
 ): Promise<Resultado> {
   const { supabase, perfil } = await sesionActual();
   if (!perfil) return fallo('Sesión caducada.');
@@ -306,6 +307,8 @@ export async function gestionarMiembro(
 
   const { error } = await supabase.from('perfiles').update(cambios).eq('id', id);
   if (error) return fallo(error.message);
+  // El rol también se guarda en la cuenta: el middleware lo usa para saber qué pantallas abre.
+  if (cambios.rol) await sincronizarRol(id, cambios.rol);
 
   revalidatePath('/perfil');
   return OK;

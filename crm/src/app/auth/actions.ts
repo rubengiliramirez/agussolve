@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { contrasenaCambiada } from '@/lib/cuentas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export interface EstadoFormulario {
@@ -107,6 +108,11 @@ export async function cambiarContrasena(
     if (error.code === 'same_password') return { error: 'La contraseña nueva debe ser distinta de la actual.' };
     if (error.code === 'weak_password') return { error: 'La contraseña es demasiado débil. Usa una más larga o variada.' };
     return { error: 'No se pudo cambiar la contraseña. Inténtalo de nuevo.' };
+  }
+
+  // Si era la contraseña temporal, ya no hay que volver a pedirla.
+  if ((user.app_metadata as { debe_cambiar_contrasena?: boolean }).debe_cambiar_contrasena) {
+    await contrasenaCambiada(user.id);
   }
 
   return { mensaje: 'Contraseña actualizada.' };

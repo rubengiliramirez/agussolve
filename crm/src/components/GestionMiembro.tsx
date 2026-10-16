@@ -28,6 +28,7 @@ export function GestionMiembro({
         onChange={(e) => aplicar({ rol: e.target.value as RolUsuario })}
         className="rounded-lg bg-surface-container-low px-2 py-1.5 font-body-sm text-[13px] text-on-surface outline-none focus:ring-[3px] focus:ring-brand-teal/15 disabled:opacity-50"
       >
+        <option value="empleado">Empleado (solo RRHH)</option>
         <option value="comercial">Comercial</option>
         <option value="admin">Administrador</option>
       </select>

@@ -1,6 +1,7 @@
 import {
   anadirTareaEmpleado, guardarEmpleado, guardarEvaluacion, quitarTareaEmpleado, solicitarVacaciones, subirNomina,
 } from '@/app/actions/rrhh';
+import { AccesoEmpleado } from '@/components/AccesoEmpleado';
 import { FirmaNomina } from '@/components/FirmaNomina';
 import { FormularioModal } from '@/components/FormularioModal';
 import { BotonFichar, BotonQuitar, CancelarVacaciones, CasillaInicio, RevisarVacaciones } from '@/components/rrhh-cliente';
@@ -123,9 +124,14 @@ export async function FichaEmpleado({ empleado }: { empleado: Empleado }) {
             </dl>
           </div>
           {admin && (
-            <FormularioModal titulo="Editar ficha" etiquetaAbrir="Editar ficha" etiquetaGuardar="Guardar" accion={guardarEmpleado} variante="secundario">
+            <div className="flex flex-wrap gap-space-sm">
+              {(empleado.estado === 'activo' || empleado.perfil_id) && (
+                <AccesoEmpleado empleadoId={empleado.id} nombre={empleado.nombre} tieneCuenta={Boolean(empleado.perfil_id)} />
+              )}
+              <FormularioModal titulo="Editar ficha" etiquetaAbrir="Editar ficha" etiquetaGuardar="Guardar" accion={guardarEmpleado} variante="secundario">
               <CamposEmpleado id={empleado.id} empleado={empleado} perfiles={perfiles} />
             </FormularioModal>
+            </div>
           )}
         </div>
       </Tarjeta>
