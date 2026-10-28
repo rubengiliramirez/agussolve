@@ -229,6 +229,29 @@ export function IconoPedido(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// --------------------------------------------------------------- FACTURACIÓN
+/** Registro de facturas: eslabones de una cadena. */
+export function IconoCadena(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
+    </svg>
+  );
+}
+
+/** Ajustes: control deslizante. */
+export function IconoAjustes(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="10" cy="12" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </svg>
+  );
+}
+
 // Listos para los próximos módulos. Basta con añadirlos a MODULOS en
 // SelectorModulo.tsx cuando exista su ruta.
 

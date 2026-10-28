@@ -1,11 +1,21 @@
-import { guardarLinea, quitarLinea } from '@/app/actions/ventas';
 import { FormularioModal } from '@/components/FormularioModal';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
-import { CamposLinea, type ProductoOpcion } from '@/components/ventas/CamposLinea';
+import { CamposLinea, type DocumentoLinea, type ProductoOpcion } from '@/components/ventas/CamposLinea';
 import { claseTh, Tarjeta, Vacio } from '@/components/ui';
 import { importe } from '@/lib/formato';
 import { cantidad, desgloseImpuestos, porcentaje } from '@/lib/ventas';
+import type { Resultado } from '@/lib/sesion';
 import type { LineaDocumento, TipoImpuesto } from '@/types/ventas';
+
+/** Lo necesario para editar las líneas de un documento en borrador. */
+export interface EdicionLineas {
+  documento: DocumentoLinea;
+  guardar: (formData: FormData) => Promise<Resultado>;
+  quitar: (lineaId: string, documentoId: string) => Promise<Resultado>;
+  productos: ProductoOpcion[];
+  impuestos: TipoImpuesto[];
+  permitirNegativos?: boolean;
+}
 
 /**
  * Piezas comunes de los documentos de venta (presupuesto y pedido; en la
@@ -38,20 +48,13 @@ export function BarraEstados({ pasos, actual }: { pasos: string[]; actual: numbe
 }
 
 /** Tabla de líneas con secciones y notas, y el IVA desglosado al pie. */
-export function TablaLineas({
-  lineas, editable = false, presupuestoId, productos = [], impuestos = [],
-}: {
-  lineas: LineaDocumento[];
-  editable?: boolean;
-  presupuestoId?: string;
-  productos?: ProductoOpcion[];
-  impuestos?: TipoImpuesto[];
-}) {
+export function TablaLineas({ lineas, edicion }: { lineas: LineaDocumento[]; edicion?: EdicionLineas }) {
+  const editable = Boolean(edicion);
   if (lineas.length === 0) {
     return (
       <Vacio>
         {editable
-          ? 'Este presupuesto aún no tiene líneas. Añade productos o servicios del catálogo, o una sección para agruparlos.'
+          ? 'Aún no hay líneas. Añade productos o servicios del catálogo, o una sección para agruparlos.'
           : 'Sin líneas.'}
       </Vacio>
     );
@@ -98,24 +101,25 @@ export function TablaLineas({
                   {l.descripcion}
                 </td>
               )}
-              {editable && presupuestoId && (
+              {edicion && (
                 <td className="py-space-sm pl-space-sm text-right">
                   <div className="flex justify-end gap-1">
                     <FormularioModal
                       titulo="Editar línea"
                       etiquetaAbrir="Editar"
                       etiquetaGuardar="Guardar línea"
-                      accion={guardarLinea}
+                      accion={edicion.guardar}
                       variante="secundario"
                     >
-                      <CamposLinea presupuestoId={presupuestoId} productos={productos} impuestos={impuestos} linea={l} />
+                      <CamposLinea documento={edicion.documento} productos={edicion.productos} impuestos={edicion.impuestos}
+                        linea={l} permitirNegativos={edicion.permitirNegativos} />
                     </FormularioModal>
                     <BotonAccion
-                      accion={quitarLinea.bind(null, l.id, presupuestoId)}
+                      accion={edicion.quitar.bind(null, l.id, edicion.documento.id)}
                       texto="Quitar"
                       textoPendiente="Quitando…"
                       variante="texto"
-                      confirmar={`¿Quitar «${l.descripcion.slice(0, 60)}» del presupuesto?`}
+                      confirmar={`¿Quitar la línea «${l.descripcion.slice(0, 60)}»?`}
                       textoConfirmar="Quitar línea"
                       peligroso
                     />

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { facturarPedido } from '@/app/actions/facturacion';
 import { cambiarEstadoPedido, guardarPedido } from '@/app/actions/ventas';
 import { FormularioModal } from '@/components/FormularioModal';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
@@ -22,6 +23,7 @@ export default async function FichaPedidoPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const { supabase, perfil } = await sesionActual();
   const puedeEditar = tieneRol(perfil, 'admin', 'comercial');
+  const puedeFacturar = tieneRol(perfil, 'admin', 'administracion');
 
   const { data } = await supabase.from('vista_pedidos').select('*').eq('id', id).maybeSingle();
   if (!data) notFound();
@@ -109,7 +111,23 @@ export default async function FichaPedidoPage({ params }: { params: Promise<{ id
 
         <aside className="space-y-space-lg">
           <Tarjeta>
-            <p className="font-label-md text-[13px] font-bold text-primary">Facturación</p>
+            <div className="flex flex-wrap items-center justify-between gap-space-sm">
+              <p className="font-label-md text-[13px] font-bold text-primary">Facturación</p>
+              {puedeFacturar && pv.estado !== 'cancelado' && pv.pendiente_facturar > 0 && (
+                <FormularioModal titulo={`Facturar ${pv.numero}`} etiquetaAbrir="Crear factura" etiquetaGuardar="Crear borrador de factura" accion={facturarPedido}>
+                  <input type="hidden" name="pedido_id" value={pv.id} />
+                  <p className="font-body-sm text-[13px] text-on-surface-variant">
+                    Se copian las líneas del pedido en un borrador. Para un anticipo, factura solo un porcentaje.
+                    Quedan {importe(pv.pendiente_facturar)} por facturar.
+                  </p>
+                  <Campo etiqueta="Porcentaje a facturar *" nombre="porcentaje">
+                    <input id="porcentaje" name="porcentaje" type="number" min="1" max="100" step="0.01" required
+                      defaultValue={Math.min(100, Math.round((pv.pendiente_facturar / pv.total) * 10000) / 100)}
+                      className={`${claseInput} max-w-[10rem] text-right`} />
+                  </Campo>
+                </FormularioModal>
+              )}
+            </div>
             <dl className="mt-space-sm space-y-1 font-body-sm text-[13px]">
               <div className="flex justify-between gap-2"><dt className="text-on-surface-variant">Total del pedido</dt><dd className="tabular-nums">{importe(pv.total)}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-on-surface-variant">Facturado</dt><dd className="tabular-nums">{importe(pv.importe_facturado)}</dd></div>
@@ -120,7 +138,7 @@ export default async function FichaPedidoPage({ params }: { params: Promise<{ id
           <section>
             <TituloSeccion>Facturas</TituloSeccion>
             {facturas.length === 0 ? (
-              <Vacio>Todavía no hay facturas de este pedido. Las crea Administración desde Facturación.</Vacio>
+              <Vacio>Todavía no hay facturas de este pedido.{puedeFacturar ? ' Usa «Crear factura».' : ' Las crea Administración.'}</Vacio>
             ) : (
               <Tarjeta className="overflow-x-auto">
                 <table className="w-full">
@@ -136,7 +154,7 @@ export default async function FichaPedidoPage({ params }: { params: Promise<{ id
                     {facturas.map((f) => (
                       <tr key={f.id} className="border-b border-surface-container-high/40 last:border-0">
                         <td className="py-space-sm pr-space-md font-body-sm text-[13px] font-bold text-on-surface">
-                          {f.codigo ?? 'Borrador'}
+                          <Link href={`/facturacion/facturas/${f.id}`} className="text-secondary hover:underline">{f.codigo ?? 'Borrador'}</Link>
                           <span className="block font-normal text-on-surface-variant">{fecha(f.fecha_expedicion)}</span>
                         </td>
                         <td className="py-space-sm pr-space-md text-right font-body-sm text-[13px] tabular-nums">{importe(f.total)}</td>

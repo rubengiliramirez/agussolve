@@ -81,6 +81,10 @@ begin
   update public.presupuestos set estado = 'enviado' where id = p1;
   perform public.aceptar_presupuesto_interno(p1, 'Laura Gimeno (por correo)');
   select id into pv_a from public.pedidos_venta where presupuesto_id = p1;
+  -- El pedido A es de hace casi dos meses (así la fecha de la operación va antes que la de la factura)
+  perform set_config('agussolve.pedido_interno', 'si', true);
+  update public.pedidos_venta set fecha = v_hoy - 55 where id = pv_a;
+  perform set_config('agussolve.pedido_interno', '', true);
 
   -- P2: aceptado por el cliente desde el enlace público → pedido B
   insert into public.presupuestos (empresa_id, contacto_id, oportunidad_id, fecha_emision, valido_hasta, notas_internas)
@@ -94,6 +98,9 @@ begin
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><path d="M10 40 C 40 10, 60 50, 90 30 S 150 20, 190 35" fill="none" stroke="black"/></svg>',
     '127.0.0.1', 'datos de ejemplo');
   select id into pv_b from public.pedidos_venta where presupuesto_id = p2;
+  perform set_config('agussolve.pedido_interno', 'si', true);
+  update public.pedidos_venta set fecha = v_hoy - 10 where id = pv_b;
+  perform set_config('agussolve.pedido_interno', '', true);
 
   -- P3: enviado y en plazo
   insert into public.presupuestos (empresa_id, contacto_id, valido_hasta, notas_internas)

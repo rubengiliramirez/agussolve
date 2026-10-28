@@ -8,7 +8,8 @@ import { cerrarSesion } from '@/app/auth/actions';
 import {
   IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
   IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoPrimerDia, IconoReloj, IconoSeleccion,
-  IconoInformes, IconoPedido, IconoPipeline, IconoPresupuesto, IconoResumen,
+  IconoAjustes, IconoCadena, IconoInformes, IconoModuloFacturacion, IconoPedido, IconoPipeline, IconoPresupuesto,
+  IconoResumen,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
 import { ETIQUETAS_ROL, moduloDeRuta, puedeAbrirModulo } from '@/lib/roles';
@@ -36,6 +37,13 @@ const SECCIONES_VENTAS: Seccion[] = [
   { href: '/ventas',           titulo: 'Presupuestos', Icono: IconoPresupuesto },
   { href: '/ventas/pedidos',   titulo: 'Pedidos',      Icono: IconoPedido },
   { href: '/ventas/productos', titulo: 'Productos',    Icono: IconoCatalogo },
+];
+
+/** Módulo de Facturación y finanzas. */
+const SECCIONES_FACTURACION: Seccion[] = [
+  { href: '/facturacion',         titulo: 'Facturas',              Icono: IconoModuloFacturacion },
+  { href: '/facturacion/cadena',  titulo: 'Registro de facturas',  Icono: IconoCadena },
+  { href: '/facturacion/ajustes', titulo: 'Ajustes',               Icono: IconoAjustes },
 ];
 
 /** Módulo de RRHH para quien lo gestiona (admin o rrhh): todo el equipo. */
@@ -95,6 +103,7 @@ export function Sidebar({ nombre, email, rol }: Props) {
   const activa = (href: string) => {
     if (href === '/' || href === '/rrhh') return ruta === href;
     if (href === '/ventas') return ruta === '/ventas' || ruta.startsWith('/ventas/presupuestos');
+    if (href === '/facturacion') return ruta === '/facturacion' || ruta.startsWith('/facturacion/facturas');
     return ruta === href || ruta.startsWith(`${href}/`);
   };
 
@@ -103,7 +112,9 @@ export function Sidebar({ nombre, email, rol }: Props) {
   const enRrhh = modulo === 'rrhh';
   const SECCIONES = enRrhh
     ? gestorRrhh ? SECCIONES_RRHH_ADMIN : SECCIONES_RRHH_PERSONAL
-    : modulo === 'ventas' ? SECCIONES_VENTAS : SECCIONES_OPORTUNIDADES;
+    : modulo === 'ventas' ? SECCIONES_VENTAS
+    : modulo === 'facturacion' ? SECCIONES_FACTURACION
+    : SECCIONES_OPORTUNIDADES;
 
   function navegar(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;

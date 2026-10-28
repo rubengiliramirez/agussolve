@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ComponentType, SVGProps } from 'react';
 
-import { IconoModuloOportunidades, IconoModuloRrhh, IconoModuloVentas } from '@/components/iconos';
+import { IconoModuloFacturacion, IconoModuloOportunidades, IconoModuloRrhh, IconoModuloVentas } from '@/components/iconos';
 import { moduloDeRuta, puedeAbrirModulo, type Modulo as ClaveModulo } from '@/lib/roles';
 import type { RolUsuario } from '@/types/database';
 
@@ -29,6 +29,7 @@ interface Modulo {
 const MODULOS: Modulo[] = [
   { clave: 'oportunidades', href: '/', titulo: 'Oportunidades', Icono: IconoModuloOportunidades },
   { clave: 'ventas', href: '/ventas', titulo: 'Ventas', Icono: IconoModuloVentas },
+  { clave: 'facturacion', href: '/facturacion', titulo: 'Facturación', Icono: IconoModuloFacturacion },
   { clave: 'rrhh', href: '/rrhh', titulo: 'RRHH', Icono: IconoModuloRrhh },
 ];
 

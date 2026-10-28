@@ -24,19 +24,24 @@ const TIPOS: Array<{ valor: TipoLinea; titulo: string; ayuda: string }> = [
   { valor: 'nota', titulo: 'Nota', ayuda: 'Un texto aclaratorio sin precio' },
 ];
 
+/** A qué documento pertenece la línea: presupuesto o factura. */
+export interface DocumentoLinea { campo: 'presupuesto_id' | 'factura_id'; id: string }
+
 /**
- * Campos de una línea del presupuesto.
+ * Campos de una línea del presupuesto o de la factura.
  * Al elegir un producto se rellenan la descripción, el precio y el IVA, y el
  * importe se calcula mientras se escribe (ficha 12). El importe definitivo
  * lo calcula la base de datos con el mismo redondeo.
  */
 export function CamposLinea({
-  presupuestoId, productos, impuestos, linea,
+  documento, productos, impuestos, linea, permitirNegativos = false,
 }: {
-  presupuestoId: string;
+  documento: DocumentoLinea;
   productos: ProductoOpcion[];
   impuestos: TipoImpuesto[];
   linea?: LineaDocumento;
+  /** Rectificativas y abonos: la cantidad puede ser negativa (una devolución, un descuento). */
+  permitirNegativos?: boolean;
 }) {
   const porDefecto = impuestos.find((i) => i.por_defecto)?.id ?? impuestos[0]?.id ?? '';
   const [tipo, setTipo] = useState<TipoLinea>(linea?.tipo_linea ?? 'producto');
@@ -53,7 +58,7 @@ export function CamposLinea({
   return (
     <>
       {linea && <input type="hidden" name="id" value={linea.id} />}
-      <input type="hidden" name="presupuesto_id" value={presupuestoId} />
+      <input type="hidden" name={documento.campo} value={documento.id} />
 
       <fieldset>
         <legend className="mb-space-sm font-label-md text-[13px] font-bold text-primary">Tipo de línea</legend>
@@ -108,9 +113,14 @@ export function CamposLinea({
 
       {tipo === 'producto' && (
         <>
+          {permitirNegativos && (
+            <p className="font-body-sm text-[12px] text-on-surface-variant">
+              En una rectificativa o un abono, pon la cantidad en negativo para restar (p. ej. −1).
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-space-md sm:grid-cols-4">
             <Campo etiqueta="Cantidad *" nombre="cantidad">
-              <input id="cantidad" name="cantidad" type="number" step="0.001" min="0.001" required
+              <input id="cantidad" name="cantidad" type="number" step="0.001" min={permitirNegativos ? undefined : '0.001'} required
                 value={cantidad} onChange={(e) => setCantidad(e.target.value)} className={`${claseInput} text-right`} />
             </Campo>
             <Campo etiqueta="Precio unitario (€) *" nombre="precio_unitario">

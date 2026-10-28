@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { guardarTarea, registrarInteraccion } from '@/app/actions/crm';
 import {
   aceptarPresupuesto, cambiarEstadoPresupuesto, duplicarPresupuesto, guardarLinea, guardarPresupuesto,
-  rechazarPresupuesto,
+  quitarLinea, rechazarPresupuesto,
 } from '@/app/actions/ventas';
 import { CamposInteraccion } from '@/components/CamposInteraccion';
 import { CamposTarea } from '@/components/CamposTarea';
@@ -123,6 +123,10 @@ export default async function FichaPresupuestoPage({ params }: { params: Promise
       <div className="mb-space-lg flex flex-wrap items-center justify-between gap-space-sm">
         <BarraEstados pasos={['Borrador', 'Enviado', 'Aceptado · pedido']} actual={pasoActual} />
 
+        <div className="flex flex-wrap items-center gap-space-sm">
+        <a href={`/api/presupuestos/${pr.id}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-lg px-3 font-label-md text-[14px] font-bold text-secondary hover:bg-surface-container-low">
+          Descargar PDF
+        </a>
         {/* Acciones secundarias y peligrosas, separadas de la principal */}
         {puedeEditar && !['aceptado', 'cancelado'].includes(estado) && (
           <details className="relative">
@@ -163,6 +167,7 @@ export default async function FichaPresupuestoPage({ params }: { params: Promise
             </div>
           </details>
         )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
@@ -206,7 +211,7 @@ export default async function FichaPresupuestoPage({ params }: { params: Promise
             <TituloSeccion
               accion={editable ? (
                 <FormularioModal titulo="Añadir línea" etiquetaAbrir="Añadir línea" etiquetaGuardar="Añadir línea" accion={guardarLinea} variante="secundario">
-                  <CamposLinea presupuestoId={pr.id} productos={productos} impuestos={impuestos} />
+                  <CamposLinea documento={{ campo: 'presupuesto_id', id: pr.id }} productos={productos} impuestos={impuestos} />
                 </FormularioModal>
               ) : undefined}
             >
@@ -220,7 +225,12 @@ export default async function FichaPresupuestoPage({ params }: { params: Promise
                 Las líneas ya no se pueden cambiar porque el presupuesto se ha enviado. Para corregirlo, usa «Más acciones → Volver a borrador».
               </p>
             )}
-            <TablaLineas lineas={lineas} editable={editable} presupuestoId={pr.id} productos={productos} impuestos={impuestos} />
+            <TablaLineas
+              lineas={lineas}
+              edicion={editable ? {
+                documento: { campo: 'presupuesto_id', id: pr.id }, guardar: guardarLinea, quitar: quitarLinea, productos, impuestos,
+              } : undefined}
+            />
           </section>
 
           {pr.condiciones && (
