@@ -10,8 +10,11 @@ import { claseBoton, claseBotonSec } from '@/components/ui';
  * Se enseña UNA vez: no se guarda en ningún sitio que se pueda volver a leer.
  */
 export function CredencialesAcceso({
-  correo, contrasena, aviso, mensaje, href, onCerrar,
-}: { correo?: string; contrasena?: string; aviso?: string; mensaje?: string; href?: string; onCerrar: () => void }) {
+  correo, contrasena, aviso, mensaje, href, textoHref = 'Ir a la ficha', onCerrar,
+}: {
+  correo?: string; contrasena?: string; aviso?: string; mensaje?: string;
+  href?: string; textoHref?: string; onCerrar: () => void;
+}) {
   return (
     <div className="space-y-space-md">
       {mensaje && !contrasena && <p role="status" className="font-body-md text-[14px] text-on-surface">{mensaje}</p>}
@@ -39,7 +42,7 @@ export function CredencialesAcceso({
         {href ? (
           <>
             <button type="button" onClick={onCerrar} className={claseBotonSec}>Cerrar</button>
-            <Link href={href} onClick={onCerrar} className={claseBoton}>Ir a la ficha</Link>
+            <Link href={href} onClick={onCerrar} className={claseBoton}>{textoHref}</Link>
           </>
         ) : (
           <button type="button" onClick={onCerrar} className={claseBoton}>Hecho</button>

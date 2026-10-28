@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { hoyMadrid } from '@/lib/formato';
 import { crearCuentaEmpleado, restablecerContrasena, type RolCuenta } from '@/lib/cuentas';
 import { sesionRrhh } from '@/lib/rrhh';
-import { fallo, numero, OK, SOLO_ADMIN, texto, type Resultado } from '@/lib/sesion';
+import { fallo, numero, OK, SOLO_RRHH, texto, type Resultado } from '@/lib/sesion';
 import { BUCKET_RRHH, type EstadoCandidato, type EstadoVacaciones } from '@/types/rrhh';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,6 +30,15 @@ function rolAcceso(formData: FormData): RolCuenta | null {
 }
 
 /**
+ * RRHH puede dar acceso de «empleado»; el de comercial solo lo da un
+ * administrador. (La base de datos lo vuelve a comprobar en proteger_perfil.)
+ */
+const SOLO_ADMIN_COMERCIAL = 'Solo un administrador puede dar acceso de comercial. Elige «Solo su espacio de RRHH».';
+function puedeDarAcceso(perfil: { rol: string } | null, rol: RolCuenta | null): boolean {
+  return rol !== 'comercial' || perfil?.rol === 'admin';
+}
+
+/**
  * Crea o edita una ficha.
  * Al CREARLA: la base de datos genera el correo corporativo y, salvo que se
  * elija «Sin cuenta», se crea su cuenta de acceso con una contraseña temporal
@@ -38,7 +47,7 @@ function rolAcceso(formData: FormData): RolCuenta | null {
 export async function guardarEmpleado(formData: FormData): Promise<Resultado> {
   const { supabase, perfil, admin } = await sesionRrhh();
   if (!perfil) return fallo('Sesión caducada.');
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
 
   const id = texto(formData, 'id');
   const nombre = texto(formData, 'nombre');
@@ -81,6 +90,7 @@ export async function guardarEmpleado(formData: FormData): Promise<Resultado> {
   }
 
   // ---------------------------------------------------------------- crear
+  if (!puedeDarAcceso(perfil, rolAcceso(formData))) return fallo(SOLO_ADMIN_COMERCIAL);
   // El correo corporativo no se envía: lo genera la base de datos.
   const { data: nueva, error } = await supabase.from('empleados')
     .insert({ id, ...datos })
@@ -101,8 +111,9 @@ export async function guardarEmpleado(formData: FormData): Promise<Resultado> {
 
 /** Crea la cuenta de acceso de una ficha que todavía no tiene. */
 export async function crearCuentaFicha(empleadoId: string, rol: RolCuenta): Promise<Resultado> {
-  const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  const { supabase, perfil, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_RRHH);
+  if (!puedeDarAcceso(perfil, rol)) return fallo(SOLO_ADMIN_COMERCIAL);
   const { data: e } = await supabase.from('empleados')
     .select('id, nombre, apellidos, email_corporativo, perfil_id').eq('id', empleadoId).maybeSingle();
   if (!e) return fallo('La ficha no existe.');
@@ -115,12 +126,16 @@ export async function crearCuentaFicha(empleadoId: string, rol: RolCuenta): Prom
 
 /** Nueva contraseña temporal para la cuenta enlazada a una ficha. */
 export async function restablecerContrasenaFicha(empleadoId: string): Promise<Resultado> {
-  const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  const { supabase, perfil, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_RRHH);
   const { data } = await supabase.from('empleados')
     .select('perfil_id, perfiles:perfil_id(email, rol)').eq('id', empleadoId).maybeSingle();
   const fila = data as { perfil_id: string | null; perfiles: { email: string; rol: string } | null } | null;
   if (!fila?.perfil_id || !fila.perfiles) return fallo('Esta ficha no tiene cuenta todavía.');
+  // RRHH solo restablece cuentas de empleado; las demás, un administrador.
+  if (perfil?.rol !== 'admin' && fila.perfiles.rol !== 'empleado') {
+    return fallo('Esta cuenta no es solo de RRHH: su contraseña la restablece un administrador.');
+  }
 
   const r = await restablecerContrasena(fila.perfil_id, fila.perfiles.email, fila.perfiles.rol);
   return r.ok ? { ok: true, credenciales: r.credenciales } : fallo(r.error);
@@ -214,7 +229,7 @@ export async function revisarVacaciones(
   motivo?: string,
 ): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
   if (estado !== 'aprobada' && estado !== 'rechazada') return fallo('Estado no válido.');
   const comentario = motivo?.trim() || null;
   if (estado === 'rechazada' && !comentario) return fallo('Escribe el motivo del rechazo: el trabajador lo verá.');
@@ -236,7 +251,7 @@ export async function revisarVacaciones(
 // ===========================================================================
 export async function marcarTareaInicio(id: string, completada: boolean): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
 
   const { data, error } = await supabase
     .from('tareas_onboarding')
@@ -280,7 +295,7 @@ function errorTitulo(titulo: string): string | null {
  */
 export async function anadirTareaPlantilla(formData: FormData): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
 
   const titulo = texto(formData, 'titulo') ?? '';
   const malo = errorTitulo(titulo);
@@ -299,7 +314,7 @@ export async function anadirTareaPlantilla(formData: FormData): Promise<Resultad
 /** Quita una tarea de la plantilla (las obligatorias no: lo impide la base de datos). */
 export async function eliminarTareaPlantilla(id: string): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
   const { error } = await supabase.from('plantilla_onboarding').delete().eq('id', id);
   if (error) return fallo(error.message);
   revalidarPlantilla();
@@ -314,7 +329,7 @@ export async function eliminarTareaPlantilla(id: string): Promise<Resultado> {
  */
 export async function anadirTareaEmpleado(formData: FormData): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
 
   const empleadoId = texto(formData, 'empleado_id');
   if (!empleadoId || !UUID.test(empleadoId)) return fallo('Falta la ficha.');
@@ -368,7 +383,7 @@ export async function anadirTareaEmpleado(formData: FormData): Promise<Resultado
 /** Quita una tarea de una ficha (las obligatorias no: lo impide la base de datos). */
 export async function quitarTareaEmpleado(id: string): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
   const { data, error } = await supabase.from('tareas_onboarding').delete().eq('id', id).select('empleado_id');
   if (error) return fallo(error.message);
   revalidarRrhh((data?.[0] as { empleado_id: string } | undefined)?.empleado_id);
@@ -379,7 +394,7 @@ export async function quitarTareaEmpleado(id: string): Promise<Resultado> {
 /** Activa o desactiva una tarea de la plantilla (las fijas no se pueden desactivar). */
 export async function activarTareaPlantilla(id: string, activa: boolean): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
   const { error } = await supabase.from('plantilla_onboarding').update({ activa }).eq('id', id);
   if (error) return fallo(error.message);
   revalidarPlantilla();
@@ -389,7 +404,7 @@ export async function activarTareaPlantilla(id: string, activa: boolean): Promis
 /** Sube o baja una tarea un puesto en la plantilla. */
 export async function moverTareaPlantilla(id: string, direccion: 'subir' | 'bajar'): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
 
   const { data, error } = await supabase.from('plantilla_onboarding').select('id, orden').order('orden');
   if (error) return fallo(error.message);
@@ -415,7 +430,7 @@ export async function moverTareaPlantilla(id: string, direccion: 'subir' | 'baja
 // ===========================================================================
 export async function guardarCandidato(formData: FormData): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
 
   const id = texto(formData, 'id');
   const nombre = texto(formData, 'nombre');
@@ -462,7 +477,7 @@ export async function guardarCandidato(formData: FormData): Promise<Resultado> {
 
 export async function cambiarEstadoCandidato(id: string, estado: EstadoCandidato): Promise<Resultado> {
   const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  if (!admin) return fallo(SOLO_RRHH);
   if (estado === 'contratado') return fallo('Para contratar usa el botón "Contratar".');
 
   const { error } = await supabase.from('candidatos').update({ estado }).eq('id', id);
@@ -479,8 +494,9 @@ export async function cambiarEstadoCandidato(id: string, estado: EstadoCandidato
  * Después lleva a la ficha nueva.
  */
 export async function contratarCandidato(formData: FormData): Promise<Resultado> {
-  const { supabase, admin } = await sesionRrhh();
-  if (!admin) return fallo(SOLO_ADMIN);
+  const { supabase, perfil, admin } = await sesionRrhh();
+  if (!admin) return fallo(SOLO_RRHH);
+  if (!puedeDarAcceso(perfil, rolAcceso(formData))) return fallo(SOLO_ADMIN_COMERCIAL);
 
   const candidato = texto(formData, 'candidato_id');
   if (!candidato) return fallo('Falta el candidato.');
@@ -520,7 +536,7 @@ export async function contratarCandidato(formData: FormData): Promise<Resultado>
  */
 export async function guardarEvaluacion(formData: FormData): Promise<Resultado> {
   const { supabase, perfil, admin, miEmpleado } = await sesionRrhh();
-  if (!admin || !perfil) return fallo(SOLO_ADMIN);
+  if (!admin || !perfil) return fallo(SOLO_RRHH);
 
   const empleadoId = texto(formData, 'empleado_id');
   const [anio, trimestre] = (texto(formData, 'periodo') ?? '').split('-').map(Number);
@@ -558,7 +574,7 @@ export async function guardarEvaluacion(formData: FormData): Promise<Resultado> 
 // ===========================================================================
 export async function subirNomina(formData: FormData): Promise<Resultado> {
   const { supabase, perfil, admin } = await sesionRrhh();
-  if (!admin || !perfil) return fallo(SOLO_ADMIN);
+  if (!admin || !perfil) return fallo(SOLO_RRHH);
 
   const empleadoId = texto(formData, 'empleado_id');
   const [anio, mes] = (texto(formData, 'periodo') ?? '').split('-').map(Number);

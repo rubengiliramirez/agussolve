@@ -4,6 +4,10 @@ import { revalidatePath } from 'next/cache';
 
 import { sincronizarRol } from '@/lib/cuentas';
 import { horaMadridAISO, mananaALasNueveMadrid } from '@/lib/formato';
+import type { RolUsuario } from '@/types/database';
+import { ETIQUETAS_FORMA_PAGO, type FormaPago } from '@/types/ventas';
+
+const FORMAS_PAGO = Object.keys(ETIQUETAS_FORMA_PAGO) as FormaPago[];
 import {
   esAdmin, fallo, numero, OK, sesionActual, SOLO_ADMIN, texto, type Resultado,
 } from '@/lib/sesion';
@@ -72,6 +76,13 @@ export async function guardarEmpresa(formData: FormData): Promise<Resultado> {
     pais: texto(formData, 'pais') ?? 'España',
     num_empleados: empleados ? numero(formData, 'num_empleados') : null,
     notas: texto(formData, 'notas'),
+    // Datos de facturación (migración 015)
+    codigo_postal: texto(formData, 'codigo_postal'),
+    provincia: texto(formData, 'provincia'),
+    email_facturacion: texto(formData, 'email_facturacion')?.toLowerCase() ?? null,
+    dias_pago: Math.min(365, Math.max(0, numero(formData, 'dias_pago', 30))),
+    forma_pago_habitual: (FORMAS_PAGO.includes(texto(formData, 'forma_pago_habitual') as FormaPago)
+      ? texto(formData, 'forma_pago_habitual') : 'transferencia') as FormaPago,
   };
 
   const { error } = id
@@ -108,6 +119,7 @@ export async function registrarInteraccion(formData: FormData): Promise<Resultad
     contacto_id: texto(formData, 'contacto_id'),
     empresa_id: texto(formData, 'empresa_id'),
     oportunidad_id: texto(formData, 'oportunidad_id'),
+    presupuesto_id: texto(formData, 'presupuesto_id'),
     creado_por: perfil.id,
   });
 
@@ -115,8 +127,10 @@ export async function registrarInteraccion(formData: FormData): Promise<Resultad
 
   const contactoId = texto(formData, 'contacto_id');
   const oportunidadId = texto(formData, 'oportunidad_id');
+  const presupuestoId = texto(formData, 'presupuesto_id');
   if (contactoId) revalidatePath(`/contactos/${contactoId}`);
   if (oportunidadId) revalidatePath(`/oportunidades/${oportunidadId}`);
+  if (presupuestoId) revalidatePath(`/ventas/presupuestos/${presupuestoId}`);
   revalidatePath('/');
 
   return { ok: true, mensaje: 'Interacción registrada.' };
@@ -149,6 +163,7 @@ export async function guardarTarea(formData: FormData): Promise<Resultado> {
     contacto_id: texto(formData, 'contacto_id'),
     empresa_id: texto(formData, 'empresa_id'),
     oportunidad_id: texto(formData, 'oportunidad_id'),
+    presupuesto_id: texto(formData, 'presupuesto_id'),
   };
 
   const { error } = id
@@ -157,6 +172,7 @@ export async function guardarTarea(formData: FormData): Promise<Resultado> {
 
   if (error) return fallo(error.message);
 
+  if (datos.presupuesto_id) revalidatePath(`/ventas/presupuestos/${datos.presupuesto_id}`);
   revalidatePath('/agenda');
   revalidatePath('/');
   return { ok: true, mensaje: id ? 'Tarea actualizada.' : 'Tarea creada.' };
@@ -240,41 +256,6 @@ export async function guardarPlantilla(formData: FormData): Promise<Resultado> {
 }
 
 // ===========================================================================
-// CATÁLOGO DE SERVICIOS (solo admin)
-// ===========================================================================
-export async function guardarServicio(formData: FormData): Promise<Resultado> {
-  const { supabase, perfil } = await sesionActual();
-  if (!perfil) return fallo('Sesión caducada.');
-  if (!esAdmin(perfil)) return fallo(SOLO_ADMIN);
-
-  const id = texto(formData, 'id');
-  const nombre = texto(formData, 'nombre');
-  const precio = numero(formData, 'precio_base', -1);
-
-  if (!nombre) return fallo('El nombre es obligatorio.');
-  if (precio < 0) return fallo('El precio base no puede ser negativo.');
-
-  const datos = {
-    nombre,
-    descripcion: texto(formData, 'descripcion'),
-    precio_base: precio,
-    activo: formData.get('activo') === 'on',
-  };
-
-  const { error } = id
-    ? await supabase.from('servicios').update(datos).eq('id', id)
-    : await supabase.from('servicios').insert(datos);
-
-  if (error) {
-    if (error.code === '23505') return fallo('Ya existe un servicio con ese nombre.');
-    return fallo(error.message);
-  }
-
-  revalidatePath('/catalogo');
-  return { ok: true, mensaje: id ? 'Servicio actualizado.' : 'Servicio creado.' };
-}
-
-// ===========================================================================
 // PERFIL Y EQUIPO
 // ===========================================================================
 export async function guardarMiPerfil(formData: FormData): Promise<Resultado> {
@@ -298,7 +279,7 @@ export async function guardarMiPerfil(formData: FormData): Promise<Resultado> {
 /** Da o quita acceso a un miembro y cambia su rol. Solo admin. */
 export async function gestionarMiembro(
   id: string,
-  cambios: { activo?: boolean; rol?: 'admin' | 'comercial' | 'empleado' },
+  cambios: { activo?: boolean; rol?: RolUsuario },
 ): Promise<Resultado> {
   const { supabase, perfil } = await sesionActual();
   if (!perfil) return fallo('Sesión caducada.');

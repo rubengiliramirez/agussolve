@@ -23,6 +23,37 @@ export function euros(valor: number | null | undefined): string {
   return EUR.format(Number(valor ?? 0));
 }
 
+const EUR_EXACTO = new Intl.NumberFormat('es-ES', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: 'always',
+} as Intl.NumberFormatOptions);
+
+/**
+ * Importe con céntimos: «1.850,00 €». Es el que usan presupuestos, facturas
+ * y cobros (euros() redondea a euros enteros y vale para paneles y gráficos).
+ */
+export function importe(valor: number | string | null | undefined): string {
+  return EUR_EXACTO.format(Number(valor ?? 0));
+}
+
+/** Fecha y hora en números: «14/10/2026, 09:05». */
+export function fechaYHora(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return `${fecha(iso)}, ${hora(iso)}`;
+}
+
+/** Fecha en números, como en un documento: «14/10/2026». */
+export function fecha(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const valor = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  return new Intl.DateTimeFormat('es-ES', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: ZONA,
+  }).format(valor);
+}
+
 export function fechaCorta(iso: string | null | undefined): string {
   if (!iso) return '—';
   // Una fecha sin hora ("2026-10-01") se interpreta como mediodía para que

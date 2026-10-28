@@ -60,17 +60,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <Sidebar
         nombre={perfil.nombre_completo ?? user.email ?? 'Usuario'}
         email={user.email ?? ''}
-        admin={perfil.rol === 'admin'}
-        soloRrhh={perfil.rol === 'empleado'}
+        rol={perfil.rol}
       />
       <main className="sin-barra min-w-0 flex-1 overflow-y-auto px-margin-mobile py-space-lg lg:px-space-xl">
         {/* Barra superior: selector de módulo arriba a la derecha */}
-        {/* Un «empleado» solo tiene RRHH: no necesita cambiar de módulo. */}
-        {perfil.rol !== 'empleado' && (
-          <div className="mb-space-sm flex justify-end">
-            <SelectorModulo />
-          </div>
-        )}
+        {/* Solo enseña los módulos de su rol; con uno solo, no aparece. */}
+        <SelectorModulo rol={perfil.rol} />
         {children}
       </main>
     </div>

@@ -1,6 +1,17 @@
 import type {
+  AgenteConversacion, AgenteMensaje, AgenteRegistro, CorreoEntrante, PuntuacionLead,
+} from '@/types/agente';
+import type {
+  Cobro, Consumo, DatosEmisor, EslabonCadena, Factura, FacturaLinea, FacturaRecibida, FacturaVista,
+  MovimientoBanco, Proveedor, RecordatorioCobro, SerieFactura, Suscripcion,
+} from '@/types/facturacion';
+import type {
   Candidato, Empleado, Evaluacion, Festivo, Fichaje, Nomina, PlantillaOnboarding, TareaOnboarding, Vacaciones,
 } from '@/types/rrhh';
+import type {
+  Aceptacion, FormaPago, Periodicidad, PedidoVenta, PedidoVista, Presupuesto, PresupuestoLinea,
+  PresupuestoVista, TipoImpuesto, TipoProducto,
+} from '@/types/ventas';
 
 /**
  * Tipos del modelo de datos de AgusSolve CRM.
@@ -18,7 +29,7 @@ export type EstadoOportunidad =
   | 'cerrado_ganado'
   | 'cerrado_perdido';
 
-export type RolUsuario = 'admin' | 'comercial' | 'empleado';
+export type RolUsuario = 'admin' | 'comercial' | 'administracion' | 'rrhh' | 'empleado';
 export type TipoInteraccion = 'llamada' | 'email' | 'reunion' | 'whatsapp' | 'nota' | 'formulario_web';
 export type TipoTarea = 'llamada' | 'email' | 'reunion' | 'seguimiento' | 'otro';
 export type EstadoTarea = 'pendiente' | 'completada' | 'cancelada';
@@ -52,6 +63,11 @@ export interface Empresa {
   pais: string | null;
   num_empleados: number | null;
   notas: string | null;
+  codigo_postal?: string | null;
+  provincia?: string | null;
+  email_facturacion?: string | null;
+  dias_pago?: number;
+  forma_pago_habitual?: FormaPago;
   fecha_creacion: string;
   fecha_actualizacion: string;
 }
@@ -80,6 +96,12 @@ export interface Servicio {
   precio_base: number;
   activo: boolean;
   fecha_creacion: string;
+  /** Desde la migración 015 el catálogo es también el de Ventas («Productos»). */
+  codigo?: string | null;
+  tipo?: TipoProducto;
+  unidad?: string;
+  tipo_impuesto_id?: string;
+  periodicidad?: Periodicidad | null;
 }
 
 export interface Oportunidad {
@@ -119,6 +141,8 @@ export interface Interaccion {
   fecha: string;
   creado_por: string | null;
   fecha_creacion: string;
+  presupuesto_id?: string | null;
+  factura_id?: string | null;
 }
 
 export interface Tarea {
@@ -137,6 +161,9 @@ export interface Tarea {
   creado_por: string | null;
   fecha_creacion: string;
   fecha_actualizacion: string;
+  presupuesto_id?: string | null;
+  factura_id?: string | null;
+  duracion_minutos?: number | null;
 }
 
 export interface PlantillaMensaje {
@@ -337,11 +364,38 @@ export interface Database {
       candidatos: Tabla<Candidato>;
       evaluaciones: Tabla<Evaluacion>;
       nominas: Tabla<Nomina>;
+      // Ventas
+      tipos_impuesto: Tabla<TipoImpuesto>;
+      presupuestos: Tabla<Presupuesto>;
+      presupuesto_lineas: Tabla<PresupuestoLinea>;
+      aceptaciones: Tabla<Aceptacion>;
+      pedidos_venta: Tabla<PedidoVenta>;
+      // Facturación y finanzas
+      datos_emisor: Tabla<DatosEmisor>;
+      series_factura: Tabla<SerieFactura>;
+      facturas: Tabla<Factura>;
+      factura_lineas: Tabla<FacturaLinea>;
+      suscripciones: Tabla<Suscripcion>;
+      consumos: Tabla<Consumo>;
+      cobros: Tabla<Cobro>;
+      movimientos_banco: Tabla<MovimientoBanco>;
+      recordatorios_cobro: Tabla<RecordatorioCobro>;
+      proveedores: Tabla<Proveedor>;
+      facturas_recibidas: Tabla<FacturaRecibida>;
+      // Asistente IA
+      agente_conversaciones: Tabla<AgenteConversacion>;
+      agente_mensajes: Tabla<AgenteMensaje>;
+      agente_registros: Tabla<AgenteRegistro>;
+      correos_entrantes: Tabla<CorreoEntrante>;
+      puntuaciones_lead: Tabla<PuntuacionLead>;
     };
     Views: {
       vista_resumen_pipeline: { Row: ResumenPipeline };
       vista_rendimiento_comercial: { Row: RendimientoComercial };
       vista_evolucion_mensual: { Row: EvolucionMensual };
+      vista_presupuestos: { Row: PresupuestoVista };
+      vista_pedidos: { Row: PedidoVista };
+      vista_facturas: { Row: FacturaVista };
     };
     Functions: {
       contratar_candidato: {
@@ -350,6 +404,26 @@ export interface Database {
       };
       mi_empleado_id: { Args: Record<string, never>; Returns: string | null };
       fichar: { Args: Record<string, never>; Returns: 'entrada' | 'salida' };
+      // Ventas
+      aceptar_presupuesto_interno: { Args: { p_presupuesto: string; p_firmante: string }; Returns: string };
+      presupuesto_publico: { Args: { p_token: string }; Returns: Record<string, unknown> | null };
+      aceptar_presupuesto: {
+        Args: { p_token: string; p_nombre: string; p_nif: string | null; p_firma_svg: string; p_ip?: string | null; p_user_agent?: string | null };
+        Returns: { ok: boolean; pedido: string };
+      };
+      rechazar_presupuesto: { Args: { p_token: string; p_motivo: string }; Returns: { ok: boolean } };
+      // Facturación
+      emitir_factura: { Args: { p_factura: string }; Returns: string };
+      comprobar_cadena: { Args: Record<string, never>; Returns: EslabonCadena[] };
+      crear_rectificativa: { Args: { p_origen: string; p_tipo: 'rectificativa' | 'abono'; p_motivo: string }; Returns: string };
+      facturar_pedido: { Args: { p_pedido: string; p_porcentaje?: number }; Returns: string };
+      facturar_suscripciones: { Args: { p_hasta?: string | null }; Returns: number };
+      conciliar_cobro: { Args: { p_movimiento: string; p_factura: string }; Returns: string };
+      conciliar_pago: { Args: { p_movimiento: string; p_factura_recibida: string }; Returns: undefined };
+      deshacer_conciliacion: { Args: { p_movimiento: string }; Returns: undefined };
+      // Asistente
+      decidir_propuesta: { Args: { p_registro: string; p_confirmar: boolean }; Returns: string };
+      mi_rol: { Args: Record<string, never>; Returns: RolUsuario | null };
     };
     Enums: {
       estado_oportunidad: EstadoOportunidad;

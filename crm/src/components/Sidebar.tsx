@@ -8,9 +8,11 @@ import { cerrarSesion } from '@/app/auth/actions';
 import {
   IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
   IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoPrimerDia, IconoReloj, IconoSeleccion,
-  IconoInformes, IconoPipeline, IconoResumen,
+  IconoInformes, IconoPedido, IconoPipeline, IconoPresupuesto, IconoResumen,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
+import { ETIQUETAS_ROL, moduloDeRuta, puedeAbrirModulo } from '@/lib/roles';
+import type { RolUsuario } from '@/types/database';
 
 interface Seccion {
   href: string;
@@ -26,11 +28,17 @@ const SECCIONES_OPORTUNIDADES: Seccion[] = [
   { href: '/empresas',         titulo: 'Empresas',         Icono: IconoEmpresas },
   { href: '/agenda',           titulo: 'Agenda',           Icono: IconoAgenda },
   { href: '/informes',         titulo: 'Informes',         Icono: IconoInformes },
-  { href: '/catalogo',         titulo: 'Catálogo',         Icono: IconoCatalogo },
   { href: '/automatizaciones', titulo: 'Automatizaciones', Icono: IconoAutomatizaciones },
 ];
 
-/** Módulo de RRHH para un admin: gestiona a todo el equipo. */
+/** Módulo de Ventas: del presupuesto al pedido. El catálogo vive aquí. */
+const SECCIONES_VENTAS: Seccion[] = [
+  { href: '/ventas',           titulo: 'Presupuestos', Icono: IconoPresupuesto },
+  { href: '/ventas/pedidos',   titulo: 'Pedidos',      Icono: IconoPedido },
+  { href: '/ventas/productos', titulo: 'Productos',    Icono: IconoCatalogo },
+];
+
+/** Módulo de RRHH para quien lo gestiona (admin o rrhh): todo el equipo. */
 const SECCIONES_RRHH_ADMIN: Seccion[] = [
   { href: '/rrhh',              titulo: 'Resumen RRHH',  Icono: IconoInicio },
   { href: '/rrhh/empleados',    titulo: 'Empleados',     Icono: IconoEquipo },
@@ -49,9 +57,7 @@ const SECCIONES_RRHH_PERSONAL: Seccion[] = [
 interface Props {
   nombre: string;
   email: string;
-  admin?: boolean;
-  /** Cuenta de «empleado»: solo ve su espacio de RRHH. */
-  soloRrhh?: boolean;
+  rol: RolUsuario;
 }
 
 /**
@@ -74,20 +80,30 @@ interface Props {
  *    tailwind.config.ts) hace que `hover:` solo se aplique con ratón; en
  *    móvil la barra se queda en iconos y cada uno lleva su nombre en `title`.
  */
-export function Sidebar({ nombre, email, admin = false, soloRrhh = false }: Props) {
+export function Sidebar({ nombre, email, rol }: Props) {
+  // Gestiona RRHH (ve a todo el equipo) el admin y el rol rrhh.
+  const gestorRrhh = rol === 'admin' || rol === 'rrhh';
+  // Quien no abre Oportunidades (empleado, rrhh) vive en RRHH.
+  const soloRrhh = !puedeAbrirModulo(rol, 'oportunidades');
   const ruta = usePathname();
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
   const [destino, setDestino] = useState<string | null>(null);
 
-  const activa = (href: string) =>
-    href === '/' || href === '/rrhh' ? ruta === href : ruta.startsWith(href);
+  // La página de inicio de cada módulo solo se marca si estás justo en ella;
+  // «Presupuestos» (/ventas) también cuando abres un presupuesto.
+  const activa = (href: string) => {
+    if (href === '/' || href === '/rrhh') return ruta === href;
+    if (href === '/ventas') return ruta === '/ventas' || ruta.startsWith('/ventas/presupuestos');
+    return ruta === href || ruta.startsWith(`${href}/`);
+  };
 
-  // El módulo lo decide la URL: todo lo que cuelga de /rrhh es RRHH.
-  const enRrhh = soloRrhh || ruta === '/rrhh' || ruta.startsWith('/rrhh/');
+  // El módulo lo decide la URL (lib/roles.ts).
+  const modulo = soloRrhh ? 'rrhh' : moduloDeRuta(ruta);
+  const enRrhh = modulo === 'rrhh';
   const SECCIONES = enRrhh
-    ? admin ? SECCIONES_RRHH_ADMIN : SECCIONES_RRHH_PERSONAL
-    : SECCIONES_OPORTUNIDADES;
+    ? gestorRrhh ? SECCIONES_RRHH_ADMIN : SECCIONES_RRHH_PERSONAL
+    : modulo === 'ventas' ? SECCIONES_VENTAS : SECCIONES_OPORTUNIDADES;
 
   function navegar(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -185,7 +201,7 @@ export function Sidebar({ nombre, email, admin = false, soloRrhh = false }: Prop
                 {nombre}
               </span>
               <span className="block truncate font-body-sm text-[11px] text-on-surface-variant">
-                {admin ? 'Administrador · ' : ''}{email}
+                {ETIQUETAS_ROL[rol]} · {email}
               </span>
             </span>
           </Link>

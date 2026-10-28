@@ -196,6 +196,39 @@ export function IconoModuloRrhh(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Ventas: documento con una marca de aceptado (presupuesto → pedido). */
+export function IconoModuloVentas(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9Z" />
+      <path d="M14 3.5V9h5.5" />
+      <path d="m8.5 14.5 2.2 2.2 4.8-4.8" />
+    </svg>
+  );
+}
+
+// --------------------------------------------------------------- VENTAS
+/** Presupuesto: hoja con líneas y total. */
+export function IconoPresupuesto(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6.5 3.5h11A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z" />
+      <path d="M8.5 8h7M8.5 11.5h7M8.5 15h3.5" />
+      <path d="M14.5 15h1.5" />
+    </svg>
+  );
+}
+
+/** Pedido: caja con marca. */
+export function IconoPedido(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16Z" />
+      <path d="M3.5 8 12 12.5 20.5 8M12 12.5v8" />
+    </svg>
+  );
+}
+
 // Listos para los próximos módulos. Basta con añadirlos a MODULOS en
 // SelectorModulo.tsx cuando exista su ruta.
 

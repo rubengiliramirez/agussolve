@@ -1,7 +1,7 @@
 import { cache } from 'react';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import type { Perfil } from '@/types/database';
+import type { Perfil, RolUsuario } from '@/types/database';
 
 export interface Resultado {
   ok: boolean;
@@ -13,6 +13,8 @@ export interface Resultado {
   aviso?: string;
   /** A dónde ir después (p. ej. la ficha nueva). */
   href?: string;
+  /** Texto del botón que lleva a `href` (por defecto «Ir a la ficha»). */
+  textoHref?: string;
 }
 
 export const OK: Resultado = { ok: true };
@@ -75,6 +77,18 @@ export function esAdmin(perfil: Perfil | null): boolean {
 }
 
 export const SOLO_ADMIN = 'Solo un administrador puede cambiar la configuración.';
+
+/** ¿Tiene alguno de estos roles (y la cuenta activa)? RLS lo vuelve a comprobar. */
+export function tieneRol(perfil: Perfil | null, ...roles: RolUsuario[]): boolean {
+  return Boolean(perfil?.activo && roles.includes(perfil.rol));
+}
+
+/** Gestiona RRHH: administrador o rol RRHH. */
+export function esGestorRrhh(perfil: Perfil | null): boolean {
+  return tieneRol(perfil, 'admin', 'rrhh');
+}
+
+export const SOLO_RRHH = 'Solo un administrador o alguien de RRHH puede hacer esto.';
 
 /** Campo de formulario como string limpio, o null si viene vacío. */
 export function texto(formData: FormData, clave: string): string | null {

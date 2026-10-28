@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect } from 'react';
 
 import { claseBoton, claseBotonSec } from '@/components/ui';
@@ -33,9 +34,9 @@ export default function ErrorPanel({
         <button type="button" onClick={reset} className={claseBoton}>
           Reintentar
         </button>
-        <a href="/" className={claseBotonSec}>
+        <Link href="/" className={claseBotonSec}>
           Ir al resumen
-        </a>
+        </Link>
       </div>
     </div>
   );

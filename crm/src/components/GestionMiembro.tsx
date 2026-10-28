@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 
 import { gestionarMiembro } from '@/app/actions/crm';
+import { ETIQUETAS_ROL } from '@/lib/roles';
 import type { RolUsuario } from '@/types/database';
 
 /** Controles de admin para dar acceso y cambiar el rol de un miembro. */
@@ -28,9 +29,9 @@ export function GestionMiembro({
         onChange={(e) => aplicar({ rol: e.target.value as RolUsuario })}
         className="rounded-lg bg-surface-container-low px-2 py-1.5 font-body-sm text-[13px] text-on-surface outline-none focus:ring-[3px] focus:ring-brand-teal/15 disabled:opacity-50"
       >
-        <option value="empleado">Empleado (solo RRHH)</option>
-        <option value="comercial">Comercial</option>
-        <option value="admin">Administrador</option>
+        {(Object.keys(ETIQUETAS_ROL) as RolUsuario[]).map((r) => (
+          <option key={r} value={r}>{ETIQUETAS_ROL[r]}</option>
+        ))}
       </select>
 
       <button

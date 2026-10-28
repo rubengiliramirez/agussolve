@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 /** Primitivas visuales compartidas, derivadas de DESIGN.md. */
@@ -151,3 +152,45 @@ export function Paginacion({
     </nav>
   );
 }
+
+/**
+ * Migas de pan (ficha 14): dónde estoy y cómo volver.
+ * El último elemento es la página actual y no lleva enlace.
+ */
+export function MigasPan({ items }: { items: Array<{ texto: string; href?: string }> }) {
+  return (
+    <nav aria-label="Migas de pan" className="mb-space-sm">
+      <ol className="flex flex-wrap items-center gap-1 font-body-sm text-[13px] text-on-surface-variant">
+        {items.map((item, i) => (
+          <li key={`${item.texto}-${i}`} className="flex items-center gap-1">
+            {i > 0 && <span aria-hidden>›</span>}
+            {item.href ? (
+              <Link href={item.href} className="rounded px-1 font-semibold text-secondary hover:underline">
+                {item.texto}
+              </Link>
+            ) : (
+              <span aria-current="page" className="px-1 font-semibold text-on-surface">{item.texto}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/**
+ * Estado con texto, símbolo y color (ficha 10): se entiende impreso en
+ * blanco y negro o sin distinguir colores.
+ */
+export function ChipEstado({ estado }: { estado: { titulo: string; tono: string; simbolo: string } }) {
+  return (
+    <Chip tono={estado.tono}>
+      <span aria-hidden className="mr-1">{estado.simbolo}</span>
+      {estado.titulo}
+    </Chip>
+  );
+}
+
+/** Cabecera de columna de las tablas de documentos. */
+export const claseTh =
+  'whitespace-nowrap pb-space-sm pr-space-md font-label-sm text-[11px] uppercase tracking-[0.08em] text-on-surface-variant last:pr-0';

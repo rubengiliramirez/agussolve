@@ -3,14 +3,16 @@ import { cache } from 'react';
 
 import { semanasRecientes } from '@/lib/estadisticas';
 import { horaMadridAISO, hoyMadrid } from '@/lib/formato';
-import { esAdmin, sesionActual } from '@/lib/sesion';
+import { esGestorRrhh, sesionActual } from '@/lib/sesion';
 import { BUCKET_RRHH, type Empleado, type Fichaje, type Vacaciones } from '@/types/rrhh';
 
 type Cliente = Awaited<ReturnType<typeof sesionActual>>['supabase'];
 
 /**
  * Sesión + la ficha de empleado de quien ha entrado (si su cuenta está
- * vinculada a una) + si es admin. Cacheada por petición, como sesionActual.
+ * vinculada a una) + si gestiona RRHH. Cacheada por petición, como sesionActual.
+ *
+ * `admin` significa «gestiona RRHH»: rol admin o rol rrhh (migración 014).
  */
 export const sesionRrhh = cache(async () => {
   const sesion = await sesionActual();
@@ -25,7 +27,7 @@ export const sesionRrhh = cache(async () => {
     miEmpleado = (data ?? null) as Empleado | null;
   }
 
-  return { ...sesion, admin: esAdmin(sesion.perfil), miEmpleado };
+  return { ...sesion, admin: esGestorRrhh(sesion.perfil), miEmpleado };
 });
 
 /**

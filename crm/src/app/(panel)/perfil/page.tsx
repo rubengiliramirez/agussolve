@@ -5,6 +5,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { GestionMiembro } from '@/components/GestionMiembro';
 import { CabeceraPagina, Campo, Chip, claseBotonSec, claseInput, Tarjeta, TituloSeccion } from '@/components/ui';
 import { fechaCorta, iniciales } from '@/lib/formato';
+import { ETIQUETAS_ROL } from '@/lib/roles';
 import { esAdmin, sesionActual } from '@/lib/sesion';
 import type { Perfil } from '@/types/database';
 
@@ -43,7 +44,7 @@ export default async function PerfilPage() {
           <dl className="mt-space-md space-y-1 border-t border-surface-container-high/60 pt-space-md font-body-sm text-[13px]">
             <div className="flex justify-between gap-2">
               <dt className="text-on-surface-variant">Rol</dt>
-              <dd className="font-semibold text-primary">{perfil.rol === 'admin' ? 'Administrador' : 'Comercial'}</dd>
+              <dd className="font-semibold text-primary">{ETIQUETAS_ROL[perfil.rol]}</dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="text-on-surface-variant">Teléfono</dt>

@@ -3,15 +3,18 @@ import { notFound } from 'next/navigation';
 
 import { registrarInteraccion, guardarTarea } from '@/app/actions/crm';
 import { anadirServicio } from '@/app/actions/oportunidades';
+import { crearPresupuesto } from '@/app/actions/ventas';
 import { CamposInteraccion } from '@/components/CamposInteraccion';
 import { CamposLineaServicio } from '@/components/CamposLineaServicio';
 import { CamposTarea } from '@/components/CamposTarea';
 import { FichaOportunidad } from '@/components/FichaOportunidad';
 import { FormularioModal } from '@/components/FormularioModal';
 import { LineasServicio } from '@/components/LineasServicio';
-import { CabeceraPagina, Chip, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
-import { euros, fechaCorta, fechaHora } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { CamposPresupuesto } from '@/components/ventas/CamposPresupuesto';
+import { CabeceraPagina, Chip, ChipEstado, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
+import { euros, fecha, fechaCorta, fechaHora, importe } from '@/lib/formato';
+import { sesionActual, tieneRol } from '@/lib/sesion';
+import { ESTADO_PRESUPUESTO, type PresupuestoVista } from '@/types/ventas';
 import {
   ETIQUETAS_ESTADO, ETIQUETAS_INTERACCION,
   type InteraccionConAutor, type Oportunidad, type Perfil,
@@ -22,13 +25,14 @@ export const dynamic = 'force-dynamic';
 
 export default async function FichaOportunidadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await sesionActual();
+  const { supabase, perfil } = await sesionActual();
+  const puedeVender = tieneRol(perfil, 'admin', 'comercial');
 
   const { data } = await supabase.from('oportunidades').select('*').eq('id', id).single();
   if (!data) notFound();
   const oportunidad = data as Oportunidad;
 
-  const [perfilesRes, serviciosRes, lineasRes, interaccionesRes, tareasRes] = await Promise.all([
+  const [perfilesRes, serviciosRes, lineasRes, interaccionesRes, tareasRes, presupuestosRes, empresasRes, contactosRes] = await Promise.all([
     supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo'),
     supabase.from('servicios').select('*').eq('activo', true).order('nombre'),
     supabase
@@ -45,7 +49,11 @@ export default async function FichaOportunidadPage({ params }: { params: Promise
       .select('*, perfiles:asignado_a(id,nombre_completo), oportunidades:oportunidad_id(id,titulo,empresa), contactos:contacto_id(id,nombre,email)')
       .eq('oportunidad_id', oportunidad.id)
       .order('fecha_vencimiento'),
+    supabase.from('vista_presupuestos').select('*').eq('oportunidad_id', oportunidad.id).order('fecha_creacion', { ascending: false }),
+    puedeVender ? supabase.from('empresas').select('id, nombre, cif, dias_pago').order('nombre') : Promise.resolve({ data: [] }),
+    puedeVender ? supabase.from('contactos').select('id, nombre, apellidos, empresa_id').order('nombre') : Promise.resolve({ data: [] }),
   ]);
+  const presupuestos = (presupuestosRes.data ?? []) as PresupuestoVista[];
 
   const perfiles = (perfilesRes.data ?? []) as Perfil[];
   const servicios = (serviciosRes.data ?? []) as Servicio[];
@@ -161,6 +169,45 @@ export default async function FichaOportunidadPage({ params }: { params: Promise
               Servicios de interés
             </TituloSeccion>
             <LineasServicio oportunidadId={oportunidad.id} lineas={lineas} />
+          </section>
+
+          {/* -------------------------------------------- Presupuestos (Ventas) */}
+          <section>
+            <TituloSeccion
+              accion={puedeVender ? (
+                <FormularioModal titulo="Nuevo presupuesto" etiquetaAbrir="Crear presupuesto" etiquetaGuardar="Crear presupuesto" accion={crearPresupuesto} variante="secundario">
+                  <CamposPresupuesto
+                    empresas={(empresasRes.data ?? []) as never}
+                    contactos={(contactosRes.data ?? []) as never}
+                    oportunidades={[{ id: oportunidad.id, titulo: oportunidad.titulo, empresa: oportunidad.empresa, empresa_id: oportunidad.empresa_id }]}
+                    inicial={{ empresa_id: oportunidad.empresa_id, oportunidad_id: oportunidad.id, contacto_id: oportunidad.contacto_id }}
+                  />
+                </FormularioModal>
+              ) : undefined}
+            >
+              Presupuestos
+            </TituloSeccion>
+            {presupuestos.length === 0 ? (
+              <Vacio>
+                Aún no hay presupuestos para esta oportunidad.
+                {!oportunidad.empresa_id && puedeVender ? ' Al crearlo, elige la empresa cliente.' : ''}
+              </Vacio>
+            ) : (
+              <ul className="space-y-space-sm">
+                {presupuestos.map((pr) => (
+                  <li key={pr.id}>
+                    <Link href={`/ventas/presupuestos/${pr.id}`} className="block">
+                      <Tarjeta className="flex flex-wrap items-center justify-between gap-space-sm transition-shadow hover:shadow-tier-2">
+                        <span className="font-title-md text-[14px] font-bold text-secondary">{pr.numero}</span>
+                        <span className="font-body-sm text-[13px] text-on-surface-variant">válido hasta {fecha(pr.valido_hasta)}</span>
+                        <span className="font-title-md text-[14px] font-bold tabular-nums text-primary">{importe(pr.total)}</span>
+                        <ChipEstado estado={ESTADO_PRESUPUESTO[pr.estado_visible]} />
+                      </Tarjeta>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {/* -------------------------------------------- Tareas */}

@@ -1,20 +1,10 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react';
 
 import { CredencialesAcceso } from '@/components/CredencialesAcceso';
 import { claseBoton, claseBotonSec } from '@/components/ui';
 import type { Resultado } from '@/lib/sesion';
-
-function BotonGuardar({ texto }: { texto: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className={claseBoton}>
-      {pending ? 'Guardando…' : texto}
-    </button>
-  );
-}
 
 interface Props {
   titulo: string;
@@ -40,6 +30,7 @@ export function FormularioModal({
   const [aviso, setAviso] = useState<string | null>(null);
   // Si la acción devuelve credenciales (cuenta creada), se enseñan en el mismo cuadro.
   const [tras, setTras] = useState<Resultado | null>(null);
+  const [pendiente, startTransition] = useTransition();
   const idTitulo = useId();
   const dialogo = useRef<HTMLDivElement>(null);
   const disparador = useRef<HTMLButtonElement>(null);
@@ -48,6 +39,17 @@ export function FormularioModal({
     setAbierto(false);
     setAviso(null);
     setTras(null);
+  }
+
+  /**
+   * Se envía con onSubmit (y no con <form action>) a propósito: con action,
+   * React vacía el formulario al terminar, y si había un error el usuario
+   * perdía lo escrito (ficha 4: el error se corrige, no se vuelve a teclear).
+   */
+  function alEnviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    startTransition(async () => { await enviar(datos); });
   }
 
   async function enviar(formData: FormData) {
@@ -136,10 +138,11 @@ export function FormularioModal({
                 aviso={tras.aviso}
                 mensaje={tras.mensaje}
                 href={tras.href}
+                textoHref={tras.textoHref}
                 onCerrar={cerrar}
               />
             ) : (
-              <form action={enviar} className="space-y-space-md">
+              <form onSubmit={alEnviar} className="space-y-space-md">
                 {children}
 
                 {aviso && (
@@ -152,7 +155,9 @@ export function FormularioModal({
                   <button type="button" onClick={cerrar} className={claseBotonSec}>
                     Cancelar
                   </button>
-                  <BotonGuardar texto={etiquetaGuardar} />
+                  <button type="submit" disabled={pendiente} className={claseBoton}>
+                    {pendiente ? 'Guardando…' : etiquetaGuardar}
+                  </button>
                 </div>
               </form>
             )}
