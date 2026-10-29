@@ -1,5 +1,5 @@
 import { hoyMadrid } from '@/lib/formato';
-import { aCsv, TIPOS_EXPORTACION, TRAMOS_DEUDA, type ColumnaCsv } from '@/lib/informes';
+import { aCsv, BOM_UTF8, TIPOS_EXPORTACION, TRAMOS_DEUDA, type ColumnaCsv } from '@/lib/informes';
 import { sesionActual, tieneRol } from '@/lib/sesion';
 import type { Cobro, FacturaRecibida, FacturaVista, MovimientoBanco } from '@/types/facturacion';
 import { ETIQUETAS_FORMA_PAGO } from '@/types/ventas';
@@ -129,7 +129,11 @@ export async function GET(request: Request) {
   }
 
   const nombre = tipo === 'deuda' ? `agussolve-deuda-${hoyMadrid()}.csv` : `agussolve-${tipo}-${desde}_${hasta}.csv`;
-  return new Response(csv, {
+  const texto = new TextEncoder().encode(csv);
+  const cuerpo = new Uint8Array(BOM_UTF8.length + texto.length);
+  cuerpo.set(BOM_UTF8);
+  cuerpo.set(texto, BOM_UTF8.length);
+  return new Response(cuerpo, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${nombre}"`,

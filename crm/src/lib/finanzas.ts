@@ -78,7 +78,7 @@ const sinAcentos = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
  * o «,». Lo que no se entiende se devuelve como error con su número de línea.
  */
 export function leerExtracto(contenido: string): LecturaExtracto {
-  const lineas = contenido.replace(/^﻿/, '').split(/\r?\n/);
+  const lineas = contenido.replace(/^\uFEFF/, '').split(/\r?\n/);
   const primera = lineas.findIndex((l) => l.trim() !== '');
   if (primera === -1) return { filas: [], errores: [{ linea: 1, motivo: 'El archivo está vacío.' }] };
 

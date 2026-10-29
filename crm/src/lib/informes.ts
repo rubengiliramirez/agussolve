@@ -65,6 +65,9 @@ export function resumenIva(filas: Array<{ tipo: string; trimestre: number; porce
   };
 }
 
+/** Marca de orden de bytes de UTF-8, en bytes (no como carácter, que algún paso del build podía quitar). */
+export const BOM_UTF8 = new Uint8Array([0xef, 0xbb, 0xbf]);
+
 /** Qué se puede exportar en /api/exportar (fase 6). */
 export const TIPOS_EXPORTACION = {
   'facturas-emitidas': 'Facturas emitidas',
@@ -100,11 +103,12 @@ function celda(v: ValorCsv, tipo: ColumnaCsv<unknown>['tipo']): string {
 }
 
 /**
- * CSV con «;», coma decimal, fin de línea CRLF y BOM UTF-8: Excel y
- * LibreOffice en español lo abren con las columnas y los acentos bien.
+ * CSV con «;», coma decimal y fin de línea CRLF. Al descargarlo se le pone
+ * delante la marca BOM de UTF-8 (BOM_UTF8): así Excel en español lo abre
+ * con las columnas y los acentos bien.
  */
 export function aCsv<T>(columnas: ColumnaCsv<T>[], filas: T[]): string {
   const cabecera = columnas.map((c) => celda(c.titulo, 'texto')).join(';');
   const cuerpo = filas.map((f) => columnas.map((c) => celda(c.valor(f), c.tipo as ColumnaCsv<unknown>['tipo'])).join(';'));
-  return `﻿${[cabecera, ...cuerpo].join('\r\n')}\r\n`;
+  return `${[cabecera, ...cuerpo].join('\r\n')}\r\n`;
 }

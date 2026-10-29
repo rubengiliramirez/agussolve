@@ -12,7 +12,7 @@ Hay una **migración nueva, la 019**, que solo crea vistas de lectura. No hay de
 | `app/(panel)/ventas/informes/page.tsx` | **Ventas → Informes**, con selector de año.<br>· Indicadores: ventas netas, facturas emitidas, factura media y % de presupuestos aceptados.<br>· Gráficos: ventas por mes, embudo del presupuesto al cobro, ventas por comercial y los 8 mejores clientes.<br>· Tabla de presupuestos por comercial.<br>Lo ven admin, comercial y administración. |
 | `app/(panel)/facturacion/informes/page.tsx` | **Facturación → Informes y exportar**, con selector de año.<br>· Indicadores: ventas, gastos, ventas menos gastos y pendiente de cobro.<br>· Gráficos: ventas y gastos por mes, y gastos por categoría.<br>· Antigüedad de la deuda, por tramo y por cliente.<br>· IVA por trimestre, con aviso de que es orientativo para el 303.<br>· Formulario de exportación.<br>Solo admin y administración. |
 | `app/api/exportar/route.ts` | Descarga en CSV de facturas emitidas, facturas de proveedores, cobros, movimientos del banco o deuda pendiente, para el periodo elegido. Responde 403 a quien no es de administración. |
-| `lib/informes.ts` | Funciones puras:<br>· meses del año;<br>· agrupar por comercial, cliente o categoría;<br>· tasas;<br>· resumen de IVA de un trimestre;<br>· CSV con «;», coma decimal y BOM, protegido contra fórmulas incrustadas. |
+| `lib/informes.ts` | Funciones puras (y la marca BOM en bytes, `BOM_UTF8`):<br>· meses del año;<br>· agrupar por comercial, cliente o categoría;<br>· tasas;<br>· resumen de IVA de un trimestre;<br>· CSV con «;», coma decimal y BOM, protegido contra fórmulas incrustadas. |
 | `components/graficos-informes.tsx` | Gráfico nuevo `IngresosGastos` (barras agrupadas) y su leyenda, con la paleta de gráficos que ya existía. |
 | `components/graficos-crm.tsx` | `RankingHorizontal` deja más margen cuando los valores son euros, para que la cifra no se corte. |
 | `Sidebar.tsx`, `types/database.ts` | Enlace «Informes» en Ventas y «Informes y exportar» en Facturación (solo admin y administración). Tipos de las vistas nuevas. |
@@ -36,6 +36,27 @@ Hay una **migración nueva, la 019**, que solo crea vistas de lectura. No hay de
 | 7 | Con un comercial. | Ve Ventas → Informes. En Facturación no tiene «Informes y exportar», al abrir la página sale «Solo Administración…» y la exportación responde 403. |
 
 En local se probó todo con Postgres, PostgREST y un navegador automático, con administración y comercial: las 5 exportaciones, las fechas al revés, el formulario y los permisos del comercial. También se probaron las funciones de `lib/informes.ts` con casos sueltos: CSV con «;» y comillas, intento de meter una fórmula, meses, IVA y tasas.
+
+## Resultado de las pruebas en Vercel (29/10/2026)
+
+Claude las hizo en `agussolve-crm.vercel.app` con Chrome y la cuenta de admin.
+
+- **1 y 2, correctas:**
+  - ventas netas, 28.200,00 € (las 5 facturas con los 2 abonos restados);
+  - factura media, 7.600,00 €;
+  - en el embudo, facturado 34.122,00 € y cobrado 29.221,50 €.
+- **3, correcta:**
+  - gastos, 2.100,00 € (la factura «por revisar» no cuenta);
+  - deuda, 4.900,50 € de F2026-0004, aún sin vencer.
+- **4, correcta:**
+  - 4T: base de ventas 15.400,00 €, IVA repercutido 3.234,00 €, base de gastos 1.500,00 €, IVA soportado 315,00 € y retención 45,00 €;
+  - diferencia: 2.919,00 € a ingresar.
+- **5:** las cinco exportaciones responden 200 con `text/csv`, el número de filas correcto (7, 4, 3, 15 y 1) y los importes con coma («14520,00»).
+  - **Fallo encontrado y arreglado:** en Vercel el archivo llegaba sin la marca BOM, y sin ella Excel puede leer mal los acentos.
+  - Ahora la ruta añade esa marca como bytes (EF BB BF) delante del texto; en local ya sale bien.
+  - Queda abrir un CSV en Excel cuando esté desplegado.
+- **6, correcta:** con las fechas al revés responde 400 y explica el error.
+- **7, pendiente:** necesita una cuenta comercial. En local sí se probó.
 
 ## Defensa (una frase por decisión)
 
