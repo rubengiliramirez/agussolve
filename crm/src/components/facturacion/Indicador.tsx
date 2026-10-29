@@ -44,12 +44,3 @@ export function Filtros({ opciones, actual, enlace, etiqueta }: {
     </nav>
   );
 }
-
-/** Aviso fijo de lo que se simula o no hace el CRM (sin alarmar). */
-export function AvisoSimulacion({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mb-space-md rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-[13px] text-on-surface-variant ring-1 ring-outline-variant">
-      {children}
-    </p>
-  );
-}

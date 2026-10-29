@@ -444,8 +444,17 @@ export async function guardarGasto(formData: FormData): Promise<Resultado> {
     return { ok: true, mensaje: 'Factura de proveedor guardada.' };
   }
   const revisada = formData.get('revisada') === 'si';
+  // Fase 8: si la rellenó la IA, se guarda lo que leyó (para comparar con lo que se corrigió)
+  const ocr = texto(formData, 'origen') === 'ocr';
+  let datosOcr: unknown = null;
+  if (ocr) {
+    try { datosOcr = JSON.parse(String(formData.get('datos_ocr') ?? '').slice(0, 4000)); } catch { datosOcr = null; }
+  }
   const { data, error } = await supabase.from('facturas_recibidas')
-    .insert({ ...datos, estado: revisada ? 'pendiente_pago' : 'pendiente_revision' })
+    .insert({
+      ...datos, estado: revisada ? 'pendiente_pago' : 'pendiente_revision',
+      ...(ocr ? { origen: 'ocr' as const, datos_ocr: datosOcr as Record<string, unknown> | null } : {}),
+    })
     .select('id').single();
   if (error || !data) return fallo(error ? mensajeError(error, duplicado) : 'No se pudo guardar.');
   revalidatePath('/facturacion/gastos');

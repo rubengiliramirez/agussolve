@@ -216,9 +216,3 @@ export const ESTADO_SUSCRIPCION: Record<Suscripcion['estado'], { titulo: string;
   pausada:   { titulo: 'Pausada', simbolo: '‖',   tono: 'bg-surface-container text-on-surface-variant' },
   cancelada: { titulo: 'Cancelada', simbolo: '–', tono: 'bg-surface-container-highest text-on-surface-variant' },
 };
-
-/** Texto fijo de lo simulado (sin alarmar). */
-export const AVISO_BANCO =
-  'El CRM no se conecta al banco: el extracto se importa a mano desde un archivo CSV que descargas de tu banca online.';
-export const AVISO_CORREO =
-  'El CRM no envía correos: «Preparar correo» abre tu programa de correo con el texto escrito, y después lo marcas como enviado.';

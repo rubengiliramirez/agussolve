@@ -3,14 +3,14 @@ import Link from 'next/link';
 import {
   conciliar, conciliarManual, deshacerConciliacion, importarExtracto, marcarMovimiento,
 } from '@/app/actions/finanzas';
-import { AvisoSimulacion, Filtros, Indicador } from '@/components/facturacion/Indicador';
+import { Filtros, Indicador } from '@/components/facturacion/Indicador';
 import { FormularioModal } from '@/components/FormularioModal';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { Buscador } from '@/components/ventas/Buscador';
 import {
   CabeceraPagina, ChipEstado, claseTh, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio,
 } from '@/components/ui';
-import { AVISO_BANCO, ESTADO_MOVIMIENTO } from '@/lib/finanzas';
+import { ESTADO_MOVIMIENTO } from '@/lib/finanzas';
 import { fecha, fechaYHora, importe } from '@/lib/formato';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import type { FacturaRecibida, FacturaVista, MovimientoBanco } from '@/types/facturacion';
@@ -141,8 +141,6 @@ export default async function BancoPage({ searchParams }: { searchParams: Promis
         <Indicador href={enlace('')} valor={importe(pagos)} titulo="Pagos sin conciliar" nota="Gastos, comisiones, nóminas…" />
         <Indicador href={enlace('todos')} valor={ultimo ? fecha(ultimo.fecha_creacion) : '—'} titulo="Último extracto" nota={ultimo?.lote ?? 'Todavía no has importado ninguno'} />
       </section>
-
-      <AvisoSimulacion>{AVISO_BANCO}</AvisoSimulacion>
 
       <Filtros etiqueta="Filtrar movimientos" opciones={FILTROS} actual={filtro} enlace={enlace} />
 

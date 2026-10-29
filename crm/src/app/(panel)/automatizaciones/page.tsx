@@ -41,7 +41,6 @@ export default async function AutomatizacionesPage() {
   const plantillasPorId = new Map(plantillas.map((p) => [p.id, p]));
   const activas = reglas.filter((r) => r.activa).length;
   const errores = registro.filter((r) => r.resultado === 'error').length;
-  const correoConfigurado = Boolean(process.env.RESEND_API_KEY);
 
   return (
     <>
@@ -74,18 +73,6 @@ export default async function AutomatizacionesPage() {
         />
       </section>
 
-      {!correoConfigurado && (
-        <div className="mb-space-lg rounded-xl bg-surface-container-high p-space-md">
-          <p className="font-title-md text-title-md font-bold text-primary">
-            Envío de correo en modo simulación
-          </p>
-          <p className="mt-1 font-body-sm text-[13px] text-on-surface-variant">
-            No hay <code className="rounded bg-surface-container px-1">RESEND_API_KEY</code> definida,
-            así que las reglas de email se ejecutan y quedan registradas, pero no sale ningún correo.
-            Date de alta gratis en resend.com y añade la variable en Vercel para activarlo de verdad.
-          </p>
-        </div>
-      )}
 
       {/* ---------------------------------------------------- Reglas */}
       <section className="mb-space-xl">

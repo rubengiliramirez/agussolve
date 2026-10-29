@@ -1,3 +1,5 @@
+import { Copiloto } from '@/components/asistente/Copiloto';
+import { configuracionAgente } from '@/lib/agente/bucle';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -154,6 +156,10 @@ export default async function FichaEmpresaPage({ params }: { params: Promise<{ i
           </ol>
         </div>
       </div>
+      {configuracionAgente().configurado && (
+        <Copiloto tipo="empresa" id={empresa.id} titulo={empresa.nombre}
+          sugerencias={['¿Qué nos debe este cliente?', 'Resume sus oportunidades abiertas y presupuestos', '¿Quién es el contacto principal?']} />
+      )}
     </>
   );
 }

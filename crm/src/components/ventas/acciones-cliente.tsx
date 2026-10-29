@@ -147,9 +147,6 @@ export function EnlaceCliente({
           Vista previa ↗
         </Link>
       </div>
-      <p className="font-body-sm text-[12px] text-on-surface-variant">
-        «Preparar correo» abre tu programa de correo con el mensaje escrito; el CRM no envía correos.
-      </p>
     </div>
   );
 }

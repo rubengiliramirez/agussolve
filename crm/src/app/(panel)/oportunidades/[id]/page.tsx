@@ -1,3 +1,5 @@
+import { Copiloto } from '@/components/asistente/Copiloto';
+import { configuracionAgente } from '@/lib/agente/bucle';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -264,6 +266,10 @@ export default async function FichaOportunidadPage({ params }: { params: Promise
           </section>
         </div>
       </div>
+      {configuracionAgente().configurado && (
+        <Copiloto tipo="oportunidad" id={oportunidad.id} titulo={oportunidad.titulo ?? oportunidad.empresa}
+          sugerencias={['Resume esta oportunidad y su última actividad', '¿Qué tareas tiene pendientes?', 'Propón el siguiente paso']} />
+      )}
     </>
   );
 }

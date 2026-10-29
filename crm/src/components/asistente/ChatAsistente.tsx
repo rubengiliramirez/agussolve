@@ -97,7 +97,7 @@ export function ChatAsistente({
 
         {lista.map((m) => (
           <Burbuja key={m.id} rol={m.rol} hora={m.hora}>
-            <p className="whitespace-pre-wrap">{conNegritas(m.contenido)}</p>
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{conNegritas(m.contenido)}</p>
             {m.propuestas.map((p) => <TarjetaPropuesta key={p.id} propuesta={p} />)}
           </Burbuja>
         ))}
@@ -139,13 +139,13 @@ export function ChatAsistente({
  * Algunos modelos responden con **negritas** aunque se les pida texto plano:
  * se pintan como <strong> sin interpretar ningún otro HTML (React escapa el texto).
  */
-function conNegritas(texto: string): ReactNode[] {
+export function conNegritas(texto: string): ReactNode[] {
   return texto.split(/(\*\*[^*\n]+\*\*)/g).map((trozo, i) =>
     /^\*\*[^*\n]+\*\*$/.test(trozo) ? <strong key={i}>{trozo.slice(2, -2)}</strong> : trozo,
   );
 }
 
-function Burbuja({ rol, hora, children }: { rol: 'user' | 'assistant'; hora: string; children: ReactNode }) {
+export function Burbuja({ rol, hora, children }: { rol: 'user' | 'assistant'; hora: string; children: ReactNode }) {
   const mia = rol === 'user';
   return (
     <div className={`flex ${mia ? 'justify-end' : 'justify-start'}`}>
@@ -169,27 +169,30 @@ const ESTADOS: Record<PropuestaVista['estado'], { texto: string; tono: string }>
 };
 
 /** Propuesta de cambio del agente: solo se ejecuta si la persona la confirma. */
-function TarjetaPropuesta({ propuesta }: { propuesta: PropuestaVista }) {
+export function TarjetaPropuesta({ propuesta }: { propuesta: PropuestaVista }) {
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Estado local: en el panel del copiloto la tarjeta se actualiza sin recargar la página
+  const [estado, setEstado] = useState(propuesta.estado);
 
   function decidir(confirmar: boolean) {
     setError(null);
     startTransition(async () => {
       const r = await decidirPropuesta(propuesta.id, confirmar);
       if (!r.ok) setError(r.error ?? 'No se pudo.');
+      else setEstado(!confirmar ? 'rechazada' : r.mensaje?.startsWith('✓') ? 'ejecutada' : 'error');
       router.refresh();
     });
   }
 
-  const e = ESTADOS[propuesta.estado];
+  const e = ESTADOS[estado];
   return (
     <div className="mt-space-sm rounded-xl bg-surface-container-lowest p-space-sm ring-1 ring-outline-variant">
       <p className="font-label-sm text-[11px] font-bold uppercase tracking-[0.06em] text-on-surface-variant">Propuesta de cambio</p>
       <p className="mt-1 font-body-md text-[14px] font-semibold text-on-surface">{propuesta.resumen}</p>
       <p className={`mt-1 font-body-sm text-[12px] font-semibold ${e.tono}`}>{e.texto}</p>
-      {propuesta.estado === 'propuesta' && (
+      {estado === 'propuesta' && (
         <div className="mt-space-sm flex flex-wrap gap-space-sm">
           <button type="button" onClick={() => decidir(true)} disabled={pendiente} className={claseBoton}>
             {pendiente ? 'Guardando…' : 'Confirmar'}

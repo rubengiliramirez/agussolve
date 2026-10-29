@@ -1,10 +1,10 @@
 import Link from 'next/link';
 
 import { marcarRecordatorio, prepararRecordatorios } from '@/app/actions/finanzas';
-import { AvisoSimulacion, Indicador } from '@/components/facturacion/Indicador';
+import { Indicador } from '@/components/facturacion/Indicador';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { CabeceraPagina, Chip, claseTh, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
-import { AVISO_CORREO, enlaceCorreo, nivelRecordatorio, NIVELES_RECORDATORIO } from '@/lib/finanzas';
+import { enlaceCorreo, nivelRecordatorio, NIVELES_RECORDATORIO } from '@/lib/finanzas';
 import { fecha, fechaYHora, hoyMadrid, importe, plural } from '@/lib/formato';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import { ESTADO_COBRO, type Cobro, type FacturaVista, type RecordatorioCobro } from '@/types/facturacion';
@@ -75,8 +75,6 @@ export default async function CobrosPage() {
         <Indicador href="#cobros" valor={importe(cobradoMes)} titulo="Cobrado este mes" nota="Ver los últimos cobros" />
         <Indicador href="#recordatorios" valor={String(porEnviar.length)} titulo="Recordatorios por enviar" nota="Revísalos y envíalos" />
       </section>
-
-      <AvisoSimulacion>{AVISO_CORREO}</AvisoSimulacion>
 
       {/* ------------------------------------------------ recordatorios */}
       <section id="recordatorios" className="mb-space-xl scroll-mt-space-lg">

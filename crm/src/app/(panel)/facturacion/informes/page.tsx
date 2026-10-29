@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { AvisoSimulacion, Filtros, Indicador } from '@/components/facturacion/Indicador';
+import { Filtros, Indicador } from '@/components/facturacion/Indicador';
 import { RankingHorizontal } from '@/components/graficos-crm';
 import { IngresosGastos, LeyendaResultado } from '@/components/graficos-informes';
 import { TarjetaGrafico } from '@/components/graficos';
@@ -90,7 +90,7 @@ export default async function InformesFinancierosPage({ searchParams }: { search
       <section aria-label="Resumen" className="mb-space-lg grid grid-cols-2 gap-space-md lg:grid-cols-4">
         <Indicador href="/ventas/informes" valor={importe(totalVentas)} titulo="Ventas" nota="Sin IVA, con abonos restados" />
         <Indicador href="/facturacion/gastos" valor={importe(totalGastos)} titulo="Gastos" nota="Facturas de proveedor revisadas, sin IVA" />
-        <Indicador href="#resultado" valor={importe(totalVentas - totalGastos)} titulo="Ventas menos gastos" nota="Orientativo: sin nóminas ni amortizaciones" aviso={totalVentas - totalGastos < 0} />
+        <Indicador href="#resultado" valor={importe(totalVentas - totalGastos)} titulo="Ventas menos gastos" nota="Sin nóminas ni amortizaciones" aviso={totalVentas - totalGastos < 0} />
         <Indicador href="#deuda" valor={importe(totalDeuda)} titulo="Pendiente de cobro hoy" nota={`${plural(deudaVieja.length, 'factura')} con más de 60 días`} aviso={deudaVieja.length > 0} />
       </section>
 
@@ -154,9 +154,6 @@ export default async function InformesFinancierosPage({ searchParams }: { search
       {/* ------------------------------------------------ IVA */}
       <section id="iva" className="mb-space-xl scroll-mt-space-lg">
         <h2 className="mb-space-md font-headline-sm text-headline-sm font-bold text-primary">IVA por trimestre</h2>
-        <AvisoSimulacion>
-          Orientativo, como ayuda para el modelo 303: el CRM no presenta nada a la AEAT. Cuenta las facturas emitidas y las de proveedor ya revisadas; la gestoría hace la declaración.
-        </AvisoSimulacion>
         <Tarjeta className="overflow-x-auto">
           <table className="w-full min-w-[820px]">
             <caption className="sr-only">IVA repercutido y soportado por trimestre de {anio}</caption>

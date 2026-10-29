@@ -15,7 +15,43 @@ import { fallo, sesionActual, texto, type Resultado } from '@/lib/sesion';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HISTORIAL = 12; // mensajes anteriores que se le pasan al modelo
 
-export async function enviarMensaje(formData: FormData): Promise<Resultado & { conversacion?: string }> {
+type Sesion = Awaited<ReturnType<typeof sesionActual>>;
+type TipoFicha = 'oportunidad' | 'empresa' | 'factura';
+interface ContextoFicha { tipo: TipoFicha; id: string; titulo: string }
+
+/** Copiloto (fase 8): comprueba que la ficha existe y que la persona la puede ver (RLS). */
+async function leerFicha(supabase: Sesion['supabase'], tipo: string | null, id: string | null): Promise<ContextoFicha | null> {
+  if (!tipo || !id || !UUID.test(id)) return null;
+  if (tipo === 'oportunidad') {
+    const { data } = await supabase.from('oportunidades').select('titulo, empresa').eq('id', id).maybeSingle();
+    return data ? { tipo, id, titulo: data.titulo ?? data.empresa } : null;
+  }
+  if (tipo === 'empresa') {
+    const { data } = await supabase.from('empresas').select('nombre').eq('id', id).maybeSingle();
+    return data ? { tipo, id, titulo: data.nombre } : null;
+  }
+  if (tipo === 'factura') {
+    const { data } = await supabase.from('vista_facturas').select('codigo, empresa_nombre').eq('id', id).maybeSingle();
+    return data ? { tipo, id, titulo: `${data.codigo ?? 'Borrador'} de ${data.empresa_nombre}` } : null;
+  }
+  return null;
+}
+
+const HERRAMIENTA_FICHA: Record<TipoFicha, string> = { oportunidad: 'ver_oportunidad', empresa: 'ver_empresa', factura: 'ver_factura' };
+const NOMBRE_FICHA: Record<TipoFicha, string> = { oportunidad: 'la oportunidad', empresa: 'el cliente', factura: 'la factura' };
+
+function textoPantalla(f: ContextoFicha): string {
+  return `La persona está viendo la ficha de ${NOMBRE_FICHA[f.tipo]} «${f.titulo}» (id ${f.id}). `
+    + `Si habla de «esta ${f.tipo === 'empresa' ? 'empresa' : f.tipo}», «este cliente» o no dice de cuál, se refiere a esa: usa ${HERRAMIENTA_FICHA[f.tipo]} con ese id.`;
+}
+
+export interface RespuestaAsistente extends Resultado {
+  conversacion?: string;
+  respuesta?: string;
+  propuestas?: Array<{ id: string; resumen: string }>;
+}
+
+export async function enviarMensaje(formData: FormData): Promise<RespuestaAsistente> {
   const { supabase, perfil } = await sesionActual();
   if (!perfil?.activo) return fallo('Sesión caducada. Vuelve a iniciar sesión.');
   if (!configuracionAgente().configurado) return fallo('El asistente no está configurado: falta OPENROUTER_API_KEY en Vercel.');
@@ -27,11 +63,19 @@ export async function enviarMensaje(formData: FormData): Promise<Resultado & { c
   // Conversación: la que viene o una nueva (titulada con el principio de la pregunta)
   let conversacion = texto(formData, 'conversacion_id');
   if (conversacion && !UUID.test(conversacion)) conversacion = null;
+  let ficha: ContextoFicha | null = null;
   if (!conversacion) {
+    ficha = await leerFicha(supabase, texto(formData, 'contexto_tipo'), texto(formData, 'contexto_id'));
+    const titulo = ficha ? `${ficha.titulo}: ${pregunta}` : pregunta;
     const { data, error } = await supabase.from('agente_conversaciones')
-      .insert({ canal: 'copiloto', titulo: pregunta.slice(0, 80) }).select('id').single();
+      .insert({ canal: 'copiloto', titulo: titulo.slice(0, 80), contexto: ficha as unknown as Record<string, unknown> | null })
+      .select('id').single();
     if (error || !data) return fallo(error ? mensajeError(error) : 'No se pudo empezar la conversación.');
     conversacion = data.id;
+  } else {
+    const { data } = await supabase.from('agente_conversaciones').select('contexto').eq('id', conversacion).maybeSingle();
+    const c = data?.contexto as unknown as ContextoFicha | null;
+    if (c?.tipo && c.id) ficha = c;
   }
 
   const { error: errorPregunta } = await supabase.from('agente_mensajes').insert({ conversacion_id: conversacion, rol: 'user', contenido: pregunta });
@@ -51,10 +95,12 @@ export async function enviarMensaje(formData: FormData): Promise<Resultado & { c
 
   let respuesta: string;
   let herramientas: Record<string, unknown> = {};
+  let propuestas: string[] = [];
   try {
-    const turno = await ejecutarTurno({ supabase, perfil }, historial, guardar);
+    const turno = await ejecutarTurno({ supabase, perfil }, historial, guardar, ficha ? textoPantalla(ficha) : undefined);
     respuesta = turno.respuesta;
-    herramientas = { usadas: turno.herramientasUsadas, propuestas: turno.propuestas };
+    propuestas = turno.propuestas;
+    herramientas = { usadas: turno.herramientasUsadas, propuestas };
   } catch (e) {
     respuesta = `! ${e instanceof Error ? e.message : 'El asistente no ha podido responder.'}`;
     herramientas = { error: true };
@@ -63,8 +109,16 @@ export async function enviarMensaje(formData: FormData): Promise<Resultado & { c
   await supabase.from('agente_mensajes').insert({ conversacion_id: conversacion, rol: 'assistant', contenido: respuesta.slice(0, 20000), herramientas });
   await supabase.from('agente_conversaciones').update({ fecha_ultimo_mensaje: new Date().toISOString() }).eq('id', conversacion);
 
-  revalidatePath('/asistente');
-  return { ok: true, conversacion: conversacion ?? undefined };
+  // Para el panel del copiloto: el texto y las propuestas, sin recargar la página
+  const { data: filas } = propuestas.length
+    ? await supabase.from('agente_registros').select('id, argumentos').in('id', propuestas)
+    : { data: [] };
+  const detalle = ((filas ?? []) as Array<{ id: string; argumentos: Record<string, unknown> | null }>)
+    .map((f) => ({ id: f.id, resumen: String(f.argumentos?.resumen ?? 'Cambio propuesto') }));
+
+  // Desde el copiloto no se recarga la ficha que hay debajo (la respuesta ya va en el resultado)
+  if (texto(formData, 'panel') !== 'copiloto') revalidatePath('/asistente');
+  return { ok: true, conversacion: conversacion ?? undefined, respuesta, propuestas: detalle };
 }
 
 /**

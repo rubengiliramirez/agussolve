@@ -245,6 +245,62 @@ export const HERRAMIENTAS = [
     },
   }),
 
+  definir({
+    nombre: 'ver_empresa',
+    descripcion: 'Ficha de un cliente (empresa) por su id: datos, contactos, oportunidades abiertas, últimos presupuestos y lo que debe.',
+    tipo: 'lectura',
+    roles: CRM,
+    esquema: z.object({ id: z.string().uuid().describe('id de la empresa (de buscar_empresas)') }),
+    async preparar({ supabase }, { id }) {
+      const [e, contactos, oportunidades, presupuestos, facturas] = await Promise.all([
+        supabase.from('empresas').select('*').eq('id', id).maybeSingle(),
+        supabase.from('contactos').select('nombre, apellidos, cargo, email, telefono, es_principal').eq('empresa_id', id).limit(5),
+        supabase.from('oportunidades').select('id, titulo, estado, valor_estimado').eq('empresa_id', id).not('estado', 'in', '(cerrado_ganado,cerrado_perdido)').limit(10),
+        supabase.from('vista_presupuestos').select('numero, estado_visible, total, fecha_emision').eq('empresa_id', id).order('fecha_emision', { ascending: false }).limit(5),
+        supabase.from('vista_facturas').select('codigo, total, pendiente, fecha_vencimiento, estado_cobro').eq('empresa_id', id).in('estado_cobro', ['pendiente', 'parcial', 'vencida']),
+      ]);
+      if (!e.data) throw new ErrorHerramienta('No existe esa empresa o no tienes acceso.');
+      const d = e.data as Record<string, unknown>;
+      const pendientes = facturas.data ?? [];
+      return {
+        id, nombre: d.nombre, cif: d.cif, sector: d.sector, ciudad: d.ciudad, email_facturacion: d.email_facturacion, dias_pago: d.dias_pago,
+        contactos: (contactos.data ?? []).map((c) => ({ nombre: `${c.nombre} ${c.apellidos ?? ''}`.trim(), cargo: c.cargo, email: c.email, telefono: c.telefono, principal: c.es_principal })),
+        oportunidades_abiertas: (oportunidades.data ?? []).map((o) => ({ id: o.id, titulo: o.titulo, fase: ETIQUETAS_ESTADO[o.estado as EstadoOportunidad], valor: importe(o.valor_estimado) })),
+        ultimos_presupuestos: (presupuestos.data ?? []).map((p) => ({ numero: p.numero, estado: p.estado_visible, total: importe(p.total), fecha: fecha(p.fecha_emision) })),
+        facturas_pendientes: pendientes.map((f) => ({ numero: f.codigo, pendiente: importe(f.pendiente), vence: fecha(f.fecha_vencimiento), situacion: f.estado_cobro })),
+        total_pendiente: importe(pendientes.reduce((t, f) => t + Number(f.pendiente), 0)),
+      };
+    },
+  }),
+  definir({
+    nombre: 'ver_factura',
+    descripcion: 'Detalle de una factura por su id o por su número (por ejemplo F2026-0004): cliente, líneas, totales, vencimiento y cobros.',
+    tipo: 'lectura',
+    roles: CRM,
+    esquema: z.object({
+      id: z.string().uuid().optional(),
+      numero: z.string().max(20).optional().describe('Número, p. ej. F2026-0004'),
+    }),
+    async preparar({ supabase }, { id, numero }) {
+      if (!id && !numero) throw new ErrorHerramienta('Indica el id o el número de la factura.');
+      let q = supabase.from('vista_facturas').select('*');
+      q = id ? q.eq('id', id) : q.eq('codigo', limpio(numero).toUpperCase());
+      const { data: f } = await q.maybeSingle();
+      if (!f) throw new ErrorHerramienta('No existe esa factura o no tienes acceso.');
+      const [lineas, cobros] = await Promise.all([
+        supabase.from('factura_lineas').select('tipo_linea, descripcion, cantidad, precio_unitario, porcentaje_impuesto, base').eq('factura_id', f.id).order('orden'),
+        supabase.from('cobros').select('fecha, importe, metodo').eq('factura_id', f.id).order('fecha'),
+      ]);
+      return {
+        numero: f.codigo ?? 'borrador', tipo: f.tipo, cliente: f.empresa_nombre, fecha: fecha(f.fecha_expedicion), vence: fecha(f.fecha_vencimiento),
+        base: importe(f.base_imponible), iva: importe(f.cuota_impuestos), total: importe(f.total), cobrado: importe(f.importe_cobrado),
+        pendiente: importe(f.pendiente), situacion: f.estado_cobro, rectifica_a: f.factura_origen_codigo,
+        lineas: (lineas.data ?? []).filter((l) => l.tipo_linea === 'producto').map((l) => ({ concepto: l.descripcion, cantidad: l.cantidad, precio: importe(l.precio_unitario), iva: `${l.porcentaje_impuesto} %`, importe: importe(l.base) })),
+        cobros: (cobros.data ?? []).map((c) => ({ fecha: fecha(c.fecha), importe: importe(c.importe), forma: c.metodo })),
+      };
+    },
+  }),
+
   // =================================================================== ESCRITURA
   definir({
     nombre: 'crear_tarea',

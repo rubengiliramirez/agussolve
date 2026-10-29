@@ -1,3 +1,5 @@
+import { Copiloto } from '@/components/asistente/Copiloto';
+import { configuracionAgente } from '@/lib/agente/bucle';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -19,7 +21,7 @@ import { fecha, fechaYHora, hoyMadrid, importe } from '@/lib/formato';
 import { svgQr, textoQr } from '@/lib/qr';
 import { sesionActual, tieneRol } from '@/lib/sesion';
 import {
-  AVISO_VERIFACTU, ESTADO_COBRO, ETIQUETAS_TIPO_FACTURA, type Cobro, type FacturaLinea, type FacturaVista, type RecordatorioCobro,
+  ESTADO_COBRO, ETIQUETAS_TIPO_FACTURA, type Cobro, type FacturaLinea, type FacturaVista, type RecordatorioCobro,
 } from '@/types/facturacion';
 import { ETIQUETAS_FORMA_PAGO, type TipoImpuesto } from '@/types/ventas';
 
@@ -215,7 +217,7 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
         </div>
 
         <aside className="space-y-space-lg">
-          {/* Registro tipo Veri*factu (simulado) */}
+          {/* Registro de la factura: QR, huella y huella anterior */}
           {f.estado === 'emitida' ? (
             <Tarjeta>
               <p className="font-label-md text-[13px] font-bold text-primary">Registro de la factura</p>
@@ -235,9 +237,6 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
                 <div><dt className="text-on-surface-variant">Huella</dt><dd className="break-all font-mono text-on-surface">{f.huella}</dd></div>
                 <div><dt className="text-on-surface-variant">Huella anterior</dt><dd className="break-all font-mono text-on-surface-variant">{f.huella_anterior ?? 'Primera factura de la cadena'}</dd></div>
               </dl>
-              <p className="mt-space-sm rounded-lg bg-surface-container-low px-space-sm py-space-sm font-body-sm text-[12px] text-on-surface-variant ring-1 ring-outline-variant">
-                {AVISO_VERIFACTU}
-              </p>
               <Link href="/facturacion/cadena" className="mt-space-sm inline-flex min-h-11 items-center font-label-md text-[13px] font-bold text-secondary hover:underline">
                 Comprobar la cadena →
               </Link>
@@ -375,6 +374,10 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
           {!puedeEditar && <Vacio>Solo lectura: las facturas las gestiona Administración.</Vacio>}
         </aside>
       </div>
+      {configuracionAgente().configurado && (
+        <Copiloto tipo="factura" id={f.id} titulo={`${f.codigo ?? 'Borrador'} · ${f.empresa_nombre}`}
+          sugerencias={['Explícame esta factura', '¿Está cobrada? ¿Cuánto falta?', '¿Qué más nos debe este cliente?']} />
+      )}
     </>
   );
 }

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CabeceraPagina, claseTh, MigasPan, Tarjeta, Vacio } from '@/components/ui';
 import { fechaYHora } from '@/lib/formato';
 import { sesionActual, tieneRol } from '@/lib/sesion';
-import { AVISO_VERIFACTU, type EslabonCadena } from '@/types/facturacion';
+import type { EslabonCadena } from '@/types/facturacion';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,9 +40,6 @@ export default async function CadenaPage() {
         Cada factura emitida guarda una huella calculada con sus datos y con la huella de la anterior, como los
         eslabones de una cadena. Esta página la recalcula ahora mismo: si alguien ha cambiado o borrado una
         factura fuera del CRM, el eslabón aparece roto.
-      </p>
-      <p className="mb-space-lg max-w-3xl rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-[13px] text-on-surface-variant ring-1 ring-outline-variant">
-        {AVISO_VERIFACTU}
       </p>
 
       {error ? (

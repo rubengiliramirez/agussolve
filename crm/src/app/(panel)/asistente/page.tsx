@@ -1,7 +1,6 @@
 import Link from 'next/link';
 
 import { ChatAsistente, type MensajeVista, type PropuestaVista } from '@/components/asistente/ChatAsistente';
-import { AvisoSimulacion } from '@/components/facturacion/Indicador';
 import { CabeceraPagina, claseBotonSec, Vacio } from '@/components/ui';
 import { configuracionAgente } from '@/lib/agente/bucle';
 import { fechaYHora, hora } from '@/lib/formato';
@@ -27,7 +26,7 @@ const SUGERENCIAS: Record<RolUsuario, string[]> = {
  */
 export default async function AsistentePage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const { supabase, perfil } = await sesionActual();
-  const { configurado, modelo } = configuracionAgente();
+  const { configurado } = configuracionAgente();
   const p = await searchParams;
 
   const { data: convRes } = await supabase.from('agente_conversaciones')
@@ -75,10 +74,6 @@ export default async function AsistentePage({ searchParams }: { searchParams: Pr
         </div>
       </CabeceraPagina>
 
-      <AvisoSimulacion>
-        Usa un modelo gratuito de OpenRouter ({modelo}): no le pegues datos personales reales. Solo ve lo que tú puedes ver
-        y, si le pides un cambio, te lo prepara como propuesta para que lo confirmes. Todo queda en el registro.
-      </AvisoSimulacion>
 
       <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-4">
         <aside className="xl:col-span-1" aria-label="Conversaciones anteriores">

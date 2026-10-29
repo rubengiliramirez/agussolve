@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { guardarGasto } from '@/app/actions/finanzas';
+import { configuracionAgente } from '@/lib/agente/bucle';
 import { CamposGasto, type ProveedorOpcion } from '@/components/facturacion/CamposGasto';
 import { Filtros, Indicador } from '@/components/facturacion/Indicador';
 import { FormularioModal } from '@/components/FormularioModal';
@@ -62,7 +63,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
 
   const nueva = (
     <FormularioModal titulo="Nueva factura de proveedor" etiquetaAbrir="Registrar gasto" etiquetaGuardar="Guardar gasto" accion={guardarGasto}>
-      <CamposGasto proveedores={proveedores.filter((x) => x.activo)} />
+      <CamposGasto proveedores={proveedores.filter((x) => x.activo)} lectorIA={configuracionAgente().configurado} />
     </FormularioModal>
   );
 
