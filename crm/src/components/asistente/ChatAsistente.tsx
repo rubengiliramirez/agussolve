@@ -97,7 +97,7 @@ export function ChatAsistente({
 
         {lista.map((m) => (
           <Burbuja key={m.id} rol={m.rol} hora={m.hora}>
-            <p className="whitespace-pre-wrap">{m.contenido}</p>
+            <p className="whitespace-pre-wrap">{conNegritas(m.contenido)}</p>
             {m.propuestas.map((p) => <TarjetaPropuesta key={p.id} propuesta={p} />)}
           </Burbuja>
         ))}
@@ -132,6 +132,16 @@ export function ChatAsistente({
         )}
       </form>
     </div>
+  );
+}
+
+/**
+ * Algunos modelos responden con **negritas** aunque se les pida texto plano:
+ * se pintan como <strong> sin interpretar ningún otro HTML (React escapa el texto).
+ */
+function conNegritas(texto: string): ReactNode[] {
+  return texto.split(/(\*\*[^*\n]+\*\*)/g).map((trozo, i) =>
+    /^\*\*[^*\n]+\*\*$/.test(trozo) ? <strong key={i}>{trozo.slice(2, -2)}</strong> : trozo,
   );
 }
 

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { actualizarEstadoOportunidad } from '@/app/actions/oportunidades';
 import { guardarTarea, registrarInteraccion } from '@/app/actions/crm';
-import { fecha, fechaYHora, hoyMadrid, importe } from '@/lib/formato';
+import { fecha, fechaYHora, horaMadridAISO, hoyMadrid, importe } from '@/lib/formato';
 import { saldoVacaciones } from '@/lib/rrhh';
 import type { sesionActual } from '@/lib/sesion';
 import { ETIQUETAS_ESTADO, type EstadoOportunidad, type RolUsuario } from '@/types/database';
@@ -132,7 +132,7 @@ export const HERRAMIENTAS = [
     async preparar({ supabase, perfil }, { hasta }) {
       let q = supabase.from('tareas').select('titulo, tipo, prioridad, fecha_vencimiento, oportunidad_id')
         .eq('asignado_a', perfil.id).eq('estado', 'pendiente').order('fecha_vencimiento').limit(20);
-      if (hasta) q = q.lte('fecha_vencimiento', `${hasta}T23:59:59`);
+      if (hasta) q = q.lte('fecha_vencimiento', horaMadridAISO(`${hasta}T23:59`)!);
       const { data, error } = await q;
       if (error) throw new ErrorHerramienta('No se pudieron leer tus tareas.');
       const ahora = new Date().toISOString();

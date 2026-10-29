@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Filtros, Indicador } from '@/components/facturacion/Indicador';
 import { CabeceraPagina, ChipEstado, claseTh, MigasPan, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio } from '@/components/ui';
 import { configuracionAgente } from '@/lib/agente/bucle';
-import { fechaYHora, hoyMadrid, plural } from '@/lib/formato';
+import { fechaYHora, horaMadridAISO, hoyMadrid, plural } from '@/lib/formato';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import { ESTADO_REGISTRO_AGENTE, type AgenteRegistro } from '@/types/agente';
 
@@ -34,7 +34,8 @@ export default async function RegistroAgentePage({ searchParams }: { searchParam
   const filtro: Filtro = FILTROS.some((f) => f.valor === p.tipo) ? (p.tipo as Filtro) : '';
   const pagina = paginaDe(p.pagina);
   const desde = (pagina - 1) * POR_PAGINA;
-  const hoy = `${hoyMadrid()}T00:00:00`;
+  // Medianoche de Madrid en UTC (el registro guarda timestamptz)
+  const hoy = horaMadridAISO(`${hoyMadrid()}T00:00`)!;
   const hace7 = new Date(Date.now() - 7 * 86_400_000).toISOString();
 
   let consulta = supabase.from('agente_registros').select('*', { count: 'exact' })
