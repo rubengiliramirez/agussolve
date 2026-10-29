@@ -337,7 +337,7 @@ export function RankingHorizontal({
 
   return (
     <ContenedorGrafico config={config} className="w-full" alto={alto} etiqueta={`${etiquetaSerie} por persona`}>
-      <BarChart data={filas} layout="vertical" margin={{ top: 4, right: 44, bottom: 4, left: 0 }} barCategoryGap={10}
+      <BarChart data={filas} layout="vertical" margin={{ top: 4, right: unidad === 'euros' ? 84 : 44, bottom: 4, left: 0 }} barCategoryGap={10}
         onClick={(e) => {
           const fila = filas[Number(e?.activeTooltipIndex ?? -1)];
           if (fila?.href) router.push(fila.href);

@@ -116,7 +116,17 @@ export async function prepararRecordatorios(soloFactura?: string): Promise<Resul
   const { data: vencidas, error } = await consulta;
   if (error) return fallo(mensajeError(error));
   const facturas = (vencidas ?? []) as Array<Pick<FacturaVista, 'id' | 'codigo' | 'empresa_id' | 'empresa_nombre' | 'pendiente' | 'fecha_vencimiento' | 'dias_vencida' | 'receptor'>>;
-  if (facturas.length === 0) return { ok: true, mensaje: 'No hay facturas vencidas: nada que preparar.' };
+  // Los recordatorios sin enviar de facturas que ya no están vencidas (cobradas o anuladas) sobran
+  if (!soloFactura) {
+    const { data: preparados } = await supabase.from('recordatorios_cobro').select('id, factura_id').eq('estado', 'preparado');
+    const vencidasIds = new Set(facturas.map((f) => f.id));
+    const sobran = ((preparados ?? []) as Array<{ id: string; factura_id: string }>).filter((r) => !vencidasIds.has(r.factura_id)).map((r) => r.id);
+    if (sobran.length) await supabase.from('recordatorios_cobro').update({ estado: 'cancelado' }).in('id', sobran);
+  }
+  if (facturas.length === 0) {
+    revalidatePath('/facturacion/cobros');
+    return { ok: true, mensaje: 'No hay facturas vencidas: nada que preparar.' };
+  }
 
   const ids = facturas.map((f) => f.id);
   const empresas = [...new Set(facturas.map((f) => f.empresa_id))];

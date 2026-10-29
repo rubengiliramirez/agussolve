@@ -39,6 +39,7 @@ const SECCIONES_VENTAS: Seccion[] = [
   { href: '/ventas',           titulo: 'Presupuestos', Icono: IconoPresupuesto },
   { href: '/ventas/pedidos',   titulo: 'Pedidos',      Icono: IconoPedido },
   { href: '/ventas/productos', titulo: 'Productos',    Icono: IconoCatalogo },
+  { href: '/ventas/informes',  titulo: 'Informes',     Icono: IconoInformes },
 ];
 
 /** Módulo de Facturación y finanzas. */
@@ -50,6 +51,7 @@ const SECCIONES_FACTURACION: Seccion[] = [
   { href: '/facturacion/suscripciones', titulo: 'Suscripciones',         Icono: IconoSuscripcion },
   { href: '/facturacion/gastos',        titulo: 'Gastos',                Icono: IconoGasto, roles: ADMINISTRACION },
   { href: '/facturacion/proveedores',   titulo: 'Proveedores',           Icono: IconoProveedor, roles: ADMINISTRACION },
+  { href: '/facturacion/informes',      titulo: 'Informes y exportar',   Icono: IconoInformes, roles: ADMINISTRACION },
   { href: '/facturacion/cadena',        titulo: 'Registro de facturas',  Icono: IconoCadena },
   { href: '/facturacion/ajustes',       titulo: 'Ajustes',               Icono: IconoAjustes },
 ];

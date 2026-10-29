@@ -396,6 +396,29 @@ export interface Database {
       vista_presupuestos: { Row: PresupuestoVista };
       vista_pedidos: { Row: PedidoVista };
       vista_facturas: { Row: FacturaVista };
+      // Informes (migración 019)
+      vista_informe_facturas: {
+        Row: {
+          id: string; codigo: string; tipo: string; fecha_expedicion: string; mes: string; anio: number; trimestre: number;
+          empresa_id: string; empresa_nombre: string; comercial_id: string | null; comercial_nombre: string | null;
+          base_imponible: number; cuota_impuestos: number; total: number; importe_cobrado: number;
+        };
+      };
+      vista_informe_embudo: {
+        Row: {
+          id: string; numero: string | null; fecha_emision: string; anio: number; comercial_id: string | null; comercial_nombre: string | null;
+          estado: string; total: number; enviado: boolean; aceptado: boolean; facturado: number; cobrado: number;
+        };
+      };
+      vista_antiguedad_deuda: {
+        Row: {
+          id: string; codigo: string; empresa_id: string; empresa_nombre: string; fecha_vencimiento: string;
+          pendiente: number; dias: number; tramo: 'al_dia' | '1_30' | '31_60' | '61_90' | 'mas_90';
+        };
+      };
+      vista_iva_trimestral: {
+        Row: { tipo: 'repercutido' | 'soportado'; anio: number; trimestre: number; porcentaje: number | null; base: number; cuota: number; retencion: number };
+      };
       vista_sugerencias_conciliacion: {
         Row: {
           movimiento_id: string; fecha: string; concepto: string; importe: number;

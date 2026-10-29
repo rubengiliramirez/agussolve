@@ -262,3 +262,54 @@ export function MotivosPerdida({ filas }: { filas: Array<{ motivo: string; veces
     </ContenedorGrafico>
   );
 }
+
+// ------------------------------------------------- ingresos y gastos por mes (fase 6)
+const CONFIG_RESULTADO: ConfigGrafico = {
+  ingresos: { etiqueta: 'Ventas', color: '#0d9c7f' },
+  gastos: { etiqueta: 'Gastos', color: '#256abf' },
+};
+
+/** Ventas y gastos de cada mes (base imponible, sin IVA), en barras agrupadas. */
+export function IngresosGastos({
+  datos,
+}: { datos: Array<{ etiqueta: string; titulo: string; ingresos: number; gastos: number }> }) {
+  const animar = useAnimar();
+  return (
+    <ContenedorGrafico config={CONFIG_RESULTADO} className="h-[240px]" etiqueta="Ventas y gastos de cada mes, sin IVA">
+      <BarChart data={datos} margin={{ top: 8, right: 8, bottom: 0, left: -6 }} barGap={2}>
+        <CartesianGrid vertical={false} />
+        <XAxis dataKey="etiqueta" tickLine={false} axisLine={false} tickMargin={10} tick={TICK} />
+        <YAxis tickLine={false} axisLine={false} width={56} tick={TICK} tickFormatter={(v: number) => formatearCompacto(v, 'euros')} />
+        <Tooltip
+          cursor={CURSOR}
+          content={(p) => (
+            <ContenidoTooltip {...p} config={CONFIG_RESULTADO} unidad="euros" claveTitulo="titulo"
+              extra={(d) => [{ nombre: 'Resultado', valor: formatear(Number(d.ingresos ?? 0) - Number(d.gastos ?? 0), 'euros') }]} />
+          )}
+        />
+        {(['ingresos', 'gastos'] as const).map((k) => (
+          <Bar key={k} dataKey={k} fill={`var(--color-${k})`} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={animar} />
+        ))}
+      </BarChart>
+    </ContenedorGrafico>
+  );
+}
+
+/** Leyenda de los gráficos de dos series (con el mismo color que las barras). */
+export function LeyendaSeries({ series }: { series: Array<{ etiqueta: string; color: string }> }) {
+  return (
+    <ul className="flex flex-wrap gap-space-md font-body-sm text-[12px] text-on-surface-variant">
+      {series.map((s) => (
+        <li key={s.etiqueta} className="flex items-center gap-1.5">
+          <span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
+          {s.etiqueta}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Leyenda de «Ventas y gastos» (componente, no constante: este archivo es de cliente). */
+export function LeyendaResultado() {
+  return <LeyendaSeries series={Object.values(CONFIG_RESULTADO).map(({ etiqueta, color }) => ({ etiqueta, color }))} />;
+}

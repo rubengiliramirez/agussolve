@@ -7,7 +7,7 @@ import { CabeceraPagina, Chip, claseTh, Tarjeta, TituloSeccion, Vacio } from '@/
 import { AVISO_CORREO, enlaceCorreo, nivelRecordatorio, NIVELES_RECORDATORIO } from '@/lib/finanzas';
 import { fecha, fechaYHora, hoyMadrid, importe, plural } from '@/lib/formato';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
-import type { Cobro, FacturaVista, RecordatorioCobro } from '@/types/facturacion';
+import { ESTADO_COBRO, type Cobro, type FacturaVista, type RecordatorioCobro } from '@/types/facturacion';
 import { ETIQUETAS_FORMA_PAGO } from '@/types/ventas';
 
 export const dynamic = 'force-dynamic';
@@ -54,7 +54,10 @@ export default async function CobrosPage() {
     f ? ((f.receptor as Record<string, string | null> | null)?.email ?? correoEmpresa.get(f.empresa_id) ?? null) : null;
 
   const vencidas = pendientes.filter((f) => f.estado_cobro === 'vencida');
-  const porEnviar = recordatorios.filter((r) => r.estado === 'preparado');
+  // Un recordatorio solo tiene sentido si su factura sigue vencida; si ya se cobró o se anuló, sobra
+  const preparados = recordatorios.filter((r) => r.estado === 'preparado');
+  const porEnviar = preparados.filter((r) => facturas.get(r.factura_id)?.estado_cobro === 'vencida');
+  const sobran = preparados.filter((r) => facturas.get(r.factura_id)?.estado_cobro !== 'vencida');
   const ultimoDe = (facturaId: string) => recordatorios.find((r) => r.factura_id === facturaId && r.estado !== 'cancelado');
   const suma = (lista: Pendiente[]) => lista.reduce((s, f) => s + Number(f.pendiente), 0);
 
@@ -127,6 +130,28 @@ export default async function CobrosPage() {
               );
             })}
           </ul>
+        )}
+
+        {sobran.length > 0 && (
+          <div className="mt-space-md rounded-lg bg-surface-container-low p-space-md ring-1 ring-outline-variant">
+            <p className="font-body-sm text-[13px] font-semibold text-on-surface">
+              {plural(sobran.length, 'recordatorio ya no hace falta', 'recordatorios ya no hacen falta')}: la factura se ha cobrado o se ha anulado.
+            </p>
+            <ul className="mt-space-sm space-y-space-sm">
+              {sobran.map((r) => {
+                const f = facturas.get(r.factura_id);
+                return (
+                  <li key={r.id} className="flex flex-wrap items-center gap-space-sm font-body-sm text-[13px]">
+                    <Link href={`/facturacion/facturas/${r.factura_id}`} className="font-bold text-secondary hover:underline">{f?.codigo}</Link>
+                    <span className="text-on-surface-variant">{f?.empresa_nombre} · nivel {r.nivel} · {f ? ESTADO_COBRO[f.estado_cobro].titulo.toLowerCase() : ''}</span>
+                    {puedeEditar && (
+                      <BotonAccion variante="texto" texto="Descartar" textoPendiente="Descartando…" accion={marcarRecordatorio.bind(null, r.id, 'cancelado')} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
       </section>
 

@@ -77,9 +77,10 @@ export function CamposSuscripcion({
           <input id="cantidad" name="cantidad" type="number" inputMode="decimal" min="0.001" step="0.001" required
             defaultValue={suscripcion?.cantidad ?? 1} className={`${claseInput} text-right tabular-nums`} />
         </Campo>
-        <Campo etiqueta="Precio por periodo (€) *" nombre="precio">
+        <Campo etiqueta="Precio (€) *" nombre="precio">
           <input ref={precio} id="precio" name="precio" type="number" inputMode="decimal" min="0" step="0.01" required
             defaultValue={suscripcion?.precio ?? ''} className={`${claseInput} text-right tabular-nums`} />
+          <span className="block font-body-sm text-[12px] text-on-surface-variant">Por periodo, sin IVA.</span>
         </Campo>
         <Campo etiqueta="IVA *" nombre="tipo_impuesto_id">
           <select ref={impuesto} id="tipo_impuesto_id" name="tipo_impuesto_id" required defaultValue={suscripcion?.tipo_impuesto_id ?? porDefecto} className={claseInput}>
