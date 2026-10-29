@@ -4,19 +4,22 @@ import { notFound } from 'next/navigation';
 import {
   crearRectificativa, eliminarBorrador, emitirFactura, guardarFactura, guardarLineaFactura, quitarLineaFactura,
 } from '@/app/actions/facturacion';
+import { marcarRecordatorio, prepararRecordatorios, quitarCobro, registrarCobro } from '@/app/actions/finanzas';
 import { CamposFactura } from '@/components/facturacion/CamposFactura';
 import { FormularioModal } from '@/components/FormularioModal';
+import { MenuAcciones } from '@/components/MenuAcciones';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { CamposLinea, type ProductoOpcion } from '@/components/ventas/CamposLinea';
 import { BarraEstados, TablaLineas } from '@/components/ventas/documento';
 import {
   CabeceraPagina, Campo, ChipEstado, claseInput, claseTh, MigasPan, Tarjeta, TituloSeccion, Vacio,
 } from '@/components/ui';
-import { fecha, fechaYHora, importe } from '@/lib/formato';
+import { enlaceCorreo, NIVELES_RECORDATORIO } from '@/lib/finanzas';
+import { fecha, fechaYHora, hoyMadrid, importe } from '@/lib/formato';
 import { svgQr, textoQr } from '@/lib/qr';
 import { sesionActual, tieneRol } from '@/lib/sesion';
 import {
-  AVISO_VERIFACTU, ESTADO_COBRO, ETIQUETAS_TIPO_FACTURA, type Cobro, type FacturaLinea, type FacturaVista,
+  AVISO_VERIFACTU, ESTADO_COBRO, ETIQUETAS_TIPO_FACTURA, type Cobro, type FacturaLinea, type FacturaVista, type RecordatorioCobro,
 } from '@/types/facturacion';
 import { ETIQUETAS_FORMA_PAGO, type TipoImpuesto } from '@/types/ventas';
 
@@ -34,13 +37,14 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
   const borrador = f.estado === 'borrador';
   const editable = puedeEditar && borrador;
 
-  const [lineasRes, cobrosRes, derivadasRes, pedidoRes, productosRes, impuestosRes] = await Promise.all([
+  const [lineasRes, cobrosRes, derivadasRes, pedidoRes, productosRes, impuestosRes, recordatoriosRes] = await Promise.all([
     supabase.from('factura_lineas').select('*').eq('factura_id', id).order('orden').order('fecha_creacion'),
     supabase.from('cobros').select('*').eq('factura_id', id).order('fecha'),
     supabase.from('vista_facturas').select('id, codigo, tipo, estado, total').eq('factura_origen_id', id).order('fecha_creacion'),
     f.pedido_id ? supabase.from('pedidos_venta').select('id, numero').eq('id', f.pedido_id).maybeSingle() : Promise.resolve({ data: null }),
     editable ? supabase.from('servicios').select('id, codigo, nombre, descripcion, precio_base, unidad, tipo_impuesto_id').eq('activo', true).order('nombre') : Promise.resolve({ data: [] }),
     editable ? supabase.from('tipos_impuesto').select('*').eq('activo', true).order('porcentaje', { ascending: false }) : Promise.resolve({ data: [] }),
+    supabase.from('recordatorios_cobro').select('*').eq('factura_id', id).order('nivel'),
   ]);
   const lineas = (lineasRes.data ?? []) as FacturaLinea[];
   const cobros = (cobrosRes.data ?? []) as Cobro[];
@@ -48,6 +52,11 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
   const pedido = pedidoRes.data as { id: string; numero: string } | null;
   const productos = (productosRes.data ?? []) as ProductoOpcion[];
   const impuestos = (impuestosRes.data ?? []) as TipoImpuesto[];
+  const recordatorios = (recordatoriosRes.data ?? []) as RecordatorioCobro[];
+  const devolucion = Number(f.total) < 0;
+  // Se puede cobrar (o devolver) lo que falta, salvo si está anulada
+  const cobrable = puedeEditar && f.estado === 'emitida' && f.estado_cobro !== 'anulada' && Number(f.pendiente) !== 0;
+  const correoCliente = ((f.receptor ?? {}) as Record<string, string | null>).email ?? null;
 
   const titulo = f.codigo ?? `Borrador de ${ETIQUETAS_TIPO_FACTURA[f.tipo].toLowerCase()}`;
   const esAbono = f.tipo === 'abono';
@@ -56,15 +65,22 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
   const pasoActual = borrador ? 0 : f.estado_cobro === 'cobrada' || f.estado_cobro === 'devuelta' ? 2 : 1;
   const receptor = (f.receptor ?? {}) as Record<string, string | null>;
 
+  // El verbo dice qué se emite: factura, rectificativa o abono
+  const queSeEmite = f.tipo === 'ordinaria' ? 'factura' : f.tipo === 'abono' ? 'abono' : 'rectificativa';
+  const textoEmitir = `Emitir ${queSeEmite}`;
+  const avisoEmitir = f.tipo === 'ordinaria'
+    ? `Se le pondrá el siguiente número de la serie F y quedará registrada con su huella. Después ya no se podrá modificar ni borrar: para corregirla habrá que hacer una rectificativa. ¿Emitimos la factura de ${f.empresa_nombre} por ${importe(f.total)}?`
+    : `Se le pondrá el siguiente número de la serie R y quedará registrada con su huella. ${f.tipo === 'abono' ? `${f.factura_origen_codigo} quedará anulada. ` : ''}Después ya no se podrá modificar ni borrar. ¿Emitimos ${f.tipo === 'abono' ? 'el abono' : 'la rectificativa'} de ${f.empresa_nombre} por ${importe(f.total)}?`;
+
   const principal = borrador ? (
     editable ? (
       <BotonAccion
         variante="principal"
-        texto="Emitir factura"
+        texto={textoEmitir}
         textoPendiente="Emitiendo…"
         accion={emitirFactura.bind(null, f.id)}
-        confirmar={`Se le pondrá el siguiente número de la serie ${f.tipo === 'ordinaria' ? 'F' : 'R'} y quedará registrada con su huella. Después ya no se podrá modificar ni borrar: para corregirla habrá que hacer una rectificativa. ¿Emitimos la factura de ${f.empresa_nombre} por ${importe(f.total)}?`}
-        textoConfirmar="Emitir factura"
+        confirmar={avisoEmitir}
+        textoConfirmar={textoEmitir}
       />
     ) : null
   ) : (
@@ -86,18 +102,14 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
       <div className="mb-space-lg flex flex-wrap items-center justify-between gap-space-sm">
         <BarraEstados pasos={pasos} actual={Math.min(pasoActual, pasos.length - 1)} />
         {puedeEditar && (borrador || rectificable) && (
-          <details className="relative">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
-              Más acciones ▾
-            </summary>
-            <div className="absolute right-0 z-20 mt-1 flex w-80 flex-col items-stretch gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-flyout">
+          <MenuAcciones>
               {borrador && (
                 <>
                   <a href={`/api/facturas/${f.id}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
                     Vista previa del PDF
                   </a>
                   <BotonAccion
-                    texto="Eliminar borrador" textoPendiente="Eliminando…" peligroso
+                    texto="Eliminar borrador" textoPendiente="Eliminando…" peligroso irAlTerminar
                     accion={eliminarBorrador.bind(null, f.id)}
                     confirmar={`¿Eliminar este borrador de ${f.empresa_nombre}? Las líneas se borran con él. No se puede deshacer.`}
                     textoConfirmar="Eliminar borrador"
@@ -131,8 +143,7 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
                   </FormularioModal>
                 </>
               )}
-            </div>
-          </details>
+            </MenuAcciones>
         )}
       </div>
 
@@ -259,13 +270,88 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
                   <thead><tr className="text-left"><th scope="col" className={claseTh}>Fecha</th><th scope="col" className={`${claseTh} text-right`}>Importe</th></tr></thead>
                   <tbody>
                     {cobros.map((c) => (
-                      <tr key={c.id} className="border-t border-surface-container-high/40">
-                        <td className="py-1 pr-space-md font-body-sm text-[13px] tabular-nums">{fecha(c.fecha)}<span className="block text-[11px] text-on-surface-variant">{ETIQUETAS_FORMA_PAGO[c.metodo]}{c.movimiento_banco_id ? ' · conciliado' : ''}</span></td>
+                      <tr key={c.id} className="border-t border-surface-container-high/40 align-top">
+                        <td className="py-1 pr-space-md font-body-sm text-[13px] tabular-nums">
+                          {fecha(c.fecha)}
+                          <span className="block text-[11px] text-on-surface-variant">{ETIQUETAS_FORMA_PAGO[c.metodo]}{c.movimiento_banco_id ? ' · desde el banco' : ''}{c.referencia ? ` · ${c.referencia}` : ''}</span>
+                          {puedeEditar && !c.movimiento_banco_id && (
+                            <BotonAccion variante="texto" texto="Quitar" textoPendiente="Quitando…" accion={quitarCobro.bind(null, c.id, f.id)}
+                              confirmar={`¿Quitar el ${devolucion ? 'movimiento' : 'cobro'} de ${importe(c.importe)} del ${fecha(c.fecha)}? Úsalo solo si se apuntó por error.`}
+                              textoConfirmar="Quitar" />
+                          )}
+                        </td>
                         <td className="py-1 text-right font-body-sm text-[13px] tabular-nums">{importe(c.importe)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              )}
+              {cobrable && (
+                <div className="mt-space-md">
+                  <FormularioModal
+                    titulo={`${devolucion ? 'Registrar devolución' : 'Registrar cobro'} de ${f.codigo}`}
+                    etiquetaAbrir={devolucion ? 'Registrar devolución' : 'Registrar cobro'}
+                    etiquetaGuardar={devolucion ? 'Registrar devolución' : 'Registrar cobro'}
+                    accion={registrarCobro}
+                  >
+                    <input type="hidden" name="factura_id" value={f.id} />
+                    <p className="font-body-sm text-[13px] text-on-surface-variant">
+                      {devolucion
+                        ? `Dinero devuelto al cliente. Quedan ${importe(Math.abs(Number(f.pendiente)))} por devolver.`
+                        : `Quedan ${importe(f.pendiente)} por cobrar. Si el cobro está en el extracto del banco, mejor concílialo desde Banco.`}
+                    </p>
+                    <div className="grid grid-cols-1 gap-space-md sm:grid-cols-3">
+                      <Campo etiqueta="Importe (€) *" nombre="importe">
+                        <input id="importe" name="importe" type="number" inputMode="decimal" min="0.01" step="0.01" required
+                          max={Math.abs(Number(f.pendiente))} defaultValue={Math.abs(Number(f.pendiente))} className={`${claseInput} text-right tabular-nums`} />
+                      </Campo>
+                      <Campo etiqueta="Fecha *" nombre="fecha">
+                        <input id="fecha" name="fecha" type="date" required max={hoyMadrid()} defaultValue={hoyMadrid()} className={claseInput} />
+                      </Campo>
+                      <Campo etiqueta="Cómo" nombre="metodo">
+                        <select id="metodo" name="metodo" defaultValue={f.forma_pago} className={claseInput}>
+                          {Object.entries(ETIQUETAS_FORMA_PAGO).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                        </select>
+                      </Campo>
+                    </div>
+                    <Campo etiqueta="Referencia" nombre="referencia">
+                      <input id="referencia" name="referencia" maxLength={200} className={claseInput} placeholder="N.º de recibo, últimos dígitos de la tarjeta…" />
+                    </Campo>
+                  </FormularioModal>
+                </div>
+              )}
+            </Tarjeta>
+          )}
+
+          {/* Recobro: recordatorios de esta factura */}
+          {(recordatorios.length > 0 || f.estado_cobro === 'vencida') && (
+            <Tarjeta>
+              <p className="font-label-md text-[13px] font-bold text-primary">Recordatorios de pago</p>
+              {recordatorios.length === 0 ? (
+                <p className="mt-space-sm font-body-sm text-[13px] text-on-surface-variant">Todavía no se ha preparado ninguno.</p>
+              ) : (
+                <ul className="mt-space-sm space-y-space-sm font-body-sm text-[13px]">
+                  {recordatorios.map((r) => (
+                    <li key={r.id}>
+                      <span className="font-semibold text-on-surface">Nivel {r.nivel} · {NIVELES_RECORDATORIO[r.nivel].titulo}</span>
+                      <span className="block text-on-surface-variant">
+                        {r.estado === 'preparado' ? `Preparado el ${fecha(r.fecha_creacion)}, por enviar`
+                          : r.estado === 'marcado_enviado' ? `✓ Enviado el ${fecha(r.marcado_enviado_en)}` : 'Descartado'}
+                      </span>
+                      {puedeEditar && r.estado === 'preparado' && (
+                        <span className="mt-1 flex flex-wrap items-start gap-space-sm">
+                          <a href={enlaceCorreo(correoCliente, r.asunto, r.cuerpo)} className="inline-flex min-h-11 items-center font-bold text-secondary underline">Preparar correo</a>
+                          <BotonAccion variante="texto" texto="Marcar como enviado" accion={marcarRecordatorio.bind(null, r.id, 'marcado_enviado')} />
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {puedeEditar && f.estado_cobro === 'vencida' && !recordatorios.some((r) => r.estado === 'preparado') && (
+                <div className="mt-space-sm">
+                  <BotonAccion texto="Preparar recordatorio" textoPendiente="Preparando…" accion={prepararRecordatorios.bind(null, f.id)} />
+                </div>
               )}
             </Tarjeta>
           )}

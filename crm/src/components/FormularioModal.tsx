@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { CredencialesAcceso } from '@/components/CredencialesAcceso';
 import { claseBoton, claseBotonSec } from '@/components/ui';
@@ -34,6 +35,13 @@ export function FormularioModal({
   const idTitulo = useId();
   const dialogo = useRef<HTMLDivElement>(null);
   const disparador = useRef<HTMLButtonElement>(null);
+
+  function abrir() {
+    // Si se abre desde «Más acciones», el menú se cierra para no quedar detrás
+    const menu = disparador.current?.closest('details');
+    if (menu) menu.open = false;
+    setAbierto(true);
+  }
 
   function cerrar() {
     setAbierto(false);
@@ -102,7 +110,10 @@ export function FormularioModal({
     document.addEventListener('keydown', alPulsar);
     return () => {
       document.removeEventListener('keydown', alPulsar);
-      boton?.focus();
+      // El foco vuelve al botón que lo abrió (o al menú, si el botón quedó oculto dentro)
+      const menu = boton?.closest('details');
+      if (menu && !menu.open) menu.querySelector('summary')?.focus();
+      else boton?.focus();
     };
   }, [abierto]);
 
@@ -111,14 +122,14 @@ export function FormularioModal({
       <button
         ref={disparador}
         type="button"
-        onClick={() => setAbierto(true)}
+        onClick={abrir}
         aria-haspopup="dialog"
         className={variante === 'principal' ? claseBoton : claseBotonSec}
       >
         {etiquetaAbrir}
       </button>
 
-      {abierto && (
+      {abierto && createPortal(
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-inverse-surface/40 p-space-md">
           <div
             ref={dialogo}
@@ -162,7 +173,8 @@ export function FormularioModal({
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

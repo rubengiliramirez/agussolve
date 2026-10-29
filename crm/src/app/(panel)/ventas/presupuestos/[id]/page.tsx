@@ -10,6 +10,7 @@ import {
 import { CamposInteraccion } from '@/components/CamposInteraccion';
 import { CamposTarea } from '@/components/CamposTarea';
 import { FormularioModal } from '@/components/FormularioModal';
+import { MenuAcciones } from '@/components/MenuAcciones';
 import { BotonAccion, EnlaceCliente } from '@/components/ventas/acciones-cliente';
 import { CamposLinea, type ProductoOpcion } from '@/components/ventas/CamposLinea';
 import { CamposPresupuesto } from '@/components/ventas/CamposPresupuesto';
@@ -129,11 +130,7 @@ export default async function FichaPresupuestoPage({ params }: { params: Promise
         </a>
         {/* Acciones secundarias y peligrosas, separadas de la principal */}
         {puedeEditar && !['aceptado', 'cancelado'].includes(estado) && (
-          <details className="relative">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
-              Más acciones ▾
-            </summary>
-            <div className="absolute right-0 z-20 mt-1 flex w-80 flex-col items-stretch gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-flyout">
+          <MenuAcciones>
               {estado === 'enviado' && (
                 <FormularioModal titulo={`Rechazado por el cliente: ${pr.numero}`} etiquetaAbrir="Marcar como rechazado" etiquetaGuardar="Marcar como rechazado" accion={rechazarPresupuesto} variante="secundario">
                   <input type="hidden" name="id" value={pr.id} />
@@ -164,8 +161,7 @@ export default async function FichaPresupuestoPage({ params }: { params: Promise
                   textoConfirmar="Cancelar presupuesto"
                 />
               )}
-            </div>
-          </details>
+            </MenuAcciones>
         )}
         </div>
       </div>

@@ -2,11 +2,12 @@ import Link from 'next/link';
 
 import { crearFactura } from '@/app/actions/facturacion';
 import { CamposFactura } from '@/components/facturacion/CamposFactura';
+import { Indicador } from '@/components/facturacion/Indicador';
 import { FormularioModal } from '@/components/FormularioModal';
 import {
   CabeceraPagina, ChipEstado, claseInput, claseTh, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio,
 } from '@/components/ui';
-import { fecha, hoyMadrid, importe } from '@/lib/formato';
+import { fecha, hoyMadrid, importe, plural } from '@/lib/formato';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import { ESTADO_COBRO, type FacturaVista } from '@/types/facturacion';
 
@@ -93,8 +94,8 @@ export default async function FacturasPage({
 
       <section aria-label="Resumen" className="mb-space-lg grid grid-cols-2 gap-space-md lg:grid-cols-4">
         <Indicador href={enlace('borrador')} valor={String(borradores)} titulo="Borradores por emitir" nota="Revísalos y emítelos" />
-        <Indicador href={enlace('pendiente')} valor={importe(suma(porCobrar, 'pendiente'))} titulo="Pendiente de cobro" nota={`${porCobrar.length} facturas`} />
-        <Indicador href={enlace('vencida')} valor={importe(suma(vencidas, 'pendiente'))} titulo="Vencido" nota={`${vencidas.length} facturas · reclámalas`} aviso={vencidas.length > 0} />
+        <Indicador href={enlace('pendiente')} valor={importe(suma(porCobrar, 'pendiente'))} titulo="Pendiente de cobro" nota={plural(porCobrar.length, 'factura')} />
+        <Indicador href={enlace('vencida')} valor={importe(suma(vencidas, 'pendiente'))} titulo="Vencido" nota={`${plural(vencidas.length, 'factura')} · reclámalas`} aviso={vencidas.length > 0} />
         <Indicador
           href={enlace()}
           valor={importe(esteMes)}
@@ -188,21 +189,5 @@ export default async function FacturasPage({
 
       <Paginacion ruta="/facturacion" pagina={pagina} total={total} extra={{ q: busqueda || undefined, estado: filtro || undefined }} />
     </>
-  );
-}
-
-function Indicador({ href, valor, titulo, nota, aviso = false }: {
-  href: string; valor: string; titulo: string; nota: string; aviso?: boolean;
-}) {
-  return (
-    <Link href={href} className="group rounded-xl">
-      <Tarjeta className={`h-full transition-shadow group-hover:shadow-tier-2 ${aviso ? 'ring-2 ring-error/40' : ''}`}>
-        <p className={`font-headline-sm text-[22px] font-bold tabular-nums ${aviso ? 'text-error' : 'text-primary'}`}>
-          {aviso ? '! ' : ''}{valor}
-        </p>
-        <p className="mt-1 font-label-md text-[13px] font-bold text-on-surface">{titulo}</p>
-        <p className="font-body-sm text-[12px] text-on-surface-variant">{nota} →</p>
-      </Tarjeta>
-    </Link>
   );
 }

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { facturarPedido } from '@/app/actions/facturacion';
 import { cambiarEstadoPedido, guardarPedido } from '@/app/actions/ventas';
 import { FormularioModal } from '@/components/FormularioModal';
+import { MenuAcciones } from '@/components/MenuAcciones';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { BarraEstados, TablaLineas } from '@/components/ventas/documento';
 import {
@@ -66,11 +67,7 @@ export default async function FichaPedidoPage({ params }: { params: Promise<{ id
           : <BarraEstados pasos={['Confirmado', 'En curso', 'Completado']} actual={pasoActual} />}
 
         {puedeEditar && abierto && (
-          <details className="relative">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
-              Más acciones ▾
-            </summary>
-            <div className="absolute right-0 z-20 mt-1 flex w-80 flex-col items-stretch gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-flyout">
+          <MenuAcciones>
               <FormularioModal titulo={`Editar ${pv.numero}`} etiquetaAbrir="Cambiar entrega o notas" etiquetaGuardar="Guardar pedido" accion={guardarPedido} variante="secundario">
                 <input type="hidden" name="id" value={pv.id} />
                 <Campo etiqueta="Entrega prevista" nombre="fecha_entrega_prevista">
@@ -86,8 +83,7 @@ export default async function FichaPedidoPage({ params }: { params: Promise<{ id
                 confirmar={`¿Cancelar ${pv.numero} de ${pv.empresa_nombre}? Si ya tiene facturas, antes hay que emitir un abono. No se puede deshacer.`}
                 textoConfirmar="Cancelar pedido"
               />
-            </div>
-          </details>
+            </MenuAcciones>
         )}
       </div>
 

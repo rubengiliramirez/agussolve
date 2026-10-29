@@ -184,3 +184,8 @@ export function enlaceWhatsApp(telefono: string | null | undefined, mensaje: str
   const conPrefijo = limpio.length === 9 ? `34${limpio}` : limpio;
   return `https://wa.me/${conPrefijo}?text=${encodeURIComponent(mensaje)}`;
 }
+
+/** «1 factura», «3 facturas» (ficha 18: textos bien escritos también con números). */
+export function plural(n: number, singular: string, enPlural = `${singular}s`): string {
+  return `${n} ${n === 1 ? singular : enPlural}`;
+}

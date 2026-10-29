@@ -396,6 +396,12 @@ export interface Database {
       vista_presupuestos: { Row: PresupuestoVista };
       vista_pedidos: { Row: PedidoVista };
       vista_facturas: { Row: FacturaVista };
+      vista_sugerencias_conciliacion: {
+        Row: {
+          movimiento_id: string; fecha: string; concepto: string; importe: number;
+          factura_id: string; codigo: string; empresa_nombre: string; pendiente: number; puntuacion: number;
+        };
+      };
     };
     Functions: {
       contratar_candidato: {

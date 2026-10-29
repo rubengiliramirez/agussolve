@@ -9,7 +9,7 @@ import {
   IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
   IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoPrimerDia, IconoReloj, IconoSeleccion,
   IconoAjustes, IconoCadena, IconoInformes, IconoModuloFacturacion, IconoPedido, IconoPipeline, IconoPresupuesto,
-  IconoResumen,
+  IconoResumen, IconoCobro, IconoBanco, IconoSuscripcion, IconoGasto, IconoProveedor,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
 import { ETIQUETAS_ROL, moduloDeRuta, puedeAbrirModulo } from '@/lib/roles';
@@ -19,6 +19,8 @@ interface Seccion {
   href: string;
   titulo: string;
   Icono: ComponentType<SVGProps<SVGSVGElement>>;
+  /** Si solo la ven algunos roles (lo demás lo vuelve a filtrar RLS). */
+  roles?: RolUsuario[];
 }
 
 /** Módulo de Oportunidades (todo lo que ya existía). */
@@ -40,10 +42,16 @@ const SECCIONES_VENTAS: Seccion[] = [
 ];
 
 /** Módulo de Facturación y finanzas. */
+const ADMINISTRACION: RolUsuario[] = ['admin', 'administracion'];
 const SECCIONES_FACTURACION: Seccion[] = [
-  { href: '/facturacion',         titulo: 'Facturas',              Icono: IconoModuloFacturacion },
-  { href: '/facturacion/cadena',  titulo: 'Registro de facturas',  Icono: IconoCadena },
-  { href: '/facturacion/ajustes', titulo: 'Ajustes',               Icono: IconoAjustes },
+  { href: '/facturacion',               titulo: 'Facturas',              Icono: IconoModuloFacturacion },
+  { href: '/facturacion/cobros',        titulo: 'Cobros y recobro',      Icono: IconoCobro },
+  { href: '/facturacion/banco',         titulo: 'Banco',                 Icono: IconoBanco, roles: ADMINISTRACION },
+  { href: '/facturacion/suscripciones', titulo: 'Suscripciones',         Icono: IconoSuscripcion },
+  { href: '/facturacion/gastos',        titulo: 'Gastos',                Icono: IconoGasto, roles: ADMINISTRACION },
+  { href: '/facturacion/proveedores',   titulo: 'Proveedores',           Icono: IconoProveedor, roles: ADMINISTRACION },
+  { href: '/facturacion/cadena',        titulo: 'Registro de facturas',  Icono: IconoCadena },
+  { href: '/facturacion/ajustes',       titulo: 'Ajustes',               Icono: IconoAjustes },
 ];
 
 /** Módulo de RRHH para quien lo gestiona (admin o rrhh): todo el equipo. */
@@ -158,7 +166,7 @@ export function Sidebar({ nombre, email, rol }: Props) {
 
         {/* Navegación */}
         <nav className="flex flex-1 flex-col gap-1 px-2">
-          {SECCIONES.map(({ href, titulo, Icono }) => {
+          {SECCIONES.filter((x) => !x.roles || x.roles.includes(rol)).map(({ href, titulo, Icono }) => {
             const esActiva = activa(href);
             const cargando = pendiente && destino === href;
 
@@ -166,7 +174,10 @@ export function Sidebar({ nombre, email, rol }: Props) {
               <Link
                 key={href}
                 href={href}
-                prefetch
+                // Prefetch automático: con loading.tsx se precarga solo el esqueleto de
+                // cada sección. Con `prefetch` (completo) cada página cargaba los datos
+                // de TODAS las secciones del menú, y con 8 secciones eran 8 consultas
+                // completas a Supabase en cada visita.
                 onClick={(e) => navegar(e, href)}
                 title={titulo}
                 aria-current={esActiva ? 'page' : undefined}

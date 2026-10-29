@@ -252,6 +252,55 @@ export function IconoAjustes(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Cobros: billete con euro. */
+export function IconoCobro(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M14.5 9.5a3 3 0 1 0 0 5M9 11.2h4M9 12.8h4" />
+    </svg>
+  );
+}
+
+/** Banco: edificio con columnas. */
+export function IconoBanco(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 9.5 12 4l9 5.5M4 20h16M5 10v8M9.5 10v8M14.5 10v8M19 10v8" />
+    </svg>
+  );
+}
+
+/** Suscripciones: flechas en círculo. */
+export function IconoSuscripcion(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" />
+    </svg>
+  );
+}
+
+/** Gastos: recibo con un menos. */
+export function IconoGasto(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 11h6" />
+    </svg>
+  );
+}
+
+/** Proveedores: furgoneta. */
+export function IconoProveedor(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M2.5 6h11v10h-11zM13.5 9.5h4l3 3.5v3h-7" />
+      <circle cx="6.5" cy="17.5" r="1.8" />
+      <circle cx="17" cy="17.5" r="1.8" />
+    </svg>
+  );
+}
+
 // Listos para los próximos módulos. Basta con añadirlos a MODULOS en
 // SelectorModulo.tsx cuando exista su ruta.
 

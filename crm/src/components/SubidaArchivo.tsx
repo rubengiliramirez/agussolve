@@ -19,6 +19,8 @@ interface Props {
   accept: string;
   valorInicial?: string | null;
   ayuda?: string;
+  /** Bucket de Storage (por defecto, el de RRHH). */
+  bucket?: string;
 }
 
 /**
@@ -29,7 +31,7 @@ interface Props {
  * sube con la sesión del usuario (RLS del bucket decide si puede) y al
  * formulario solo viaja la ruta, en un campo oculto.
  */
-export function SubidaArchivo({ nombre, etiqueta, carpeta, accept, valorInicial, ayuda }: Props) {
+export function SubidaArchivo({ nombre, etiqueta, carpeta, accept, valorInicial, ayuda, bucket = BUCKET_RRHH }: Props) {
   const id = useId();
   const [ruta, setRuta] = useState(valorInicial ?? '');
   const [estado, setEstado] = useState<'vacio' | 'subiendo' | 'listo' | 'error'>(valorInicial ? 'listo' : 'vacio');
@@ -67,7 +69,7 @@ export function SubidaArchivo({ nombre, etiqueta, carpeta, accept, valorInicial,
 
     const supabase = createSupabaseBrowserClient();
     const { error } = await supabase.storage
-      .from(BUCKET_RRHH)
+      .from(bucket)
       .upload(destinoFinal, archivo, { contentType: archivo.type, upsert: false });
 
     if (error) {

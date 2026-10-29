@@ -160,7 +160,7 @@ export async function emitirFactura(id: string): Promise<Resultado> {
     revalidatePath('/ventas/pedidos');
     revalidatePath(`/ventas/pedidos/${f.pedido_id}`);
   }
-  return { ok: true, mensaje: `✓ Factura ${data} emitida.` };
+  return { ok: true, mensaje: `✓ ${data} emitida.` };
 }
 
 /** Un borrador se puede borrar; una factura emitida, no (lo impide la BD). */
@@ -170,7 +170,9 @@ export async function eliminarBorrador(id: string): Promise<Resultado> {
   const { error } = await supabase.from('facturas').delete().eq('id', id);
   if (error) return fallo(mensaje(error));
   revalidar();
-  redirect('/facturacion');
+  // La navegación la hace el botón (irAlTerminar): redirigir desde aquí a veces
+  // dejaba la página colgada, porque la ficha que se estaba viendo ya no existe.
+  return { ok: true, mensaje: 'Borrador eliminado.', href: '/facturacion' };
 }
 
 /** Rectificativa (empieza vacía: se añaden las diferencias) o abono (la original en negativo). */
