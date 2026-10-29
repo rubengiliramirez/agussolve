@@ -9,7 +9,7 @@ import {
   IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
   IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoPrimerDia, IconoReloj, IconoSeleccion,
   IconoAjustes, IconoCadena, IconoInformes, IconoModuloFacturacion, IconoPedido, IconoPipeline, IconoPresupuesto,
-  IconoResumen, IconoCobro, IconoBanco, IconoSuscripcion, IconoGasto, IconoProveedor,
+  IconoResumen, IconoCobro, IconoBanco, IconoSuscripcion, IconoGasto, IconoProveedor, IconoModuloAsistente, IconoRegistro,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
 import { ETIQUETAS_ROL, moduloDeRuta, puedeAbrirModulo } from '@/lib/roles';
@@ -54,6 +54,12 @@ const SECCIONES_FACTURACION: Seccion[] = [
   { href: '/facturacion/informes',      titulo: 'Informes y exportar',   Icono: IconoInformes, roles: ADMINISTRACION },
   { href: '/facturacion/cadena',        titulo: 'Registro de facturas',  Icono: IconoCadena },
   { href: '/facturacion/ajustes',       titulo: 'Ajustes',               Icono: IconoAjustes },
+];
+
+/** Asistente IA (fase 7): las conversaciones y el registro de todo lo que hace. */
+const SECCIONES_ASISTENTE: Seccion[] = [
+  { href: '/asistente',          titulo: 'Conversaciones',      Icono: IconoModuloAsistente },
+  { href: '/asistente/registro', titulo: 'Registro del agente', Icono: IconoRegistro },
 ];
 
 /** Módulo de RRHH para quien lo gestiona (admin o rrhh): todo el equipo. */
@@ -111,19 +117,22 @@ export function Sidebar({ nombre, email, rol }: Props) {
   // La página de inicio de cada módulo solo se marca si estás justo en ella;
   // «Presupuestos» (/ventas) también cuando abres un presupuesto.
   const activa = (href: string) => {
-    if (href === '/' || href === '/rrhh') return ruta === href;
+    if (href === '/' || href === '/rrhh' || href === '/asistente') return ruta === href;
     if (href === '/ventas') return ruta === '/ventas' || ruta.startsWith('/ventas/presupuestos');
     if (href === '/facturacion') return ruta === '/facturacion' || ruta.startsWith('/facturacion/facturas');
     return ruta === href || ruta.startsWith(`${href}/`);
   };
 
   // El módulo lo decide la URL (lib/roles.ts).
-  const modulo = soloRrhh ? 'rrhh' : moduloDeRuta(ruta);
+  // (el empleado y RRHH también tienen el asistente)
+  const moduloUrl = moduloDeRuta(ruta);
+  const modulo = soloRrhh && moduloUrl !== 'asistente' ? 'rrhh' : moduloUrl;
   const enRrhh = modulo === 'rrhh';
   const SECCIONES = enRrhh
     ? gestorRrhh ? SECCIONES_RRHH_ADMIN : SECCIONES_RRHH_PERSONAL
     : modulo === 'ventas' ? SECCIONES_VENTAS
     : modulo === 'facturacion' ? SECCIONES_FACTURACION
+    : modulo === 'asistente' ? SECCIONES_ASISTENTE
     : SECCIONES_OPORTUNIDADES;
 
   function navegar(event: React.MouseEvent<HTMLAnchorElement>, href: string) {

@@ -301,6 +301,26 @@ export function IconoProveedor(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Asistente IA: bocadillo con un destello. */
+export function IconoModuloAsistente(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.2A7.5 7.5 0 1 1 20 12.5Z" />
+      <path d="M12.5 8.5v4M10.5 10.5h4" />
+    </svg>
+  );
+}
+
+/** Registro del agente: lista con marcas. */
+export function IconoRegistro(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" />
+    </svg>
+  );
+}
+
 // Listos para los próximos módulos. Basta con añadirlos a MODULOS en
 // SelectorModulo.tsx cuando exista su ruta.
 

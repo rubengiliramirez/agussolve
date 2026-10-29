@@ -24,7 +24,6 @@ export default async function AjustesFacturacionPage() {
   const e = emisorRes.data as DatosEmisor | null;
   const series = (seriesRes.data ?? []) as SerieFactura[];
   const impuestos = (impuestosRes.data ?? []) as TipoImpuesto[];
-  const deEjemplo = !e || e.nif === 'B00000000' || e.razon_social.includes('ejemplo');
 
   return (
     <>
@@ -59,11 +58,6 @@ export default async function AjustesFacturacionPage() {
         >
           Datos fiscales de AgusSolve
         </TituloSeccion>
-        {deEjemplo && (
-          <p role="alert" className="mb-space-md rounded-lg bg-error-container px-space-md py-space-sm font-body-sm text-[13px] font-semibold text-on-error-container">
-            ! Son datos de ejemplo. {admin ? 'Pon los reales antes de emitir facturas de verdad.' : 'Pide al administrador que ponga los reales.'}
-          </p>
-        )}
         <Tarjeta>
           {e ? (
             <dl className="grid grid-cols-1 gap-x-space-lg gap-y-space-sm font-body-sm text-[13px] sm:grid-cols-2">

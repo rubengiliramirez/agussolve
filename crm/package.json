@@ -10,6 +10,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@langchain/core": "1.2.17",
+    "@langchain/openai": "1.6.2",
     "@supabase/ssr": "0.5.2",
     "@supabase/supabase-js": "2.45.4",
     "next": "15.5.26",
@@ -18,7 +20,8 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-is": "19.2.8",
-    "recharts": "3.10.1"
+    "recharts": "3.10.1",
+    "zod": "4.6.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.7",
