@@ -95,7 +95,11 @@ export async function leerFactura(
     : { type: 'image_url', image_url: { url: dataUrl } };
 
   const inicio = Date.now();
-  let cuerpo: { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string; code?: number } };
+  let cuerpo: {
+    choices?: Array<{ finish_reason?: string; message?: { content?: string | null; reasoning?: string | null } }>;
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+    error?: { message?: string; code?: number };
+  };
   try {
     const res = await fetch(`${process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1'}/chat/completions`, {
       method: 'POST',
@@ -108,7 +112,11 @@ export async function leerFactura(
       body: JSON.stringify({
         model: modelo,
         temperature: 0,
-        max_tokens: 800,
+        max_tokens: 1500,
+        // Nemotron razona por defecto y ese razonamiento se come el límite de tokens
+        // (la primera prueba en Vercel devolvió el contenido vacío): aquí no hace falta
+        reasoning: { enabled: false },
+        response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: INSTRUCCIONES },
           { role: 'user', content: [{ type: 'text', text: 'Lee esta factura y devuelve el JSON.' }, parte] },
@@ -125,12 +133,17 @@ export async function leerFactura(
     throw new Error(explicarError(e));
   }
 
-  const contenido = cuerpo.choices?.[0]?.message?.content ?? '';
+  const eleccion = cuerpo.choices?.[0];
+  const contenido = eleccion?.message?.content ?? '';
   let datos: FacturaLeida;
   try {
-    datos = esquemaFacturaLeida.parse(extraerJson(contenido));
+    // Si el JSON no está en la respuesta, a veces se queda en el razonamiento
+    let bruto: unknown;
+    try { bruto = extraerJson(contenido); } catch { bruto = extraerJson(eleccion?.message?.reasoning ?? ''); }
+    datos = esquemaFacturaLeida.parse(bruto);
   } catch {
-    await guardar({ tipo: 'llm', estado: 'error', modelo, herramienta: 'leer_factura', duracion_ms: Date.now() - inicio, tokens_entrada: cuerpo.usage?.prompt_tokens, tokens_salida: cuerpo.usage?.completion_tokens, error: 'El modelo no devolvió datos legibles.' });
+    const motivo = eleccion?.finish_reason === 'length' ? 'se quedó sin tokens' : `respuesta: ${contenido.slice(0, 300) || '(vacía)'}`;
+    await guardar({ tipo: 'llm', estado: 'error', modelo, herramienta: 'leer_factura', duracion_ms: Date.now() - inicio, tokens_entrada: cuerpo.usage?.prompt_tokens, tokens_salida: cuerpo.usage?.completion_tokens, error: `El modelo no devolvió datos legibles (${motivo}).` });
     throw new Error('No he podido leer los datos de la factura. Prueba con una foto más nítida o rellénala a mano.');
   }
   const leidos = Object.values(datos).filter((v) => v !== null).length;

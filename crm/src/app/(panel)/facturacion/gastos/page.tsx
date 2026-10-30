@@ -12,6 +12,8 @@ import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import type { FacturaRecibida } from '@/types/facturacion';
 
 export const dynamic = 'force-dynamic';
+// La lectura de facturas con IA puede tardar hasta 50 s (modelo gratuito)
+export const maxDuration = 60;
 
 const FILTROS = [
   { valor: '', titulo: 'Todas' },
