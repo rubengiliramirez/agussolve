@@ -9,8 +9,9 @@ import type { AgenteConversacion, AgenteMensaje, AgenteRegistro } from '@/types/
 import type { RolUsuario } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
-// Una pregunta puede necesitar varias llamadas al modelo: hasta 60 s en Vercel
-export const maxDuration = 60;
+// Una pregunta puede necesitar varias llamadas al modelo y el gratuito a veces tarda:
+// 300 s es el máximo del plan gratuito de Vercel (con Fluid Compute)
+export const maxDuration = 300;
 
 const SUGERENCIAS: Record<RolUsuario, string[]> = {
   admin: ['¿Qué facturas están vencidas?', 'Resume las ventas de este año', '¿Qué oportunidades están en negociación?'],

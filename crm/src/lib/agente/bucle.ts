@@ -41,6 +41,9 @@ function crearModelo() {
     maxTokens: 1500,
     timeout: 45_000,
     maxRetries: 1,
+    // Sin razonamiento: con él, el modelo gratuito tardaba hasta 65 s por llamada
+    // en Vercel. Para elegir herramientas y redactar la respuesta no hace falta.
+    modelKwargs: { reasoning: { enabled: false } },
     configuration: {
       // OPENROUTER_BASE_URL solo se usa en las pruebas locales con un modelo simulado
       baseURL: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
