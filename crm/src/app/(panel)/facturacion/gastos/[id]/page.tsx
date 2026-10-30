@@ -98,7 +98,7 @@ export default async function FichaGastoPage({ params }: { params: Promise<{ id:
               {situacion === 'vencido' && <strong className="text-error"> · ! vencida</strong>}
             </Dato>
             <Dato titulo="Concepto">{g.concepto ?? '—'}</Dato>
-            <Dato titulo="Registrada">{fechaYHora(g.fecha_creacion)}{g.origen === 'ocr' ? ' · leída del PDF' : ''}</Dato>
+            <Dato titulo="Registrada">{fechaYHora(g.fecha_creacion)}{g.origen === 'ocr' ? ' · leída con IA' : ''}</Dato>
           </dl>
           <dl className="mt-space-md ml-auto max-w-xs space-y-1 border-t border-surface-container-high pt-space-sm font-body-sm text-[13px]">
             <div className="flex justify-between gap-2"><dt className="text-on-surface-variant">Base imponible</dt><dd className="tabular-nums">{importe(g.base_imponible)}</dd></div>

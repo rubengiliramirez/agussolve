@@ -172,27 +172,35 @@ export const HERRAMIENTAS = [
   }),
   definir({
     nombre: 'buscar_facturas',
-    descripcion: 'Facturas emitidas o borradores, por situación de cobro y/o cliente. Devuelve como mucho 15.',
+    descripcion: 'Facturas emitidas o borradores, por situación de cobro y/o cliente. Devuelve como mucho 15 y la suma de lo pendiente. '
+      + 'Para «pendientes de cobro», «qué nos deben» o «por cobrar» usa situacion «por_cobrar» (incluye pendientes, cobradas en parte y vencidas).',
     tipo: 'lectura',
     roles: CRM,
     esquema: z.object({
-      situacion: z.enum(['pendiente', 'parcial', 'vencida', 'cobrada', 'anulada', 'borrador']).optional(),
+      situacion: z.enum(['por_cobrar', 'pendiente', 'parcial', 'vencida', 'cobrada', 'anulada', 'borrador']).optional(),
       cliente: z.string().max(60).optional().describe('Parte del nombre del cliente'),
     }),
     async preparar({ supabase }, { situacion, cliente }) {
       let q = supabase.from('vista_facturas')
         .select('codigo, tipo, empresa_nombre, fecha_expedicion, fecha_vencimiento, total, pendiente, estado_cobro, dias_vencida')
         .order('fecha_expedicion', { ascending: false, nullsFirst: true }).limit(15);
-      if (situacion) q = q.eq('estado_cobro', situacion);
+      // «pendiente» en la vista es solo lo no cobrado nada; para «lo que nos deben» hacen falta los tres estados
+      if (situacion === 'por_cobrar') q = q.in('estado_cobro', ['pendiente', 'parcial', 'vencida']);
+      else if (situacion) q = q.eq('estado_cobro', situacion);
       const c = limpio(cliente);
       if (c) q = q.ilike('empresa_nombre', `%${c}%`);
       const { data, error } = await q;
       if (error) throw new ErrorHerramienta('No se pudieron leer las facturas.');
-      return (data ?? []).map((x) => ({
+      const filas = data ?? [];
+      const sumaPendiente = filas.reduce((t, x) => t + (x.estado_cobro === 'anulada' ? 0 : Number(x.pendiente ?? 0)), 0);
+      return {
+        suma_pendiente: importe(sumaPendiente),
+        facturas: filas.map((x) => ({
         numero: x.codigo ?? 'borrador', tipo: x.tipo, cliente: x.empresa_nombre, fecha: fecha(x.fecha_expedicion),
         vence: fecha(x.fecha_vencimiento), total: importe(x.total), pendiente: importe(x.pendiente),
         situacion: x.estado_cobro, dias_vencida: x.dias_vencida || undefined,
-      }));
+        })),
+      };
     },
   }),
   definir({

@@ -67,6 +67,31 @@
 
 **Solo en Vercel:** la subida del original al almacenamiento (en local no hay Storage).
 
+## Resultado de las pruebas en Vercel (30/10/2026)
+
+Claude las hizo en `agussolve-crm-sigma.vercel.app` con Chrome, la cuenta de admin y el modelo real. Como no había una factura real, usó dos ficticias, que están en `docs/ventas-facturacion-ia/pruebas-ocr/`.
+
+| # | Resultado |
+|---|---|
+| 1 | ✓ En la oportunidad de prueba, «Resume esta oportunidad» respondió sobre esa oportunidad sin preguntar cuál, con `ver_oportunidad` y su id. |
+| 2 | ✓ Pidió crear una tarea → propuesta → Confirmar → aparece en «Tareas asociadas» para el 31/10 a las 10:00. |
+| 3 | ✓ En Logística Cierzo, «¿Cuánto nos debe?» → 4.900,50 € de la F2026-0004, con `ver_empresa`. Coincide con el listado. |
+| 4 | ✓ En la F2026-0004, «¿Está cobrada?» → cobro parcial: total 9.801,00 €, cobrado 4.900,50 € y pendiente 4.900,50 €, con `ver_factura`. |
+| 5 | ✓ Escape y el clic en el fondo cierran el panel, y el foco vuelve al botón. El móvil se comprobó en local: el panel ocupa toda la pantalla. |
+| 6 | ✓ Foto de «Suministros Informáticos Moncayo S.L.».<br>· Lectura en unos 20 s, con 2 s del modelo.<br>· Leyó bien el número, las fechas, el concepto, la base de 340,00 €, el IVA de 71,40 € y el NIF.<br>· «Crear proveedor» funcionó y el gasto se guardó «Por revisar», con el original en Storage (abre la foto). |
+| 7 | ✓ PDF de una autónoma con IRPF.<br>· Leyó el número, las fechas y el concepto: 250,00 € de base, 52,50 € de IVA y **37,50 € de retención**, con un total de 265,00 €.<br>· No ofrece el proveedor porque no existe, y propone crearlo. |
+| 8 | ✓ Un PDF de 1 MB se rechaza en el navegador sin llamar al modelo, y los datos del formulario se conservan. |
+
+**Arreglado tras las pruebas:**
+- **La primera lectura volvía vacía.** El modelo gastaba los 800 tokens razonando. Ahora el OCR va sin razonamiento, con `response_format: json_object` y 1.500 tokens, y si falla, el registro guarda el motivo.
+- **Asistente.** Se probó a quitarle el razonamiento para que fuera más rápido, porque de noche cada llamada tardaba hasta 65 s. Sin razonamiento contestaba cifras **sin consultar las herramientas**: dijo «3 oportunidades abiertas» cuando hay 11, así que se volvió a activar. Además:
+  - el límite sube a 4.000 tokens y a 90 s por llamada, y la página del Asistente a `maxDuration = 300`;
+  - la regla 2 exige consultar una herramienta en cada pregunta sobre datos.
+- **`buscar_facturas`.** Ante «pendientes de cobro», el modelo pedía `pendiente`, que excluye las cobradas en parte, y respondía 0 €. Ahora hay una opción `por_cobrar` (pendiente, parcial y vencida) y la herramienta devuelve también la suma pendiente.
+- **Ficha del gasto.** Decía «leída del PDF» también con las fotos; ahora dice «leída con IA».
+
+**Limitación conocida:** al leer una factura, el original se sube aunque luego no se guarde el gasto. Queda un archivo suelto en `ocr/` del bucket privado. No se ve desde el CRM y se puede limpiar a mano.
+
 ## Defensa (una frase por decisión)
 
 - **El copiloto lee la ficha con la sesión de la persona.** Si no tiene permiso para verla, el contexto queda vacío y el modelo no recibe nada.
@@ -76,6 +101,7 @@
 - **El total lo calcula siempre el CRM y avisa si no cuadra con lo leído.** Si el modelo lee mal un importe, la base de datos no acaba con un total incoherente.
 - **Se guarda lo que leyó la IA en `datos_ocr`.** Así se puede ver cuánto acierta y qué se corrigió.
 - **Las fotos se reducen en el navegador.** Las acciones del servidor admiten 1 MB y el modelo gratuito tarda menos con imágenes pequeñas.
+- **El OCR va sin razonamiento y el agente con él.** Copiar datos de un documento no necesita pensar y así tarda 2 s. Elegir bien la herramienta sí lo necesita, como se vio en las pruebas.
 - **Fetch directo para el OCR, sin LangChain.** El formato de archivos y el plugin de PDF son propios de OpenRouter.
 - **El proveedor nuevo solo se crea si la persona pulsa el botón.** Igual que con las propuestas del agente: nada cambia sin que alguien lo decida.
 
