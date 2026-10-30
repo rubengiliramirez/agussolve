@@ -28,16 +28,22 @@ export default async function FichaGastoPage({ params }: { params: Promise<{ id:
   }
   const hoy = hoyMadrid();
 
-  const { data } = await supabase.from('facturas_recibidas').select('*').eq('id', id).maybeSingle();
-  if (!data) notFound();
-  const g = data as FacturaRecibida;
-  const [proveedorRes, proveedoresRes, movimientoRes] = await Promise.all([
-    supabase.from('proveedores').select('id, nombre, nif, email').eq('id', g.proveedor_id).maybeSingle(),
+  // La factura trae su proveedor y su movimiento del banco en la misma consulta,
+  // y la lista de proveedores se pide a la vez
+  const [{ data }, proveedoresRes] = await Promise.all([
+    supabase.from('facturas_recibidas')
+      .select('*, proveedor_ficha:proveedor_id(id, nombre, nif, email), movimiento_ficha:movimiento_banco_id(*)')
+      .eq('id', id).maybeSingle(),
     supabase.from('proveedores').select('id, nombre, nif, categoria_gasto').eq('activo', true).order('nombre'),
-    g.movimiento_banco_id ? supabase.from('movimientos_banco').select('*').eq('id', g.movimiento_banco_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const proveedor = proveedorRes.data as { id: string; nombre: string; nif: string | null; email: string | null } | null;
-  const movimiento = movimientoRes.data as MovimientoBanco | null;
+  if (!data) notFound();
+  const { proveedor_ficha: proveedorFicha, movimiento_ficha: movimientoFicha, ...fila } = data as unknown as FacturaRecibida & {
+    proveedor_ficha: { id: string; nombre: string; nif: string | null; email: string | null } | null;
+    movimiento_ficha: MovimientoBanco | null;
+  };
+  const g = fila as FacturaRecibida;
+  const proveedor = proveedorFicha ?? null;
+  const movimiento = g.movimiento_banco_id ? movimientoFicha ?? null : null;
   const situacion = estadoGasto(g, hoy);
   const pagada = g.estado === 'pagada';
 

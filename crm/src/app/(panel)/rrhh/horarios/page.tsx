@@ -8,12 +8,16 @@ import {
   enlacesFirmados, estadoJornada, estaDeVacaciones, exigirAdminRrhh, filtroJornadas, horasYMinutos,
   inicioHoyISO, inicioSemanaISO, minutosTrabajados,
 } from '@/lib/rrhh';
+import { clienteSupabase } from '@/lib/sesion';
 import { nombreCompleto, type Empleado, type Fichaje, type Vacaciones } from '@/types/rrhh';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HorariosPage() {
-  const { supabase, miEmpleado } = await exigirAdminRrhh();
+  const supabase = await clienteSupabase();
+  // El permiso se comprueba a la vez que salen las consultas (RLS ya las limita a RRHH)
+  const sesionP = exigirAdminRrhh();
+  sesionP.catch(() => {}); // si hay que redirigir, se relanza al esperarla más abajo
   const hoy = hoyMadrid();
   const inicioSemana = inicioSemanaISO();
 
@@ -22,6 +26,7 @@ export default async function HorariosPage() {
     supabase.from('fichajes').select('*').or(filtroJornadas(inicioSemana)).order('entrada').limit(5000),
     supabase.from('vacaciones').select('*').or(`estado.eq.pendiente,fecha_fin.gte.${hoy}`).order('fecha_inicio').limit(500),
   ]);
+  const { miEmpleado } = await sesionP;
 
   const empleados = (empleadosRes.data ?? []) as Empleado[];
   const fichajes = (fichajesRes.data ?? []) as Fichaje[];

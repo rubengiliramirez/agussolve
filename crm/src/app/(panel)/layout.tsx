@@ -10,11 +10,11 @@ import { sesionActual } from '@/lib/sesion';
  * Región donde se ejecutan estas páginas.
  *
  * Cada carga hace varias consultas a Supabase, así que la distancia entre la
- * función y la base de datos se paga en cada una. Si tu proyecto de Supabase
- * está en Europa (Project Settings → General → Region), deja 'fra1'; si está
- * en Estados Unidos, cámbialo a 'iad1'.
+ * función y la base de datos se paga en cada una. El proyecto de Supabase está
+ * en West EU (Irlanda, eu-west-1): la región de Vercel más cercana es Dublín
+ * ('dub1'). La región de todo el proyecto se fija también en vercel.json.
  */
-export const preferredRegion = ['fra1'];
+export const preferredRegion = ['dub1'];
 
 /**
  * Estructura de la aplicación: una ventana fija con desplazamiento interno.

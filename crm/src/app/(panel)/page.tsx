@@ -9,7 +9,7 @@ import { CabeceraPagina, Chip, Tarjeta, TituloSeccion, Vacio } from '@/component
 import { COLORES_GRAFICO } from '@/lib/colores-grafico';
 import { ingresosPorMes, leadsPorSemana, mesesRecientes, semanasRecientes } from '@/lib/estadisticas';
 import { euros, fechaHora, finDeHoyMadrid, horaMadridAISO, tiempoRelativo } from '@/lib/formato';
-import { comprobar, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, comprobar, sesionActual } from '@/lib/sesion';
 import {
   COLUMNAS_PIPELINE, ETIQUETAS_INTERACCION, FASES_ABIERTAS,
   type InteraccionConAutor, type ResumenPipeline, type TareaConRelaciones,
@@ -18,7 +18,9 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function ResumenPage() {
-  const { supabase, perfil } = await sesionActual();
+  const supabase = await clienteSupabase();
+  // El perfil (solo para lo que se enseña) se resuelve a la vez que las consultas
+  const sesionP = sesionActual();
 
   const ahora = new Date();
   const finDelDia = finDeHoyMadrid();
@@ -61,6 +63,7 @@ export default async function ResumenPage() {
       .in('estado', FASES_ABIERTAS)
       .limit(5000),
   ]);
+  const { perfil } = await sesionP;
 
   const resumen = comprobar(resumenRes, 'el resumen del pipeline') as ResumenPipeline[];
   const tareas = (tareasRes.data ?? []) as unknown as TareaConRelaciones[];

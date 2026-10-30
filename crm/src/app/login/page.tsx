@@ -1,4 +1,5 @@
-import { FormularioLogin, PantallaAcceso } from '@/components/FormulariosAcceso';
+import { FormularioLogin } from '@/components/FormulariosAcceso';
+import { PantallaAcceso } from '@/components/PantallaAcceso';
 
 export default async function LoginPage({
   searchParams,

@@ -1,7 +1,7 @@
 import { guardarDatosEmisor } from '@/app/actions/facturacion';
 import { FormularioModal } from '@/components/FormularioModal';
 import { CabeceraPagina, Campo, claseInput, claseTh, MigasPan, Tarjeta, TituloSeccion } from '@/components/ui';
-import { sesionActual, tieneRol } from '@/lib/sesion';
+import { clienteSupabase, sesionActual, tieneRol } from '@/lib/sesion';
 import { porcentaje } from '@/lib/ventas';
 import type { DatosEmisor, SerieFactura } from '@/types/facturacion';
 import type { TipoImpuesto } from '@/types/ventas';
@@ -13,14 +13,17 @@ export const dynamic = 'force-dynamic';
  * administrador), series con su último número y tipos de IVA.
  */
 export default async function AjustesFacturacionPage() {
-  const { supabase, perfil } = await sesionActual();
-  const admin = tieneRol(perfil, 'admin');
+  const supabase = await clienteSupabase();
+  // El perfil (solo para lo que se enseña) se resuelve a la vez que las consultas
+  const sesionP = sesionActual();
 
   const [emisorRes, seriesRes, impuestosRes] = await Promise.all([
     supabase.from('datos_emisor').select('*').eq('id', 1).maybeSingle(),
     supabase.from('series_factura').select('*').order('anio', { ascending: false }).order('codigo'),
     supabase.from('tipos_impuesto').select('*').order('porcentaje', { ascending: false }),
   ]);
+  const { perfil } = await sesionP;
+  const admin = tieneRol(perfil, 'admin');
   const e = emisorRes.data as DatosEmisor | null;
   const series = (seriesRes.data ?? []) as SerieFactura[];
   const impuestos = (impuestosRes.data ?? []) as TipoImpuesto[];

@@ -6,7 +6,7 @@ import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { CabeceraPagina, Chip, claseTh, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { enlaceCorreo, nivelRecordatorio, NIVELES_RECORDATORIO } from '@/lib/finanzas';
 import { fecha, fechaYHora, hoyMadrid, importe, plural } from '@/lib/formato';
-import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
+import { clienteSupabase, comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import { ESTADO_COBRO, type Cobro, type FacturaVista, type RecordatorioCobro } from '@/types/facturacion';
 import { ETIQUETAS_FORMA_PAGO } from '@/types/ventas';
 
@@ -20,8 +20,9 @@ type Pendiente = Pick<FacturaVista, 'id' | 'codigo' | 'empresa_id' | 'empresa_no
  * los revisa, DV8) y los últimos cobros registrados.
  */
 export default async function CobrosPage() {
-  const { supabase, perfil } = await sesionActual();
-  const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
+  const supabase = await clienteSupabase();
+  // El perfil (solo para lo que se enseña) se resuelve a la vez que las consultas
+  const sesionP = sesionActual();
   const hoy = hoyMadrid();
   const inicioMes = `${hoy.slice(0, 7)}-01`;
 
@@ -34,6 +35,8 @@ export default async function CobrosPage() {
     supabase.from('cobros').select('*').order('fecha', { ascending: false }).order('fecha_creacion', { ascending: false }).limit(25),
     supabase.from('cobros').select('importe').gte('fecha', inicioMes),
   ]);
+  const { perfil } = await sesionP;
+  const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
   const pendientes = comprobar(pendientesRes, 'las facturas pendientes') as Pendiente[];
   const recordatorios = comprobar(recordatoriosRes, 'los recordatorios') as RecordatorioCobro[];
   const cobros = comprobar(cobrosRes, 'los cobros') as Cobro[];

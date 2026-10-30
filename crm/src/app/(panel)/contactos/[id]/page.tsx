@@ -7,7 +7,7 @@ import { CamposInteraccion } from '@/components/CamposInteraccion';
 import { FormularioModal } from '@/components/FormularioModal';
 import { CabeceraPagina, Chip, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { enlaceWhatsApp, euros, fechaHora, iniciales } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { clienteSupabase } from '@/lib/sesion';
 import {
   ETIQUETAS_ESTADO, ETIQUETAS_INTERACCION,
   type Contacto, type Empresa, type InteraccionConAutor, type Oportunidad,
@@ -17,32 +17,32 @@ export const dynamic = 'force-dynamic';
 
 export default async function FichaContactoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
 
-  const { data: contacto } = await supabase
-    .from('contactos')
-    .select('*')
-    .eq('id', id)
-    .single();
-
-  if (!contacto) notFound();
-  const c = contacto as Contacto;
-
-  const [empresaRes, empresasRes, interaccionesRes, oportunidadesRes] = await Promise.all([
-    c.empresa_id
-      ? supabase.from('empresas').select('*').eq('id', c.empresa_id).single()
-      : Promise.resolve({ data: null }),
+  // El contacto y lo que depende solo de su id, a la vez
+  const [{ data: contacto }, empresasRes, interaccionesRes, oportunidadesRes] = await Promise.all([
+    supabase
+      .from('contactos')
+      .select('*')
+      .eq('id', id)
+      .single(),
     supabase.from('empresas').select('*').order('nombre'),
     supabase
       .from('interacciones')
       .select('*, perfiles:creado_por(id,nombre_completo)')
-      .eq('contacto_id', c.id)
+      .eq('contacto_id', id)
       .order('fecha', { ascending: false }),
-    supabase.from('oportunidades').select('*').eq('contacto_id', c.id),
+    supabase.from('oportunidades').select('*').eq('contacto_id', id),
   ]);
 
-  const empresa = empresaRes.data as Empresa | null;
+  if (!contacto) notFound();
+  const c = contacto as Contacto;
+
   const empresas = (empresasRes.data ?? []) as Empresa[];
+  // Su empresa ya viene en la lista completa; solo si no estuviera (más de 1.000) se pide aparte
+  const empresa = !c.empresa_id ? null
+    : empresas.find((e) => e.id === c.empresa_id)
+      ?? ((await supabase.from('empresas').select('*').eq('id', c.empresa_id).single()).data as Empresa | null);
   const interacciones = (interaccionesRes.data ?? []) as unknown as InteraccionConAutor[];
   const oportunidades = (oportunidadesRes.data ?? []) as Oportunidad[];
 

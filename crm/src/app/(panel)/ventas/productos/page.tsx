@@ -5,7 +5,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { CamposProducto } from '@/components/ventas/CamposProducto';
 import { CabeceraPagina, Chip, claseInput, claseTh, MigasPan, Tarjeta, Vacio } from '@/components/ui';
 import { importe } from '@/lib/formato';
-import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
+import { clienteSupabase, comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import { porcentaje } from '@/lib/ventas';
 import type { Servicio } from '@/types/database';
 import { ETIQUETAS_PERIODICIDAD, ETIQUETAS_TIPO_PRODUCTO, type TipoImpuesto } from '@/types/ventas';
@@ -17,8 +17,9 @@ export const dynamic = 'force-dynamic';
  * Lo ve todo el equipo de ventas; lo mantienen admin y administración (RLS).
  */
 export default async function ProductosPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { supabase, perfil } = await sesionActual();
-  const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
+  const supabase = await clienteSupabase();
+  // El perfil (solo para lo que se enseña) se resuelve a la vez que las consultas
+  const sesionP = sesionActual();
   const q = ((await searchParams).q ?? '').replace(/[,()"'\\%_*:]/g, ' ').trim().slice(0, 60);
 
   let consulta = supabase.from('servicios').select('*').order('activo', { ascending: false }).order('nombre');
@@ -27,6 +28,8 @@ export default async function ProductosPage({ searchParams }: { searchParams: Pr
     consulta,
     supabase.from('tipos_impuesto').select('*').order('porcentaje', { ascending: false }),
   ]);
+  const { perfil } = await sesionP;
+  const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
   const productos = comprobar(productosRes, 'los productos') as Servicio[];
   const impuestos = (impuestosRes.data ?? []) as TipoImpuesto[];
   const iva = new Map(impuestos.map((i) => [i.id, i]));

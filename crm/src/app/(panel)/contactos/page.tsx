@@ -7,7 +7,7 @@ import {
   CabeceraPagina, Chip, claseInput, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio,
 } from '@/components/ui';
 import { fechaCorta, iniciales } from '@/lib/formato';
-import { comprobar, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, comprobar } from '@/lib/sesion';
 import type { ContactoConEmpresa, Empresa } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +26,7 @@ export default async function ContactosPage({
 }: {
   searchParams: Promise<{ q?: string; pagina?: string }>;
 }) {
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
   const parametros = await searchParams;
   const busqueda = limpiarBusqueda(parametros.q ?? '');
   const pagina = paginaDe(parametros.pagina);

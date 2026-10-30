@@ -18,6 +18,17 @@ const cabecerasSeguridad = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    // Logos de /public servidos al tamaño real en WebP (AVIF dejaba un halo
+    // casi invisible en la transparencia del icono: se descarta para no cambiar nada)
+    formats: ['image/webp'],
+    qualities: [75, 90],
+  },
+  experimental: {
+    // Importa solo los componentes que se usan de las librerías grandes
+    // (recharts ya viene en la lista por defecto de Next; aquí queda explícito)
+    optimizePackageImports: ['recharts'],
+  },
   async headers() {
     return [{ source: '/:path*', headers: cabecerasSeguridad }];
   },

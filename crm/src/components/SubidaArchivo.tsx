@@ -2,7 +2,6 @@
 
 import { useId, useState } from 'react';
 
-import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { BUCKET_RRHH } from '@/types/rrhh';
 
 const MAXIMO = 10 * 1024 * 1024; // 10 MB, igual que el límite del bucket
@@ -67,6 +66,8 @@ export function SubidaArchivo({ nombre, etiqueta, carpeta, accept, valorInicial,
     setEstado('subiendo');
     setMensaje(`Subiendo ${archivo.name}…`);
 
+    // El cliente de Supabase del navegador se carga solo al subir (no pesa en la página)
+    const { createSupabaseBrowserClient } = await import('@/lib/supabase/client');
     const supabase = createSupabaseBrowserClient();
     const { error } = await supabase.storage
       .from(bucket)

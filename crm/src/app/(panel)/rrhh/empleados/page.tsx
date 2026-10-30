@@ -8,6 +8,7 @@ import { Avatar, CamposEmpleado, Progreso } from '@/components/rrhh-ui';
 import { CabeceraPagina, Chip, Tarjeta, Vacio } from '@/components/ui';
 import { fechaCorta } from '@/lib/formato';
 import { enlacesFirmados, estadoJornada, exigirAdminRrhh } from '@/lib/rrhh';
+import { clienteSupabase } from '@/lib/sesion';
 import type { Perfil } from '@/types/database';
 import { nombreCompleto, type Empleado, type Fichaje, type TareaOnboarding } from '@/types/rrhh';
 
@@ -24,7 +25,10 @@ export default async function EmpleadosPage({
 }: {
   searchParams: Promise<{ estado?: string }>;
 }) {
-  const { supabase } = await exigirAdminRrhh();
+  const supabase = await clienteSupabase();
+  // El permiso se comprueba a la vez que salen las consultas (RLS ya las limita a RRHH)
+  const sesionP = exigirAdminRrhh();
+  sesionP.catch(() => {}); // si hay que redirigir, se relanza al esperarla más abajo
   const filtro = (await searchParams).estado ?? 'activo';
 
   let consulta = supabase.from('empleados').select('*').order('nombre');
@@ -36,6 +40,7 @@ export default async function EmpleadosPage({
     supabase.from('tareas_onboarding').select('empleado_id, completada').limit(5000),
     supabase.from('fichajes').select('*').is('salida', null).limit(2000), // jornadas abiertas
   ]);
+  await sesionP;
 
   const empleados = (empleadosRes.data ?? []) as Empleado[];
   const perfiles = (perfilesRes.data ?? []) as Perfil[];

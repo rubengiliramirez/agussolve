@@ -30,16 +30,23 @@ export default async function AsistentePage({ searchParams }: { searchParams: Pr
   const { configurado } = configuracionAgente();
   const p = await searchParams;
 
-  const { data: convRes } = await supabase.from('agente_conversaciones')
-    .select('id, titulo, fecha_ultimo_mensaje').eq('canal', 'copiloto')
-    .order('fecha_ultimo_mensaje', { ascending: false }).limit(20);
+  // La lista y los mensajes de la conversación abierta se piden a la vez; los
+  // mensajes solo se usan si esa conversación está en la lista (RLS: solo las tuyas)
+  const pedida = p.c && /^[0-9a-f-]{36}$/i.test(p.c) ? p.c : null;
+  const [{ data: convRes }, { data: msgRes }] = await Promise.all([
+    supabase.from('agente_conversaciones')
+      .select('id, titulo, fecha_ultimo_mensaje').eq('canal', 'copiloto')
+      .order('fecha_ultimo_mensaje', { ascending: false }).limit(20),
+    pedida
+      ? supabase.from('agente_mensajes')
+        .select('id, rol, contenido, herramientas, fecha').eq('conversacion_id', pedida).in('rol', ['user', 'assistant']).order('fecha')
+      : Promise.resolve({ data: null }),
+  ]);
   const conversaciones = (convRes ?? []) as Array<Pick<AgenteConversacion, 'id' | 'titulo' | 'fecha_ultimo_mensaje'>>;
   const actual = conversaciones.find((c) => c.id === p.c) ?? null;
 
   let mensajes: MensajeVista[] = [];
   if (actual) {
-    const { data: msgRes } = await supabase.from('agente_mensajes')
-      .select('id, rol, contenido, herramientas, fecha').eq('conversacion_id', actual.id).in('rol', ['user', 'assistant']).order('fecha');
     const filas = (msgRes ?? []) as Array<Pick<AgenteMensaje, 'id' | 'rol' | 'contenido' | 'herramientas' | 'fecha'>>;
 
     // Estado de cada propuesta: la propuesta y lo que vino después (confirmación, ejecución…)

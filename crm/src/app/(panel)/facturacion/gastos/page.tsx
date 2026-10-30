@@ -8,7 +8,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { CabeceraPagina, ChipEstado, claseInput, claseTh, Tarjeta, Vacio } from '@/components/ui';
 import { ESTADO_GASTO, estadoGasto, type EstadoGasto } from '@/lib/finanzas';
 import { fecha, hoyMadrid, importe, plural } from '@/lib/formato';
-import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
+import { clienteSupabase, comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import type { FacturaRecibida } from '@/types/facturacion';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +26,17 @@ type Filtro = (typeof FILTROS)[number]['valor'];
 
 /** Gastos: las facturas que nos mandan los proveedores, por revisar, pagar o pagadas. */
 export default async function GastosPage({ searchParams }: { searchParams: Promise<{ estado?: string; q?: string }> }) {
-  const { supabase, perfil } = await sesionActual();
+  const supabase = await clienteSupabase();
+  // Las consultas salen a la vez que se comprueba el perfil (RLS ya las limita a
+  // Administración; si no tiene permiso, el resultado se descarta)
+  const datosP = Promise.all([
+    // Todas las columnas salvo datos_ocr (lo leído por la IA no se enseña en la lista)
+    supabase.from('facturas_recibidas')
+      .select('id, proveedor_id, numero_proveedor, fecha_expedicion, fecha_vencimiento, concepto, base_imponible, cuota_iva, retencion, total, categoria_gasto, estado, fecha_pago, movimiento_banco_id, archivo_path, origen, revisada_por, fecha_creacion, fecha_actualizacion')
+      .order('fecha_expedicion', { ascending: false }),
+    supabase.from('proveedores').select('id, nombre, nif, categoria_gasto, activo').order('nombre'),
+  ]);
+  const { perfil } = await sesionActual();
   const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
   if (!puedeEditar) {
     return (
@@ -43,11 +53,9 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
   const hoy = hoyMadrid();
   const inicioMes = `${hoy.slice(0, 7)}-01`;
 
-  const [gastosRes, proveedoresRes] = await Promise.all([
-    supabase.from('facturas_recibidas').select('*').order('fecha_expedicion', { ascending: false }),
-    supabase.from('proveedores').select('id, nombre, nif, categoria_gasto, activo').order('nombre'),
-  ]);
-  const gastos = comprobar(gastosRes, 'los gastos') as FacturaRecibida[];
+  const [gastosRes, proveedoresRes] = await datosP;
+  const gastos = (comprobar(gastosRes, 'los gastos') as Array<Omit<FacturaRecibida, 'datos_ocr'>>)
+    .map((g) => ({ ...g, datos_ocr: null }) as FacturaRecibida);
   const proveedores = (proveedoresRes.data ?? []) as Array<ProveedorOpcion & { activo: boolean }>;
   const nombre = new Map(proveedores.map((x) => [x.id, x.nombre]));
 

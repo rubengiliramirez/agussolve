@@ -5,12 +5,16 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { Avatar, CamposEvaluacion, Estrellas } from '@/components/rrhh-ui';
 import { CabeceraPagina, Metrica, Tarjeta, Vacio } from '@/components/ui';
 import { enlacesFirmados, exigirAdminRrhh, trimestreActual, trimestresRecientes } from '@/lib/rrhh';
+import { clienteSupabase } from '@/lib/sesion';
 import { nombreCompleto, type Empleado, type Evaluacion, type EvaluacionesExistentes } from '@/types/rrhh';
 
 export const dynamic = 'force-dynamic';
 
 export default async function EvaluacionesPage() {
-  const { supabase, miEmpleado } = await exigirAdminRrhh();
+  const supabase = await clienteSupabase();
+  // El permiso se comprueba a la vez que salen las consultas (RLS ya las limita a RRHH)
+  const sesionP = exigirAdminRrhh();
+  sesionP.catch(() => {}); // si hay que redirigir, se relanza al esperarla más abajo
   const trimestres = trimestresRecientes(4);
   const actual = trimestreActual();
 
@@ -18,6 +22,7 @@ export default async function EvaluacionesPage() {
     supabase.from('empleados').select('*').eq('estado', 'activo').order('nombre'),
     supabase.from('evaluaciones').select('*').gte('anio', trimestres[0].anio).limit(5000),
   ]);
+  const { miEmpleado } = await sesionP;
 
   const empleados = (empleadosRes.data ?? []) as Empleado[];
   const evaluaciones = (evaluacionesRes.data ?? []) as Evaluacion[];

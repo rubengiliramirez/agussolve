@@ -12,7 +12,7 @@ import {
 } from '@/components/ui';
 import { ESTADO_MOVIMIENTO } from '@/lib/finanzas';
 import { fecha, fechaYHora, importe } from '@/lib/formato';
-import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
+import { clienteSupabase, comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import type { FacturaRecibida, FacturaVista, MovimientoBanco } from '@/types/facturacion';
 
 export const dynamic = 'force-dynamic';
@@ -33,17 +33,7 @@ type Doc = { id: string; texto: string; detalle: string; importe: number; href: 
  * factura en el concepto) y la persona confirma. Todo se puede deshacer.
  */
 export default async function BancoPage({ searchParams }: { searchParams: Promise<{ estado?: string; pagina?: string }> }) {
-  const { supabase, perfil } = await sesionActual();
-  const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
-  if (!puedeEditar) {
-    return (
-      <>
-        <CabeceraPagina sobretitulo="Facturación" titulo="Banco" />
-        <Vacio>Solo Administración puede ver los movimientos del banco.</Vacio>
-      </>
-    );
-  }
-
+  const supabase = await clienteSupabase();
   const p = await searchParams;
   const filtro: Filtro = FILTROS.some((f) => f.valor === p.estado) ? (p.estado as Filtro) : '';
   const pagina = paginaDe(p.pagina);
@@ -55,7 +45,8 @@ export default async function BancoPage({ searchParams }: { searchParams: Promis
   if (filtro === '') consulta = consulta.eq('estado', 'pendiente');
   else if (filtro !== 'todos') consulta = consulta.eq('estado', filtro);
 
-  const [listaRes, resumenRes, sugerenciasRes, facturasRes, gastosRes, proveedoresRes] = await Promise.all([
+  // Las consultas salen a la vez que se comprueba el perfil (RLS ya las limita a Administración)
+  const datosP = Promise.all([
     consulta,
     supabase.from('movimientos_banco').select('estado, importe, fecha_creacion, lote'),
     supabase.from('vista_sugerencias_conciliacion').select('*').order('puntuacion', { ascending: false }),
@@ -64,6 +55,18 @@ export default async function BancoPage({ searchParams }: { searchParams: Promis
     supabase.from('facturas_recibidas').select('id, proveedor_id, numero_proveedor, total, estado, movimiento_banco_id'),
     supabase.from('proveedores').select('id, nombre'),
   ]);
+  const { perfil } = await sesionActual();
+  const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
+  if (!puedeEditar) {
+    return (
+      <>
+        <CabeceraPagina sobretitulo="Facturación" titulo="Banco" />
+        <Vacio>Solo Administración puede ver los movimientos del banco.</Vacio>
+      </>
+    );
+  }
+
+  const [listaRes, resumenRes, sugerenciasRes, facturasRes, gastosRes, proveedoresRes] = await datosP;
   const movimientos = comprobar(listaRes, 'los movimientos del banco') as MovimientoBanco[];
   const total = listaRes.count ?? movimientos.length;
   const resumen = (resumenRes.data ?? []) as Array<Pick<MovimientoBanco, 'estado' | 'importe' | 'fecha_creacion' | 'lote'>>;

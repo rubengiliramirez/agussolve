@@ -3,7 +3,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { InterruptorRegla } from '@/components/InterruptorRegla';
 import { CabeceraPagina, Campo, Chip, claseInput, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { fechaHora } from '@/lib/formato';
-import { esAdmin, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, esAdmin, sesionActual } from '@/lib/sesion';
 import {
   ETIQUETAS_ESTADO,
   type PlantillaMensaje, type RegistroAutomatizacion, type ReglaAutomatizacion,
@@ -25,14 +25,17 @@ const ETIQUETAS_ACCION: Record<string, string> = {
 };
 
 export default async function AutomatizacionesPage() {
-  const { supabase, perfil } = await sesionActual();
-  const admin = esAdmin(perfil);
+  const supabase = await clienteSupabase();
+  // El perfil (solo para lo que se enseña) se resuelve a la vez que las consultas
+  const sesionP = sesionActual();
 
   const [reglasRes, plantillasRes, registroRes] = await Promise.all([
     supabase.from('reglas_automatizacion').select('*').order('fecha_creacion'),
     supabase.from('plantillas_mensaje').select('*').order('nombre'),
     supabase.from('registro_automatizaciones').select('*').order('fecha', { ascending: false }).limit(20),
   ]);
+  const { perfil } = await sesionP;
+  const admin = esAdmin(perfil);
 
   const reglas = (reglasRes.data ?? []) as ReglaAutomatizacion[];
   const plantillas = (plantillasRes.data ?? []) as PlantillaMensaje[];

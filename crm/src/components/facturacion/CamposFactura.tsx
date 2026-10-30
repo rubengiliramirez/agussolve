@@ -1,5 +1,3 @@
-'use client';
-
 import { Buscador } from '@/components/ventas/Buscador';
 import { Campo, claseInput } from '@/components/ui';
 import type { Factura } from '@/types/facturacion';

@@ -7,7 +7,7 @@ import { CabeceraPagina, claseTh, Tarjeta, Vacio } from '@/components/ui';
 import { COLORES_GRAFICO } from '@/lib/colores-grafico';
 import { hoyMadrid, importe, plural } from '@/lib/formato';
 import { agrupar, porMes, tasa } from '@/lib/informes';
-import { comprobar, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, comprobar } from '@/lib/sesion';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +28,7 @@ const SIN_COMERCIAL = 'Sin comercial asignado';
  * y administración (los datos los filtra RLS en las vistas de la migración 019).
  */
 export default async function InformesVentasPage({ searchParams }: { searchParams: Promise<{ anio?: string }> }) {
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
   const p = await searchParams;
   const anioActual = Number(hoyMadrid().slice(0, 4));
 

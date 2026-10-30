@@ -10,7 +10,7 @@ import { CabeceraPagina } from '@/components/ui';
 import { COLORES_GRAFICO } from '@/lib/colores-grafico';
 import { ingresosPorMes, mesesRecientes } from '@/lib/estadisticas';
 import { euros } from '@/lib/formato';
-import { comprobar, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, comprobar } from '@/lib/sesion';
 import {
   COLUMNAS_PIPELINE, FASES_ABIERTAS,
   type EvolucionMensual, type RendimientoComercial, type ResumenPipeline,
@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 const DIA = 86400000;
 
 export default async function InformesPage() {
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
   const meses = mesesRecientes(12);
 
   const [pipelineRes, rendimientoRes, evolucionRes, cerradasRes] = await Promise.all([

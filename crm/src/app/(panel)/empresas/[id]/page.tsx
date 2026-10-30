@@ -8,7 +8,7 @@ import { CamposEmpresa } from '@/components/CamposEmpresa';
 import { FormularioModal } from '@/components/FormularioModal';
 import { CabeceraPagina, Chip, Metrica, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { euros, fechaHora, iniciales } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { clienteSupabase } from '@/lib/sesion';
 import {
   ETIQUETAS_ESTADO, ETIQUETAS_INTERACCION, FASES_ABIERTAS,
   type Contacto, type Empresa, type InteraccionConAutor, type Oportunidad,
@@ -18,22 +18,22 @@ export const dynamic = 'force-dynamic';
 
 export default async function FichaEmpresaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
 
-  const { data } = await supabase.from('empresas').select('*').eq('id', id).single();
-  if (!data) notFound();
-  const empresa = data as Empresa;
-
-  const [contactosRes, oportunidadesRes, interaccionesRes] = await Promise.all([
-    supabase.from('contactos').select('*').eq('empresa_id', empresa.id).order('es_principal', { ascending: false }),
-    supabase.from('oportunidades').select('*').eq('empresa_id', empresa.id).order('fecha_creacion', { ascending: false }),
+  // Todo depende solo del id: la empresa y lo relacionado se piden a la vez
+  const [{ data }, contactosRes, oportunidadesRes, interaccionesRes] = await Promise.all([
+    supabase.from('empresas').select('*').eq('id', id).single(),
+    supabase.from('contactos').select('*').eq('empresa_id', id).order('es_principal', { ascending: false }),
+    supabase.from('oportunidades').select('*').eq('empresa_id', id).order('fecha_creacion', { ascending: false }),
     supabase
       .from('interacciones')
       .select('*, perfiles:creado_por(id,nombre_completo)')
-      .eq('empresa_id', empresa.id)
+      .eq('empresa_id', id)
       .order('fecha', { ascending: false })
       .limit(10),
   ]);
+  if (!data) notFound();
+  const empresa = data as Empresa;
 
   const contactos = (contactosRes.data ?? []) as Contacto[];
   const oportunidades = (oportunidadesRes.data ?? []) as Oportunidad[];

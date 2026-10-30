@@ -4,7 +4,7 @@ import {
   CabeceraPagina, ChipEstado, claseInput, claseTh, MigasPan, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio,
 } from '@/components/ui';
 import { fecha, importe } from '@/lib/formato';
-import { comprobar, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, comprobar } from '@/lib/sesion';
 import {
   ESTADO_FACTURACION_PEDIDO, ESTADO_PEDIDO, type EstadoFacturacionPedido, type PedidoVista,
 } from '@/types/ventas';
@@ -24,7 +24,7 @@ export default async function PedidosPage({
 }: {
   searchParams: Promise<{ q?: string; facturacion?: string; pagina?: string }>;
 }) {
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
   const p = await searchParams;
   const busqueda = (p.q ?? '').replace(/[,()"'\\%_*:]/g, ' ').trim().slice(0, 60);
   const filtro = FILTROS.find((f) => f.valor === p.facturacion) ?? FILTROS[0];

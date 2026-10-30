@@ -1,4 +1,5 @@
-import { FormularioNuevaContrasena, PantallaAcceso } from '@/components/FormulariosAcceso';
+import { FormularioNuevaContrasena } from '@/components/FormulariosAcceso';
+import { PantallaAcceso } from '@/components/PantallaAcceso';
 
 /**
  * Protegida por el middleware: solo se llega con sesión (desde el email de

@@ -30,31 +30,31 @@ export default async function FichaOportunidadPage({ params }: { params: Promise
   const { supabase, perfil } = await sesionActual();
   const puedeVender = tieneRol(perfil, 'admin', 'comercial');
 
-  const { data } = await supabase.from('oportunidades').select('*').eq('id', id).single();
-  if (!data) notFound();
-  const oportunidad = data as Oportunidad;
-
-  const [perfilesRes, serviciosRes, lineasRes, interaccionesRes, tareasRes, presupuestosRes, empresasRes, contactosRes] = await Promise.all([
+  // Todo depende solo del id: la oportunidad y lo relacionado se piden a la vez
+  const [{ data }, perfilesRes, serviciosRes, lineasRes, interaccionesRes, tareasRes, presupuestosRes, empresasRes, contactosRes] = await Promise.all([
+    supabase.from('oportunidades').select('*').eq('id', id).single(),
     supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo'),
     supabase.from('servicios').select('*').eq('activo', true).order('nombre'),
     supabase
       .from('oportunidad_servicios')
       .select('*, servicios:servicio_id(id,nombre,precio_base)')
-      .eq('oportunidad_id', oportunidad.id),
+      .eq('oportunidad_id', id),
     supabase
       .from('interacciones')
       .select('*, perfiles:creado_por(id,nombre_completo)')
-      .eq('oportunidad_id', oportunidad.id)
+      .eq('oportunidad_id', id)
       .order('fecha', { ascending: false }),
     supabase
       .from('tareas')
       .select('*, perfiles:asignado_a(id,nombre_completo), oportunidades:oportunidad_id(id,titulo,empresa), contactos:contacto_id(id,nombre,email)')
-      .eq('oportunidad_id', oportunidad.id)
+      .eq('oportunidad_id', id)
       .order('fecha_vencimiento'),
-    supabase.from('vista_presupuestos').select('*').eq('oportunidad_id', oportunidad.id).order('fecha_creacion', { ascending: false }),
+    supabase.from('vista_presupuestos').select('*').eq('oportunidad_id', id).order('fecha_creacion', { ascending: false }),
     puedeVender ? supabase.from('empresas').select('id, nombre, cif, dias_pago').order('nombre') : Promise.resolve({ data: [] }),
     puedeVender ? supabase.from('contactos').select('id, nombre, apellidos, empresa_id').order('nombre') : Promise.resolve({ data: [] }),
   ]);
+  if (!data) notFound();
+  const oportunidad = data as Oportunidad;
   const presupuestos = (presupuestosRes.data ?? []) as PresupuestoVista[];
 
   const perfiles = (perfilesRes.data ?? []) as Perfil[];

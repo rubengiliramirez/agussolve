@@ -6,17 +6,22 @@ import { CamposNomina } from '@/components/rrhh-ui';
 import { CabeceraPagina, Chip, Metrica, Tarjeta, Vacio } from '@/components/ui';
 import { euros, fechaHora, hoyMadrid } from '@/lib/formato';
 import { enlacesFirmados, exigirAdminRrhh } from '@/lib/rrhh';
+import { clienteSupabase } from '@/lib/sesion';
 import { MESES, nombreCompleto, type Empleado, type Nomina } from '@/types/rrhh';
 
 export const dynamic = 'force-dynamic';
 
 export default async function NominasPage() {
-  const { supabase } = await exigirAdminRrhh();
+  const supabase = await clienteSupabase();
+  // El permiso se comprueba a la vez que salen las consultas (RLS ya las limita a RRHH)
+  const sesionP = exigirAdminRrhh();
+  sesionP.catch(() => {}); // si hay que redirigir, se relanza al esperarla más abajo
 
   const [empleadosRes, nominasRes] = await Promise.all([
     supabase.from('empleados').select('*').order('nombre'),
     supabase.from('nominas').select('*').order('anio', { ascending: false }).order('mes', { ascending: false }).limit(600),
   ]);
+  await sesionP;
 
   const empleados = (empleadosRes.data ?? []) as Empleado[];
   const nominas = (nominasRes.data ?? []) as Nomina[];

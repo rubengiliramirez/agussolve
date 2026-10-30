@@ -5,14 +5,20 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { CabeceraPagina, Campo, Chip, claseInput, claseTh, MigasPan, Tarjeta, Vacio } from '@/components/ui';
 import { importe } from '@/lib/formato';
-import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
+import { clienteSupabase, comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import type { FacturaRecibida, Proveedor } from '@/types/facturacion';
 
 export const dynamic = 'force-dynamic';
 
 /** Proveedores: a quién se le compra. No se borran (tienen facturas): se desactivan. */
 export default async function ProveedoresPage() {
-  const { supabase, perfil } = await sesionActual();
+  const supabase = await clienteSupabase();
+  // Las consultas salen a la vez que se comprueba el perfil (RLS ya las limita a Administración)
+  const datosP = Promise.all([
+    supabase.from('proveedores').select('*').order('activo', { ascending: false }).order('nombre'),
+    supabase.from('facturas_recibidas').select('proveedor_id, total, estado'),
+  ]);
+  const { perfil } = await sesionActual();
   if (!tieneRol(perfil, 'admin', 'administracion')) {
     return (
       <>
@@ -22,10 +28,7 @@ export default async function ProveedoresPage() {
     );
   }
 
-  const [proveedoresRes, gastosRes] = await Promise.all([
-    supabase.from('proveedores').select('*').order('activo', { ascending: false }).order('nombre'),
-    supabase.from('facturas_recibidas').select('proveedor_id, total, estado'),
-  ]);
+  const [proveedoresRes, gastosRes] = await datosP;
   const proveedores = comprobar(proveedoresRes, 'los proveedores') as Proveedor[];
   const gastos = (gastosRes.data ?? []) as Array<Pick<FacturaRecibida, 'proveedor_id' | 'total' | 'estado'>>;
   const resumen = (id: string) => {

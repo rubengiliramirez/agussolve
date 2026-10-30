@@ -33,25 +33,34 @@ export default async function FichaFacturaPage({ params }: { params: Promise<{ i
   const { supabase, perfil } = await sesionActual();
   const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
 
-  const { data } = await supabase.from('vista_facturas').select('*').eq('id', id).maybeSingle();
+  // La factura y todo lo que depende solo de su id, a la vez (el pedido viene
+  // embebido desde la tabla de facturas, con el mismo RLS)
+  const [{ data }, lineasRes, cobrosRes, derivadasRes, pedidoRes, recordatoriosRes] = await Promise.all([
+    supabase.from('vista_facturas').select('*').eq('id', id).maybeSingle(),
+    supabase.from('factura_lineas').select('*').eq('factura_id', id).order('orden').order('fecha_creacion'),
+    supabase.from('cobros').select('*').eq('factura_id', id).order('fecha'),
+    supabase.from('vista_facturas').select('id, codigo, tipo, estado, total').eq('factura_origen_id', id).order('fecha_creacion'),
+    supabase.from('facturas').select('pedido_ficha:pedido_id(id, numero)').eq('id', id).maybeSingle(),
+    supabase.from('recordatorios_cobro').select('*').eq('factura_id', id).order('nivel'),
+  ]);
   if (!data) notFound();
   const f = data as FacturaVista;
   const borrador = f.estado === 'borrador';
   const editable = puedeEditar && borrador;
 
-  const [lineasRes, cobrosRes, derivadasRes, pedidoRes, productosRes, impuestosRes, recordatoriosRes] = await Promise.all([
-    supabase.from('factura_lineas').select('*').eq('factura_id', id).order('orden').order('fecha_creacion'),
-    supabase.from('cobros').select('*').eq('factura_id', id).order('fecha'),
-    supabase.from('vista_facturas').select('id, codigo, tipo, estado, total').eq('factura_origen_id', id).order('fecha_creacion'),
-    f.pedido_id ? supabase.from('pedidos_venta').select('id, numero').eq('id', f.pedido_id).maybeSingle() : Promise.resolve({ data: null }),
-    editable ? supabase.from('servicios').select('id, codigo, nombre, descripcion, precio_base, unidad, tipo_impuesto_id').eq('activo', true).order('nombre') : Promise.resolve({ data: [] }),
-    editable ? supabase.from('tipos_impuesto').select('*').eq('activo', true).order('porcentaje', { ascending: false }) : Promise.resolve({ data: [] }),
-    supabase.from('recordatorios_cobro').select('*').eq('factura_id', id).order('nivel'),
-  ]);
+  // Catálogo para editar líneas: solo en borradores que se pueden editar
+  const [productosRes, impuestosRes] = editable
+    ? await Promise.all([
+      supabase.from('servicios').select('id, codigo, nombre, descripcion, precio_base, unidad, tipo_impuesto_id').eq('activo', true).order('nombre'),
+      supabase.from('tipos_impuesto').select('*').eq('activo', true).order('porcentaje', { ascending: false }),
+    ])
+    : [{ data: [] }, { data: [] }];
   const lineas = (lineasRes.data ?? []) as FacturaLinea[];
   const cobros = (cobrosRes.data ?? []) as Cobro[];
   const derivadas = (derivadasRes.data ?? []) as Array<Pick<FacturaVista, 'id' | 'codigo' | 'tipo' | 'estado' | 'total'>>;
-  const pedido = pedidoRes.data as { id: string; numero: string } | null;
+  const pedido = f.pedido_id
+    ? ((pedidoRes.data as unknown as { pedido_ficha: { id: string; numero: string } | null } | null)?.pedido_ficha ?? null)
+    : null;
   const productos = (productosRes.data ?? []) as ProductoOpcion[];
   const impuestos = (impuestosRes.data ?? []) as TipoImpuesto[];
   const recordatorios = (recordatoriosRes.data ?? []) as RecordatorioCobro[];

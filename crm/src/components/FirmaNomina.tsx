@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { firmarNomina } from '@/app/actions/rrhh';
 import { claseBoton, claseBotonSec } from '@/components/ui';
-import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { BUCKET_RRHH } from '@/types/rrhh';
 
 interface Props {
@@ -148,6 +147,8 @@ function DialogoFirma({
 
       const pdfFirmado = await pdf.save();
 
+      // El cliente de Supabase del navegador se carga solo al firmar (no pesa en la página)
+      const { createSupabaseBrowserClient } = await import('@/lib/supabase/client');
       const supabase = createSupabaseBrowserClient();
       const base = `firmas/${empleadoId}/${nominaId}-${Date.now()}`;
       const subidaFirma = await supabase.storage.from(BUCKET_RRHH)

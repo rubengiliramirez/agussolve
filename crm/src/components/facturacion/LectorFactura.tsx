@@ -4,7 +4,6 @@ import { useId, useState, useTransition } from 'react';
 
 import { leerFacturaProveedor, type Lectura } from '@/app/actions/ocr';
 import { IconoModuloAsistente } from '@/components/iconos';
-import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { BUCKET_GASTOS } from '@/types/facturacion';
 
 const MAXIMO_PDF = 900 * 1024;
@@ -75,6 +74,8 @@ export function LectorFactura({ alLeer }: { alLeer: (lectura: Lectura, archivoPa
       try {
         const extension = (original.name.split('.').pop() ?? 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
         const destino = `ocr/${Date.now()}.${extension}`;
+        // El cliente de Supabase del navegador se carga solo aquí (no pesa en la página)
+        const { createSupabaseBrowserClient } = await import('@/lib/supabase/client');
         const { error } = await createSupabaseBrowserClient().storage
           .from(BUCKET_GASTOS).upload(destino, original, { contentType: original.type, upsert: false });
         if (!error) ruta = destino;

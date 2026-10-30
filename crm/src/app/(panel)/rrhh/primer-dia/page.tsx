@@ -6,6 +6,7 @@ import { AccionesPlantilla } from '@/components/rrhh-cliente';
 import { Avatar, Progreso } from '@/components/rrhh-ui';
 import { CabeceraPagina, Campo, Chip, claseInput, Tarjeta, TituloSeccion, Vacio } from '@/components/ui';
 import { enlacesFirmados, exigirAdminRrhh } from '@/lib/rrhh';
+import { clienteSupabase } from '@/lib/sesion';
 import { nombreCompleto, type Empleado, type PlantillaOnboarding, type TareaOnboarding } from '@/types/rrhh';
 
 export const dynamic = 'force-dynamic';
@@ -16,13 +17,17 @@ export const dynamic = 'force-dynamic';
  *  - Quién tiene todavía tareas pendientes.
  */
 export default async function PrimerDiaPage() {
-  const { supabase } = await exigirAdminRrhh();
+  const supabase = await clienteSupabase();
+  // El permiso se comprueba a la vez que salen las consultas (RLS ya las limita a RRHH)
+  const sesionP = exigirAdminRrhh();
+  sesionP.catch(() => {}); // si hay que redirigir, se relanza al esperarla más abajo
 
   const [plantillaRes, tareasRes, empleadosRes] = await Promise.all([
     supabase.from('plantilla_onboarding').select('*').order('orden'),
     supabase.from('tareas_onboarding').select('empleado_id, completada').limit(5000),
     supabase.from('empleados').select('*').eq('estado', 'activo').order('nombre'),
   ]);
+  await sesionP;
 
   const plantilla = (plantillaRes.data ?? []) as PlantillaOnboarding[];
   const tareas = (tareasRes.data ?? []) as Pick<TareaOnboarding, 'empleado_id' | 'completada'>[];

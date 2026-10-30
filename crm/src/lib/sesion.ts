@@ -24,6 +24,25 @@ export function fallo(error: string): Resultado {
 }
 
 /**
+ * Cliente de Supabase del servidor para esta petición (sin ir a la red).
+ *
+ * Va en `cache()` de React: dentro de una misma petición todos usan la misma
+ * instancia, así que si hubiera que refrescar el token se hace una sola vez.
+ * Las consultas no necesitan esperar a getUser(): RLS decide con el token de
+ * la cookie (el middleware ya lo ha validado y refrescado).
+ */
+export const clienteSupabase = cache(createSupabaseServerClient);
+
+/** Usuario validado con Supabase Auth (una sola llamada por petición). */
+const usuarioActual = cache(async () => {
+  const supabase = await clienteSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return { supabase, user };
+});
+
+/**
  * Cliente de Supabase + perfil de quien ha iniciado sesión.
  *
  * Va envuelto en `cache()` de React: dentro de una misma petición, la primera
@@ -37,10 +56,7 @@ export function fallo(error: string): Resultado {
  * la sesión de un usuario a otro.
  */
 export const sesionActual = cache(async () => {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await usuarioActual();
 
   if (!user) return { supabase, user: null, perfil: null as Perfil | null };
 
@@ -52,6 +68,12 @@ export const sesionActual = cache(async () => {
 
   return { supabase, user, perfil: (perfil ?? null) as Perfil | null };
 });
+
+/**
+ * Para sesionRrhh: el usuario validado, sin esperar a su perfil (así la ficha
+ * de empleado y el perfil se piden a la vez).
+ */
+export { usuarioActual };
 
 /**
  * Devuelve las filas de una consulta o lanza si Supabase respondió con error.

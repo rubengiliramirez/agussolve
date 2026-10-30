@@ -25,20 +25,25 @@ export default async function FichaSuscripcionPage({ params }: { params: Promise
   const puedeEditar = tieneRol(perfil, 'admin', 'administracion');
   const hoy = hoyMadrid();
 
-  const { data } = await supabase.from('suscripciones').select('*').eq('id', id).maybeSingle();
-  if (!data) notFound();
-  const s = data as Suscripcion;
-
-  const [empresaRes, productoRes, consumosRes, facturasRes, productosRes, impuestosRes] = await Promise.all([
-    supabase.from('empresas').select('id, nombre, cif').eq('id', s.empresa_id).maybeSingle(),
-    supabase.from('servicios').select('nombre, codigo').eq('id', s.producto_id).maybeSingle(),
+  // La suscripción trae su empresa y su producto en la misma consulta; lo demás
+  // depende solo del id y se pide a la vez
+  const [{ data }, consumosRes, facturasRes, productosRes, impuestosRes] = await Promise.all([
+    supabase.from('suscripciones')
+      .select('*, empresa_ficha:empresa_id(id, nombre, cif), producto_ficha:producto_id(nombre, codigo)')
+      .eq('id', id).maybeSingle(),
     supabase.from('consumos').select('*').eq('suscripcion_id', id).order('fecha', { ascending: false }),
     supabase.from('vista_facturas').select('id, codigo, estado, estado_cobro, total, fecha_expedicion, fecha_operacion').eq('suscripcion_id', id).order('fecha_operacion', { ascending: false }),
     puedeEditar ? supabase.from('servicios').select('id, nombre, codigo, precio_base, tipo_impuesto_id, periodicidad').eq('activo', true).order('nombre') : Promise.resolve({ data: [] }),
     puedeEditar ? supabase.from('tipos_impuesto').select('*').eq('activo', true).order('porcentaje', { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
-  const empresa = empresaRes.data as { id: string; nombre: string; cif: string | null } | null;
-  const producto = productoRes.data as { nombre: string; codigo: string | null } | null;
+  if (!data) notFound();
+  const { empresa_ficha: empresaFicha, producto_ficha: productoFicha, ...fila } = data as unknown as Suscripcion & {
+    empresa_ficha: { id: string; nombre: string; cif: string | null } | null;
+    producto_ficha: { nombre: string; codigo: string | null } | null;
+  };
+  const s = fila as Suscripcion;
+  const empresa = empresaFicha ?? null;
+  const producto = productoFicha ?? null;
   const consumos = (consumosRes.data ?? []) as Consumo[];
   const facturas = (facturasRes.data ?? []) as Array<Pick<FacturaVista, 'id' | 'codigo' | 'estado' | 'estado_cobro' | 'total' | 'fecha_expedicion' | 'fecha_operacion'>>;
   const pendientes = consumos.filter((c) => !c.factura_id);

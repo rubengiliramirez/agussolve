@@ -9,6 +9,7 @@ import { CamposCandidato, CamposContratar } from '@/components/rrhh-ui';
 import { CabeceraPagina, Metrica } from '@/components/ui';
 import { fechaCorta, hora, tiempoRelativo } from '@/lib/formato';
 import { enlacesFirmados, exigirAdminRrhh } from '@/lib/rrhh';
+import { clienteSupabase } from '@/lib/sesion';
 import { ETIQUETAS_CANDIDATO, FASES_SELECCION, type CambioFase, type Candidato } from '@/types/rrhh';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,10 @@ const PUNTO: Record<string, string> = {
 };
 
 export default async function SeleccionPage() {
-  const { supabase } = await exigirAdminRrhh();
+  const supabase = await clienteSupabase();
+  // El permiso se comprueba a la vez que salen las consultas (RLS ya las limita a RRHH)
+  const sesionP = exigirAdminRrhh();
+  sesionP.catch(() => {}); // si hay que redirigir, se relanza al esperarla más abajo
 
   const [candidatosRes, cambiosRes, correosRes] = await Promise.all([
     supabase.from('candidatos').select('*').order('fecha_creacion', { ascending: false }).limit(1000),
@@ -31,6 +35,7 @@ export default async function SeleccionPage() {
       .order('hecho_en', { ascending: false }).limit(5000),
     supabase.from('empleados').select('email_corporativo').not('email_corporativo', 'is', null),
   ]);
+  await sesionP;
   const candidatos = (candidatosRes.data ?? []) as Candidato[];
   const cambios = (cambiosRes.data ?? []) as CambioFase[];
   // Para que la confirmación de «Contratar» enseñe el correo exacto (con número si hace falta).

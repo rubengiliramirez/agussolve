@@ -6,7 +6,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { ListaTareas } from '@/components/ListaTareas';
 import { CabeceraPagina, Metrica, TituloSeccion } from '@/components/ui';
 import { finDeHoyMadrid } from '@/lib/formato';
-import { comprobar, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, comprobar, sesionActual } from '@/lib/sesion';
 import type { Perfil, TareaConRelaciones } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,9 @@ export default async function AgendaPage({
 }: {
   searchParams: Promise<{ filtro?: string }>;
 }) {
-  const { supabase, perfil } = await sesionActual();
+  const supabase = await clienteSupabase();
+  // El perfil (solo para lo que se enseña) se resuelve a la vez que las consultas
+  const sesionP = sesionActual();
   const filtro = (await searchParams).filtro ?? 'pendientes';
 
   // Pendientes siempre; completadas y canceladas, solo las de los últimos 60 días.
@@ -39,6 +41,7 @@ export default async function AgendaPage({
       .limit(1000),
     supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo'),
   ]);
+  const { perfil } = await sesionP;
 
   const todas = comprobar(tareasRes, 'las tareas') as TareaConRelaciones[];
   const perfiles = (perfilesRes.data ?? []) as Perfil[];

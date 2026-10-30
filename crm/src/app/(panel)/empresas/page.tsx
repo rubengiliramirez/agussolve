@@ -7,7 +7,7 @@ import {
   CabeceraPagina, Chip, Paginacion, paginaDe, POR_PAGINA, Tarjeta, Vacio,
 } from '@/components/ui';
 import { euros } from '@/lib/formato';
-import { comprobar, sesionActual } from '@/lib/sesion';
+import { clienteSupabase, comprobar } from '@/lib/sesion';
 import type { Contacto, Empresa, Oportunidad } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ export default async function EmpresasPage({
 }: {
   searchParams: Promise<{ pagina?: string }>;
 }) {
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
   const pagina = paginaDe((await searchParams).pagina);
   const desde = (pagina - 1) * POR_PAGINA;
 

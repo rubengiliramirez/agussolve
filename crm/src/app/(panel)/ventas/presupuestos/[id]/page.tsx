@@ -31,28 +31,44 @@ export default async function FichaPresupuestoPage({ params }: { params: Promise
   const { supabase, perfil } = await sesionActual();
   const puedeEditar = tieneRol(perfil, 'admin', 'comercial');
 
-  const { data } = await supabase.from('vista_presupuestos').select('*').eq('id', id).maybeSingle();
-  if (!data) notFound();
-  const pr = data as PresupuestoVista;
-
-  const [lineasRes, aceptacionRes, pedidoRes, empresaRes, contactoRes, oportunidadRes,
-    productosRes, impuestosRes, perfilesRes, contactosRes, oportunidadesRes, notasRes, tareasRes] = await Promise.all([
+  // Todo en una sola tanda: lo que depende de la empresa, el contacto o la
+  // oportunidad del presupuesto viene embebido desde la tabla presupuestos
+  // (mismo RLS); el resto depende solo del id
+  const [{ data }, relacionadasRes, lineasRes, aceptacionRes, pedidoRes,
+    productosRes, impuestosRes, perfilesRes, notasRes, tareasRes] = await Promise.all([
+    supabase.from('vista_presupuestos').select('*').eq('id', id).maybeSingle(),
+    supabase.from('presupuestos').select(
+      'empresa_ficha:empresa_id(id, nombre, cif, email_facturacion, dias_pago, contactos(id, nombre, apellidos, empresa_id), oportunidades(id, titulo, empresa, empresa_id)), '
+      + 'contacto_ficha:contacto_id(id, nombre, apellidos, email), oportunidad_ficha:oportunidad_id(id, titulo, empresa)',
+    ).eq('id', id).maybeSingle(),
     supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', id).order('orden').order('fecha_creacion'),
     supabase.from('aceptaciones').select('*').eq('presupuesto_id', id).maybeSingle(),
     supabase.from('pedidos_venta').select('id, numero').eq('presupuesto_id', id).maybeSingle(),
-    supabase.from('empresas').select('id, nombre, cif, email_facturacion, dias_pago').eq('id', pr.empresa_id).single(),
-    pr.contacto_id ? supabase.from('contactos').select('id, nombre, apellidos, email').eq('id', pr.contacto_id).maybeSingle() : Promise.resolve({ data: null }),
-    pr.oportunidad_id ? supabase.from('oportunidades').select('id, titulo, empresa').eq('id', pr.oportunidad_id).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from('servicios').select('id, codigo, nombre, descripcion, precio_base, unidad, tipo_impuesto_id').eq('activo', true).order('nombre'),
     supabase.from('tipos_impuesto').select('*').eq('activo', true).order('porcentaje', { ascending: false }),
     supabase.from('perfiles').select('*').eq('activo', true).order('nombre_completo'),
-    supabase.from('contactos').select('id, nombre, apellidos, empresa_id').eq('empresa_id', pr.empresa_id),
-    supabase.from('oportunidades').select('id, titulo, empresa, empresa_id').eq('empresa_id', pr.empresa_id),
     supabase.from('interacciones').select('id, tipo, asunto, descripcion, fecha, perfiles:creado_por(nombre_completo)')
       .eq('presupuesto_id', id).order('fecha', { ascending: false }),
     supabase.from('tareas').select('id, tipo, titulo, estado, fecha_vencimiento, perfiles:asignado_a(nombre_completo)')
       .eq('presupuesto_id', id).order('fecha_vencimiento'),
   ]);
+
+  if (!data) notFound();
+  const pr = data as PresupuestoVista;
+  const relacionadas = relacionadasRes.data as unknown as {
+    empresa_ficha: { id: string; nombre: string; cif: string | null; email_facturacion: string | null; dias_pago: number;
+      contactos: Array<{ id: string; nombre: string; apellidos: string | null; empresa_id: string | null }>;
+      oportunidades: Array<{ id: string; titulo: string | null; empresa: string; empresa_id: string | null }> } | null;
+    contacto_ficha: { id: string; nombre: string; apellidos: string | null; email: string } | null;
+    oportunidad_ficha: { id: string; titulo: string | null; empresa: string } | null;
+  } | null;
+  const { contactos: contactosEmpresa = [], oportunidades: oportunidadesEmpresa = [], ...empresaFicha } = relacionadas?.empresa_ficha
+    ?? { contactos: [], oportunidades: [] };
+  const empresaRes = { data: relacionadas?.empresa_ficha ? empresaFicha : null };
+  const contactoRes = { data: pr.contacto_id ? relacionadas?.contacto_ficha ?? null : null };
+  const oportunidadRes = { data: pr.oportunidad_id ? relacionadas?.oportunidad_ficha ?? null : null };
+  const contactosRes = { data: contactosEmpresa };
+  const oportunidadesRes = { data: oportunidadesEmpresa };
 
   const lineas = (lineasRes.data ?? []) as PresupuestoLinea[];
   const aceptacion = aceptacionRes.data as Aceptacion | null;

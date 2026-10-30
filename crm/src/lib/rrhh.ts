@@ -3,7 +3,7 @@ import { cache } from 'react';
 
 import { semanasRecientes } from '@/lib/estadisticas';
 import { horaMadridAISO, hoyMadrid } from '@/lib/formato';
-import { esGestorRrhh, sesionActual } from '@/lib/sesion';
+import { esGestorRrhh, sesionActual, usuarioActual } from '@/lib/sesion';
 import { BUCKET_RRHH, type Empleado, type Fichaje, type Vacaciones } from '@/types/rrhh';
 
 type Cliente = Awaited<ReturnType<typeof sesionActual>>['supabase'];
@@ -15,17 +15,15 @@ type Cliente = Awaited<ReturnType<typeof sesionActual>>['supabase'];
  * `admin` significa «gestiona RRHH»: rol admin o rol rrhh (migración 014).
  */
 export const sesionRrhh = cache(async () => {
-  const sesion = await sesionActual();
-  let miEmpleado: Empleado | null = null;
-
-  if (sesion.user) {
-    const { data } = await sesion.supabase
-      .from('empleados')
-      .select('*')
-      .eq('perfil_id', sesion.user.id)
-      .maybeSingle();
-    miEmpleado = (data ?? null) as Empleado | null;
-  }
+  // La ficha de empleado y el perfil solo dependen del usuario: se piden a la vez
+  const { supabase, user } = await usuarioActual();
+  const [sesion, empleadoRes] = await Promise.all([
+    sesionActual(),
+    user
+      ? supabase.from('empleados').select('*').eq('perfil_id', user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const miEmpleado = (empleadoRes.data ?? null) as Empleado | null;
 
   return { ...sesion, admin: esGestorRrhh(sesion.perfil), miEmpleado };
 });

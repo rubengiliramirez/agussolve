@@ -12,6 +12,7 @@ import {
   IconoResumen, IconoCobro, IconoBanco, IconoSuscripcion, IconoGasto, IconoProveedor, IconoModuloAsistente, IconoRegistro,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
+import { imagenOptimizada, srcSetOptimizado } from '@/lib/imagen';
 import { ETIQUETAS_ROL, moduloDeRuta, puedeAbrirModulo } from '@/lib/roles';
 import type { RolUsuario } from '@/types/database';
 
@@ -163,14 +164,17 @@ export function Sidebar({ nombre, email, rol }: Props) {
         {/* Marca */}
         {/* Plegada se ve la nube; al desplegar aparece el nombre al lado. */}
         <Link href={enRrhh ? '/rrhh' : '/'} aria-label="AgusSolve, ir al inicio" className="mb-space-lg flex h-9 shrink-0 items-center gap-2.5 px-3.5">
+          {/* Optimizador de Next: a su tamaño real (36 px y 22 px de alto) en WebP, sin <Image> en el cliente */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/marca/icono.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
+          <img src={imagenOptimizada('/marca/icono.png', 96)} srcSet={srcSetOptimizado('/marca/icono.png', 48, 96)}
+            alt="" width={36} height={36} fetchPriority="high" className="h-9 w-9 shrink-0" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/marca/palabra.png"
+            src={imagenOptimizada('/marca/palabra.png', 256)}
+            srcSet={srcSetOptimizado('/marca/palabra.png', 128, 256)}
             alt=""
-            width={460}
-            height={95}
+            width={107}
+            height={22}
             className="h-[22px] w-auto opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
           />
         </Link>

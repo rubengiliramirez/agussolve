@@ -2,7 +2,7 @@ import { KanbanBoard } from '@/components/KanbanBoard';
 import { NuevaOportunidad } from '@/components/NuevaOportunidad';
 import { CabeceraPagina, Metrica } from '@/components/ui';
 import { euros } from '@/lib/formato';
-import { sesionActual } from '@/lib/sesion';
+import { clienteSupabase } from '@/lib/sesion';
 import {
   FASES_ABIERTAS, type OportunidadConRelaciones, type Perfil,
 } from '@/types/database';
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 const DIAS_CERRADAS = 90;
 
 export default async function PipelinePage() {
-  const { supabase } = await sesionActual();
+  const supabase = await clienteSupabase();
 
   // Todas las abiertas, pero de las cerradas solo las de los últimos 90 días:
   // con el tiempo, las columnas de Ganado/Perdido crecerían sin límite y el

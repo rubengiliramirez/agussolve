@@ -1,4 +1,5 @@
-import { FormularioRecuperar, PantallaAcceso } from '@/components/FormulariosAcceso';
+import { FormularioRecuperar } from '@/components/FormulariosAcceso';
+import { PantallaAcceso } from '@/components/PantallaAcceso';
 
 export default async function RecuperarPage({
   searchParams,
