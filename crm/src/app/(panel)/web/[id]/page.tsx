@@ -6,6 +6,7 @@ import { FormularioModal } from '@/components/FormularioModal';
 import { MenuAcciones } from '@/components/MenuAcciones';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { CabeceraPagina, Campo, ChipEstado, claseInput, claseTh, MigasPan, Tarjeta, TituloSeccion } from '@/components/ui';
+import { BibliotecaImagenes } from '@/components/web/BibliotecaImagenes';
 import { CamposPagina } from '@/components/web/CamposPagina';
 import { FormularioDiseno } from '@/components/web/FormularioDiseno';
 import { FormularioEnLinea } from '@/components/web/FormularioEnLinea';
@@ -16,6 +17,7 @@ import { cargarBorrador } from '@/lib/web/borrador';
 import { generarPagina } from '@/lib/web/generar';
 import { datosLegalesQueFaltan } from '@/lib/web/legal';
 import { existePlantilla } from '@/lib/web/plantillas';
+import { urlRecurso } from '@/lib/web/utilidades';
 import { ESTADO_SITIO, tieneCambiosSinPublicar } from '@/types/web';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +25,7 @@ export const dynamic = 'force-dynamic';
 const PESTANAS = [
   { valor: 'paginas', titulo: 'Páginas' },
   { valor: 'diseno', titulo: 'Diseño' },
+  { valor: 'imagenes', titulo: 'Imágenes' },
   { valor: 'ajustes', titulo: 'Ajustes' },
 ] as const;
 type Pestana = (typeof PESTANAS)[number]['valor'];
@@ -51,7 +54,7 @@ export default async function FichaWebPage({
 
   const borrador = await cargarBorrador(supabase, id);
   if (!borrador) notFound();
-  const { sitio, paginas, secciones, instantanea, imagenes } = borrador;
+  const { sitio, paginas, secciones, recursos, instantanea, imagenes } = borrador;
 
   const [versionesRes, mensajesRes, suscripcionesRes, plantillasRes] = await Promise.all([
     supabase.from('versiones_web').select('id', { count: 'exact', head: true }).eq('sitio_id', id),
@@ -183,9 +186,13 @@ export default async function FichaWebPage({
                         </td>
                         <td className="py-space-sm pr-space-md text-right align-top font-body-sm text-[13px] tabular-nums text-on-surface-variant">{n}</td>
                         <td className="py-space-sm text-right align-top">
-                          {puedeEditar && (
-                            <div className="flex flex-wrap justify-end gap-1">
-                              <FormularioModal titulo={`Editar «${pg.titulo}»`} etiquetaAbrir="Editar" etiquetaGuardar="Guardar página" accion={guardarPagina} variante="secundario">
+                          <div className="flex flex-wrap justify-end gap-1">
+                            <Link href={`/web/${sitio.id}/paginas/${pg.id}`}
+                              className="inline-flex min-h-11 items-center rounded-lg bg-brand-navy px-3 font-label-md text-[13px] font-bold text-on-primary hover:bg-brand-navy-hover">
+                              {puedeEditar ? 'Editar contenido' : 'Ver contenido'}
+                            </Link>
+                            {puedeEditar && (<>
+                              <FormularioModal titulo={`Datos de «${pg.titulo}»`} etiquetaAbrir="Datos" etiquetaGuardar="Guardar página" accion={guardarPagina} variante="secundario">
                                 <CamposPagina sitioId={sitio.id} direccionWeb={sitio.direccion} pagina={pg} />
                               </FormularioModal>
                               <MenuAcciones etiqueta="Más">
@@ -196,8 +203,8 @@ export default async function FichaWebPage({
                                     confirmar={`¿Borrar la página «${pg.titulo}» y sus ${n} secciones? No se puede deshacer.`} textoConfirmar="Borrar página" />
                                 )}
                               </MenuAcciones>
-                            </div>
-                          )}
+                            </>)}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -221,9 +228,6 @@ export default async function FichaWebPage({
                 ))}
               </ul>
             </Tarjeta>
-            <p className="font-body-sm text-[12px] text-on-surface-variant">
-              El editor de secciones de cada página llega en la fase 4. Mientras tanto, el contenido es el que crea la plantilla.
-            </p>
           </div>
           {seleccionada && (
             <div className="xl:sticky xl:top-space-md xl:self-start">
@@ -240,6 +244,16 @@ export default async function FichaWebPage({
         <FormularioDiseno
           sitioId={sitio.id} nombreWeb={sitio.empresa.nombre} diseno={sitio.diseno ?? {}}
           instantanea={instantanea} imagenes={imagenes} puedeEditar={puedeEditar}
+        />
+      )}
+
+      {pestana === 'imagenes' && (
+        <BibliotecaImagenes
+          sitioId={sitio.id} puedeEditar={puedeEditar}
+          recursosIniciales={recursos.map((r) => ({
+            id: r.id, url: urlRecurso(r.ruta), alt: r.texto_alternativo ?? '', nombre: r.nombre_original,
+            ancho: r.ancho, alto: r.alto, bytes: r.bytes,
+          }))}
         />
       )}
 

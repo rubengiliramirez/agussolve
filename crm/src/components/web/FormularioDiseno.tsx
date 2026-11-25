@@ -2,43 +2,20 @@
 
 import { useMemo, useState, useTransition, type FormEvent } from 'react';
 
-import { guardarDiseno, registrarImagen } from '@/app/actions/web';
+import { guardarDiseno } from '@/app/actions/web';
 import { claseBoton, claseBotonSec, claseInput } from '@/components/ui';
 import { VistaPrevia } from '@/components/web/VistaPrevia';
 import type { Resultado } from '@/lib/sesion';
-import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { generarPagina } from '@/lib/web/generar';
 import type { ImagenWeb, Instantanea } from '@/lib/web/tipos';
-import { BUCKET_WEB, contraste, esColor, textoSobre, urlRecurso } from '@/lib/web/utilidades';
+import { subirImagenWeb, TIPOS_IMAGEN } from '@/lib/web/subida';
+import { contraste, esColor, textoSobre } from '@/lib/web/utilidades';
 import type { DisenoSitio } from '@/types/web';
 
 const REDES = [
   ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['linkedin', 'LinkedIn'],
   ['x', 'X'], ['youtube', 'YouTube'], ['tiktok', 'TikTok'],
 ] as const;
-
-const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
-const MAXIMO_ORIGINAL = 15 * 1024 * 1024; // antes de reducirla
-const MAXIMO_FINAL = 2 * 1024 * 1024;     // el límite del bucket
-const ANCHO_MAXIMO = 1920;
-
-/**
- * Reduce la imagen en el navegador antes de subirla (DW12): como mucho 1920 px
- * de ancho y en WebP, que conserva la transparencia de los logos.
- */
-async function prepararImagen(archivo: File): Promise<{ blob: Blob; ancho: number; alto: number }> {
-  const bitmap = await createImageBitmap(archivo);
-  const escala = Math.min(1, ANCHO_MAXIMO / bitmap.width);
-  const ancho = Math.round(bitmap.width * escala);
-  const alto = Math.round(bitmap.height * escala);
-  const lienzo = document.createElement('canvas');
-  lienzo.width = ancho;
-  lienzo.height = alto;
-  lienzo.getContext('2d')!.drawImage(bitmap, 0, 0, ancho, alto);
-  const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/webp', 0.88));
-  if (!blob) throw new Error('No se pudo preparar la imagen.');
-  return { blob, ancho, alto };
-}
 
 function Contraste({ color, nombre }: { color: string; nombre: string }) {
   if (!esColor(color)) return <p className="font-body-sm text-[12px] font-semibold text-error">! Escribe el color como #1f3a5f.</p>;
@@ -94,29 +71,12 @@ export function FormularioDiseno({
     e.target.value = '';
     if (!archivo) return;
     setResultado(null);
-    if (!TIPOS.includes(archivo.type)) return setSubiendo('! Solo se admiten imágenes JPG, PNG o WebP.');
-    if (archivo.size > MAXIMO_ORIGINAL) return setSubiendo('! La imagen pesa más de 15 MB.');
-
-    try {
-      setSubiendo('Subiendo el logo…');
-      const { blob, ancho, alto } = await prepararImagen(archivo);
-      if (blob.size > MAXIMO_FINAL) return setSubiendo('! Incluso reducida, la imagen pesa más de 2 MB. Prueba con otra.');
-      const ruta = `${sitioId}/${crypto.randomUUID()}.webp`;
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.storage.from(BUCKET_WEB).upload(ruta, blob, { contentType: 'image/webp', upsert: false });
-      if (error) return setSubiendo('! No se pudo subir el logo. Comprueba la conexión e inténtalo otra vez.');
-      const alt = `Logo de ${nombreWeb}`.slice(0, 200);
-      const r = await registrarImagen({
-        sitio_id: sitioId, ruta, nombre_original: archivo.name, tipo_mime: 'image/webp',
-        bytes: blob.size, ancho, alto, texto_alternativo: alt,
-      });
-      if (!r.ok || !r.id) return setSubiendo(`! ${r.error ?? 'No se pudo guardar el logo.'}`);
-      setImagenesLocales((m) => ({ ...m, [r.id!]: { url: urlRecurso(ruta), alt, ancho, alto } }));
-      setLogo(r.id);
-      setSubiendo('✓ Logo subido. Pulsa «Guardar diseño» para usarlo.');
-    } catch {
-      setSubiendo('! No se pudo leer la imagen. Prueba con otro archivo.');
-    }
+    setSubiendo('Subiendo el logo…');
+    const r = await subirImagenWeb(sitioId, archivo, `Logo de ${nombreWeb}`);
+    if (!r.ok) return setSubiendo(`! ${r.error}`);
+    setImagenesLocales((m) => ({ ...m, [r.imagen.id]: r.imagen }));
+    setLogo(r.imagen.id);
+    setSubiendo('✓ Logo subido. Pulsa «Guardar diseño» para usarlo.');
   }
 
   function alEnviar(e: FormEvent<HTMLFormElement>) {
@@ -171,7 +131,7 @@ export function FormularioDiseno({
             <label htmlFor="d-logo" className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
               {logoActual ? 'Cambiar logo' : 'Subir logo'}
             </label>
-            <input id="d-logo" type="file" accept={TIPOS.join(',')} onChange={alElegirLogo} className="sr-only" aria-describedby="d-logo-ayuda" />
+            <input id="d-logo" type="file" accept={TIPOS_IMAGEN.join(',')} onChange={alElegirLogo} className="sr-only" aria-describedby="d-logo-ayuda" />
             <p id="d-logo-ayuda" className="font-body-sm text-[12px] text-on-surface-variant">JPG, PNG o WebP. Se reduce sola a 1920 px de ancho.</p>
             {subiendo && (
               <p role="status" className={`font-body-sm text-[12px] font-semibold ${subiendo.startsWith('!') ? 'text-error' : 'text-on-secondary-fixed-variant'}`}>{subiendo}</p>

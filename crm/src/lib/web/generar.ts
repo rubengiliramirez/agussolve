@@ -80,9 +80,17 @@ function contenido(ctx: Contexto): HtmlSeguro {
   const plantilla = plantillaDe(inst.sitio.plantilla);
   // Si la página no empieza con una portada, su título hace de h1 (un h1 por página)
   const empiezaConPortada = pagina.secciones[0]?.tipo === 'portada';
+  const previa = ctx.opciones.modo === 'vista-previa';
   return unir([
     empiezaConPortada ? '' : html`<h1 class="titulo-pagina envoltorio">${pagina.titulo}</h1>`,
-    ...pagina.secciones.map((s) => pintorDe(plantilla, s.tipo)(s.contenido, ctx)),
+    ...pagina.secciones.map((s) => {
+      const pintada = pintorDe(plantilla, s.tipo)(s.contenido, ctx);
+      if (!previa) return pintada;
+      // En la vista previa, cada sección lleva su id para que el editor pueda
+      // ir a ella y marcar la que se está editando (sin cambiar el HTML publicado)
+      const marca = html` data-seccion="${s.id}"${s.id === ctx.opciones.resaltar ? html` data-resaltada` : ''}`;
+      return sinEscapar(pintada.valor.replace(/^<section/, `<section${marca.valor}`));
+    }),
   ]);
 }
 
@@ -104,7 +112,8 @@ export function generarPagina(inst: Instantanea, ruta: string, opciones: Opcione
 <title>${tituloDoc}</title>
 ${descripcion ? html`<meta name="description" content="${descripcion}">` : ''}
 ${opciones.modo === 'vista-previa' ? html`<meta name="robots" content="noindex">` : html`<meta name="generator" content="AgusSolve CRM">`}
-<style>${sinEscapar(variablesColor(inst) + cssDe(plantilla) + '.titulo-pagina{padding-top:3rem;padding-bottom:0}')}</style>
+<style>${sinEscapar(variablesColor(inst) + cssDe(plantilla) + '.titulo-pagina{padding-top:3rem;padding-bottom:0}'
+  + (opciones.modo === 'vista-previa' ? '[data-resaltada]{outline:4px dashed #e07a00;outline-offset:-4px}' : ''))}</style>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>

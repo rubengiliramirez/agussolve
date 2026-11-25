@@ -4,10 +4,10 @@ import { revalidatePath } from 'next/cache';
 
 import { empresaWeb } from '@/lib/web/borrador';
 import { existePlantilla, paginasDeAlta } from '@/lib/web/plantillas';
-import { validarContenido } from '@/lib/web/secciones';
+import { contenidoInicial, esTipoSeccion, imagenesDe, validarContenido } from '@/lib/web/secciones';
 import { BUCKET_WEB, esColor, problemaDireccion, rutaLibre } from '@/lib/web/utilidades';
 import { fallo, OK, sesionActual, texto, tieneRol, type Resultado } from '@/lib/sesion';
-import type { DisenoSitio, SeoSitio } from '@/types/web';
+import type { DisenoSitio, SeccionWeb, SeoSitio, TipoSeccion } from '@/types/web';
 
 /**
  * Acciones del módulo Web (fase 3: crear la web, sus páginas, diseño y ajustes).
@@ -362,4 +362,206 @@ export async function borrarSitio(id: string): Promise<Resultado> {
 
   revalidatePath('/web');
   return { ok: true, mensaje: `✓ Web «${data[0].nombre}» borrada.`, href: '/web' };
+}
+
+// ===========================================================================
+// SECCIONES (fase 4: el editor de cada página)
+// ===========================================================================
+
+type Supabase = Awaited<ReturnType<typeof sesionWeb>>['supabase'];
+
+function revalidarEditor(sitioId: string, paginaId: string) {
+  revalidatePath(`/web/${sitioId}`);
+  revalidatePath(`/web/${sitioId}/paginas/${paginaId}`);
+}
+
+/** La página (con su web) a la que pertenece una sección, o null si no existe o RLS no deja verla. */
+async function paginaDeSeccion(supabase: Supabase, seccionId: string) {
+  const { data } = await supabase.from('secciones_web')
+    .select('id, tipo, pagina_id, pagina:paginas_web(id, sitio_id, tipo)')
+    .eq('id', seccionId).maybeSingle();
+  if (!data) return null;
+  const pagina = data.pagina as unknown as { id: string; sitio_id: string; tipo: string } | null;
+  return pagina ? { tipo: data.tipo as TipoSeccion, pagina } : null;
+}
+
+/** Renumera las secciones de una página (1, 2, 3…) en el orden dado. */
+async function renumerar(supabase: Supabase, ids: string[]): Promise<string | null> {
+  for (const [n, id] of ids.entries()) {
+    const { error } = await supabase.from('secciones_web').update({ orden: n + 1 }).eq('id', id);
+    if (error) return mensaje(error);
+  }
+  return null;
+}
+
+/**
+ * Guarda el contenido de una sección. La API decide (regla 5): se valida con
+ * el esquema de su tipo y, si algo falla, se devuelve el error de cada campo
+ * para enseñarlo junto a él (ficha 4).
+ */
+export async function guardarSeccion(
+  id: string, contenido: unknown,
+): Promise<Resultado & { errores?: Record<string, string> }> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(id)) return fallo('Sección no válida.');
+
+  const actual = await paginaDeSeccion(supabase, id);
+  if (!actual) return fallo('No se encuentra la sección.');
+  const v = validarContenido(actual.tipo, contenido);
+  if (!v.ok) {
+    const n = Object.keys(v.errores).length;
+    return { ok: false, error: n === 1 ? 'Hay un campo por revisar.' : `Hay ${n} campos por revisar.`, errores: v.errores };
+  }
+
+  // Las imágenes tienen que ser de la biblioteca de ESTA web
+  const ids = imagenesDe(actual.tipo, v.contenido);
+  if (ids.length) {
+    const { data } = await supabase.from('recursos_web').select('id').eq('sitio_id', actual.pagina.sitio_id).in('id', ids);
+    if ((data ?? []).length !== new Set(ids).size) return fallo('Alguna imagen no es de esta web. Elígela de su biblioteca.');
+  }
+
+  const { error } = await supabase.from('secciones_web').update({ contenido: v.contenido }).eq('id', id);
+  if (error) return fallo(mensaje(error));
+  revalidarEditor(actual.pagina.sitio_id, actual.pagina.id);
+  return { ok: true, mensaje: '✓ Sección guardada.' };
+}
+
+/** Añade una sección nueva detrás de `despuesDe` (o al final) y la devuelve. */
+export async function anadirSeccion(
+  paginaId: string, tipo: string, despuesDe: string | null,
+): Promise<Resultado & { seccion?: SeccionWeb }> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(paginaId)) return fallo('Página no válida.');
+  if (!esTipoSeccion(tipo)) return fallo('Ese tipo de sección no existe.');
+
+  const { data: pagina } = await supabase.from('paginas_web').select('id, sitio_id, tipo').eq('id', paginaId).maybeSingle();
+  if (!pagina) return fallo('No se encuentra la página.');
+  if (pagina.tipo !== 'normal') return fallo('Las páginas legales se generan solas: no admiten secciones.');
+
+  const { data: existentes } = await supabase.from('secciones_web').select('id')
+    .eq('pagina_id', paginaId).order('orden').order('fecha_creacion');
+  const orden = (existentes ?? []).map((x) => x.id as string);
+
+  const { data, error } = await supabase.from('secciones_web')
+    .insert({ pagina_id: paginaId, tipo, orden: orden.length + 1, contenido: contenidoInicial(tipo) })
+    .select('*').single();
+  if (error) return fallo(mensaje(error));
+
+  const nueva = data as SeccionWeb;
+  const posicion = despuesDe ? orden.indexOf(despuesDe) + 1 : orden.length;
+  if (posicion > 0 && posicion < orden.length) {
+    orden.splice(posicion, 0, nueva.id);
+    const fallido = await renumerar(supabase, orden);
+    if (fallido) return fallo(fallido);
+  }
+  revalidarEditor(pagina.sitio_id, paginaId);
+  return { ok: true, seccion: nueva };
+}
+
+/** Guarda el orden de las secciones (arrastrando o con «Subir» y «Bajar»). */
+export async function ordenarSecciones(paginaId: string, ids: string[]): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(paginaId) || !ids.every((x) => UUID.test(x))) return fallo('Orden no válido.');
+
+  const { data: pagina } = await supabase.from('paginas_web').select('sitio_id').eq('id', paginaId).maybeSingle();
+  if (!pagina) return fallo('No se encuentra la página.');
+  const { data: actuales } = await supabase.from('secciones_web').select('id').eq('pagina_id', paginaId);
+  const conjunto = new Set((actuales ?? []).map((x) => x.id as string));
+  if (ids.length !== conjunto.size || !ids.every((x) => conjunto.has(x))) {
+    return fallo('La página ha cambiado mientras la editabas. Recarga para ver el orden actual.');
+  }
+  const fallido = await renumerar(supabase, ids);
+  if (fallido) return fallo(fallido);
+  revalidarEditor(pagina.sitio_id, paginaId);
+  return OK;
+}
+
+/** Oculta o vuelve a mostrar una sección sin borrarla. */
+export async function cambiarVisibilidadSeccion(id: string, visible: boolean): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(id)) return fallo('Sección no válida.');
+  const actual = await paginaDeSeccion(supabase, id);
+  if (!actual) return fallo('No se encuentra la sección.');
+  const { error } = await supabase.from('secciones_web').update({ visible }).eq('id', id);
+  if (error) return fallo(mensaje(error));
+  revalidarEditor(actual.pagina.sitio_id, actual.pagina.id);
+  return { ok: true, mensaje: visible ? '✓ Sección visible.' : '✓ Sección oculta: no saldrá en la web.' };
+}
+
+export async function borrarSeccion(id: string): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(id)) return fallo('Sección no válida.');
+  const actual = await paginaDeSeccion(supabase, id);
+  if (!actual) return fallo('No se encuentra la sección.');
+  const { error } = await supabase.from('secciones_web').delete().eq('id', id);
+  if (error) return fallo(mensaje(error));
+  revalidarEditor(actual.pagina.sitio_id, actual.pagina.id);
+  return { ok: true, mensaje: '✓ Sección borrada.' };
+}
+
+// ===========================================================================
+// BIBLIOTECA DE IMÁGENES
+// ===========================================================================
+
+export async function guardarTextoAlternativo(id: string, texto: string): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(id)) return fallo('Imagen no válida.');
+  const limpio = texto.trim();
+  if (limpio.length > 200) return fallo('El texto alternativo admite como máximo 200 caracteres.');
+  const { data, error } = await supabase.from('recursos_web')
+    .update({ texto_alternativo: limpio || null }).eq('id', id).select('sitio_id');
+  if (error) return fallo(mensaje(error));
+  if (!data?.length) return fallo('No se encuentra la imagen.');
+  revalidatePath(`/web/${data[0].sitio_id}`);
+  return { ok: true, mensaje: limpio ? '✓ Texto alternativo guardado.' : 'Texto alternativo quitado.' };
+}
+
+/** Dónde se usa una imagen: en el logo o en qué secciones (para no borrarla en uso). */
+async function usosDeImagen(supabase: Supabase, sitioId: string, recursoId: string): Promise<string[]> {
+  const [{ data: sitio }, { data: paginas }] = await Promise.all([
+    supabase.from('sitios_web').select('diseno').eq('id', sitioId).maybeSingle(),
+    supabase.from('paginas_web').select('id, titulo').eq('sitio_id', sitioId),
+  ]);
+  const usos: string[] = [];
+  if ((sitio?.diseno as DisenoSitio | undefined)?.logo_recurso_id === recursoId) usos.push('el logo');
+  const listaPaginas = (paginas ?? []) as Array<{ id: string; titulo: string }>;
+  if (listaPaginas.length) {
+    const { data: secciones } = await supabase.from('secciones_web').select('pagina_id, tipo, contenido')
+      .in('pagina_id', listaPaginas.map((p) => p.id));
+    for (const s of (secciones ?? []) as Array<{ pagina_id: string; tipo: TipoSeccion; contenido: Record<string, unknown> }>) {
+      if (imagenesDe(s.tipo, s.contenido).includes(recursoId)) {
+        const titulo = listaPaginas.find((p) => p.id === s.pagina_id)?.titulo ?? 'una página';
+        const uso = `la página «${titulo}»`;
+        if (!usos.includes(uso)) usos.push(uso);
+      }
+    }
+  }
+  return usos;
+}
+
+/** Borra una imagen de la biblioteca si no se usa en ningún sitio. */
+export async function borrarImagen(id: string): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(id)) return fallo('Imagen no válida.');
+  const { data: recurso } = await supabase.from('recursos_web').select('id, sitio_id, ruta').eq('id', id).maybeSingle();
+  if (!recurso) return fallo('No se encuentra la imagen.');
+
+  const usos = await usosDeImagen(supabase, recurso.sitio_id as string, id);
+  if (usos.length) {
+    const lista = usos.length > 1 ? `${usos.slice(0, -1).join(', ')} y ${usos[usos.length - 1]}` : usos[0];
+    return fallo(`No se puede borrar: se usa en ${lista}. Cámbiala allí primero.`);
+  }
+
+  const { error } = await supabase.from('recursos_web').delete().eq('id', id);
+  if (error) return fallo(mensaje(error));
+  await supabase.storage.from(BUCKET_WEB).remove([recurso.ruta as string]);
+  revalidatePath(`/web/${recurso.sitio_id}`);
+  return { ok: true, mensaje: '✓ Imagen borrada.' };
 }

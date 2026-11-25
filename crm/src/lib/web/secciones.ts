@@ -215,9 +215,9 @@ export function esTipoSeccion(valor: unknown): valor is TipoSeccion {
 
 const REGEX_TELEFONO = /^\+?[0-9 ()-]{6,20}$/;
 
-/** Texto opcional: '' o ausente se guardan como ausentes. */
+/** Campo opcional: '', null (una imagen quitada) o ausente se guardan como ausentes. */
 function opcional<T extends z.ZodTypeAny>(esquema: T) {
-  return z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), esquema.optional());
+  return z.preprocess((v) => (v === null || (typeof v === 'string' && v.trim() === '') ? undefined : v), esquema.optional());
 }
 
 function esquemaCampo(campo: Campo): z.ZodTypeAny {
@@ -291,23 +291,40 @@ export function validarContenido(tipo: TipoSeccion, contenido: unknown): Resulta
 
 // ----------------------------------------------------- Valores por defecto
 
-function vacio(campo: Campo): unknown {
+function vacio(campo: Campo, ejemplo: boolean): unknown {
   switch (campo.tipo) {
     case 'booleano': return campo.porDefecto;
     case 'opcion': return campo.opciones[0].valor;
-    case 'lista': return Array.from({ length: campo.min }, () => contenidoVacio(campo.campos));
+    case 'lista': return Array.from({ length: campo.min }, () => valoresIniciales(campo.campos, ejemplo));
     case 'imagen': return null;
+    case 'texto':
+    case 'textoLargo':
+      // Con «ejemplo», lo obligatorio lleva un marcador visible en la vista previa: «[Título]»
+      return ejemplo && campo.obligatorio ? `[${campo.etiqueta}]` : '';
     default: return '';
   }
 }
 
-function contenidoVacio(campos: readonly Campo[]): Record<string, unknown> {
-  return Object.fromEntries(campos.map((c) => [c.nombre, vacio(c)]));
+/** Valores de partida de un grupo de campos (un elemento nuevo de una lista, por ejemplo). */
+export function valoresIniciales(campos: readonly Campo[], ejemplo = false): Record<string, unknown> {
+  return Object.fromEntries(campos.map((c) => [c.nombre, vacio(c, ejemplo)]));
 }
 
-/** Contenido de una sección recién añadida, con los campos en blanco. */
+/**
+ * Contenido de una sección recién añadida. Lo obligatorio sale con un marcador
+ * entre corchetes para que se vea en la vista previa qué falta por escribir.
+ */
 export function contenidoInicial(tipo: TipoSeccion): Record<string, unknown> {
-  return contenidoVacio(SECCIONES[tipo].campos);
+  return valoresIniciales(SECCIONES[tipo].campos, true);
+}
+
+/** Resumen de una línea para la lista de secciones del editor. */
+export function resumenSeccion(tipo: TipoSeccion, contenido: Record<string, unknown>): string {
+  for (const clave of ['titulo', 'cuerpo', 'direccion', 'texto']) {
+    const v = contenido[clave];
+    if (typeof v === 'string' && v.trim()) return v.trim().replace(/\s+/g, ' ').slice(0, 60);
+  }
+  return SECCIONES[tipo].descripcion;
 }
 
 /** Ids de imagen que usa un contenido (para comprobar el texto alternativo al publicar). */

@@ -67,6 +67,8 @@ export interface OpcionesGeneracion {
    */
   modo: 'vista-previa' | 'publica';
   base?: string;
+  /** Solo en la vista previa: sección que se está editando (se marca con un borde). */
+  resaltar?: string;
 }
 
 /** Lo que recibe cada función de pintado. */
