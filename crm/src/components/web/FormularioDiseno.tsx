@@ -46,7 +46,7 @@ function Contraste({ color, nombre }: { color: string; nombre: string }) {
   const ok = ratio >= 4.5;
   return (
     <p className={`font-body-sm text-[12px] ${ok ? 'text-on-surface-variant' : 'font-semibold text-error'}`}>
-      {ok ? '✓' : '!'} Texto sobre el {nombre}: {ratio.toFixed(1).replace('.', ',')} a 1{ok ? '' : ' (mínimo 4,5: poco legible)'}
+      {ok ? '✓' : '!'} Texto sobre el {nombre}: {(Math.floor(ratio * 10) / 10).toFixed(1).replace('.', ',')} a 1{ok ? '' : ' (mínimo 4,5: poco legible)'}
     </p>
   );
 }
@@ -123,7 +123,11 @@ export function FormularioDiseno({
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     datos.set('logo_recurso_id', logo ?? '');
-    startTransition(async () => setResultado(await guardarDiseno(datos)));
+    startTransition(async () => {
+      const r = await guardarDiseno(datos);
+      setResultado(r);
+      if (r.ok) setSubiendo(null);
+    });
   }
 
   const logoActual = logo ? imagenesLocales[logo] : null;

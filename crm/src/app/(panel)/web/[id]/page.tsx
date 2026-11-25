@@ -107,7 +107,7 @@ export default async function FichaWebPage({
         <ChipEstado estado={ESTADO_SITIO[sitio.estado]} />
         <span className="font-mono text-[12px] text-on-surface-variant">{urlWeb}</span>
         <span className="font-body-sm text-[13px] text-on-surface-variant">
-          Plantilla {sitio.plantilla} · {sitio.version_publicada ? `versión ${sitio.version_publicada} publicada el ${fecha(sitio.fecha_publicacion)}` : 'sin publicar todavía'}
+          Plantilla {sitio.plantilla.charAt(0).toUpperCase() + sitio.plantilla.slice(1)} · {sitio.version_publicada ? `versión ${sitio.version_publicada} publicada el ${fecha(sitio.fecha_publicacion)}` : 'sin publicar todavía'}
         </span>
       </div>
       {(cambiosSinPublicar || faltanLegales.length > 0 || sinSuscripcion) && (
@@ -119,7 +119,7 @@ export default async function FichaWebPage({
           )}
           {faltanLegales.length > 0 && (
             <li className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-[13px] text-on-surface ring-1 ring-outline-variant">
-              ! Falta {unir(faltanLegales)} de {sitio.empresa.nombre}: el aviso legal y la privacidad saldrán con «[pendiente]».{' '}
+              ! {faltanLegales.length > 1 ? 'Faltan' : 'Falta'} {unir(faltanLegales)} de {sitio.empresa.nombre}: el aviso legal y la privacidad saldrán con «[pendiente]».{' '}
               <Link href={`/empresas/${sitio.empresa.id}`} className="font-bold text-secondary underline">Completar la ficha de la empresa</Link>
             </li>
           )}

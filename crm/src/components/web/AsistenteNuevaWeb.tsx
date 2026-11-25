@@ -68,7 +68,7 @@ function AvisoContraste({ color, nombre }: { color: string; nombre: string }) {
   const ok = ratio >= 4.5;
   return (
     <p className={`font-body-sm text-[12px] ${ok ? 'text-on-surface-variant' : 'font-semibold text-error'}`}>
-      {ok ? '✓' : '!'} Contraste del texto sobre el {nombre}: {ratio.toFixed(1).replace('.', ',')} a 1
+      {ok ? '✓' : '!'} Contraste del texto sobre el {nombre}: {(Math.floor(ratio * 10) / 10).toFixed(1).replace('.', ',')} a 1
       {ok ? '' : '. Es poco legible (mínimo 4,5): elige un tono más oscuro o más claro.'}
     </p>
   );

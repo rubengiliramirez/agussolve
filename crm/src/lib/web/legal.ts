@@ -19,9 +19,9 @@ function dato(valor: string | null | undefined): HtmlSeguro {
 /** Datos que exige el aviso legal y que faltan en la ficha de la empresa. */
 export function datosLegalesQueFaltan(e: EmpresaWeb): string[] {
   const faltan: string[] = [];
-  if (!e.cif?.trim()) faltan.push('CIF');
-  if (!e.direccion?.trim()) faltan.push('domicilio');
-  if (!e.email?.trim()) faltan.push('correo de contacto');
+  if (!e.cif?.trim()) faltan.push('el CIF');
+  if (!e.direccion?.trim()) faltan.push('el domicilio');
+  if (!e.email?.trim()) faltan.push('el correo de facturación');
   return faltan;
 }
 
