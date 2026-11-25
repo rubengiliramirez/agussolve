@@ -1,9 +1,10 @@
 import Link from 'next/link';
 
 import { Filtros, Indicador } from '@/components/facturacion/Indicador';
-import { CabeceraPagina, ChipEstado, claseInput, claseTh, Tarjeta, Vacio } from '@/components/ui';
+import { CabeceraPagina, ChipEstado, claseBoton, claseInput, claseTh, Tarjeta, Vacio } from '@/components/ui';
 import { fecha } from '@/lib/formato';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
+import { coincide } from '@/lib/web/utilidades';
 import { ESTADO_SITIO, tieneCambiosSinPublicar, type EstadoSitio, type SitioWeb } from '@/types/web';
 
 export const dynamic = 'force-dynamic';
@@ -41,23 +42,11 @@ export default async function WebsPage({
   const estado = FILTROS.some((f) => f.valor === p.estado) ? (p.estado as EstadoSitio) : '';
   const soloConMensajes = p.mensajes === '1';
 
-  // Buscar también por el nombre del cliente: primero sus ids, después las webs
-  let idsEmpresas: string[] = [];
-  if (busqueda) {
-    const { data } = await supabase.from('empresas').select('id').ilike('nombre', `%${busqueda}%`).limit(50);
-    idsEmpresas = (data ?? []).map((e) => e.id as string);
-  }
-
   let consulta = supabase
     .from('sitios_web')
     .select('id, nombre, direccion, estado, fecha_publicacion, fecha_edicion, empresa:empresas(nombre), plantilla_web:plantillas_web(nombre)')
     .order('fecha_edicion', { ascending: false });
   if (estado) consulta = consulta.eq('estado', estado);
-  if (busqueda) {
-    const filtros = [`nombre.ilike.%${busqueda}%`, `direccion.ilike.%${busqueda}%`];
-    if (idsEmpresas.length) filtros.push(`empresa_id.in.(${idsEmpresas.join(',')})`);
-    consulta = consulta.or(filtros.join(','));
-  }
 
   const [listaRes, estadosRes, mensajesRes] = await Promise.all([
     consulta,
@@ -72,6 +61,9 @@ export default async function WebsPage({
   }
   let sitios = comprobar(listaRes, 'las webs') as FilaSitio[];
   if (soloConMensajes) sitios = sitios.filter((s) => noLeidos.has(s.id));
+  // La búsqueda se hace aquí y no en la consulta para que no importen las
+  // tildes («panaderia» encuentra «Panadería»). Son pocas webs: no pesa.
+  if (busqueda) sitios = sitios.filter((s) => coincide(busqueda, s.nombre, s.direccion, s.empresa?.nombre));
 
   const estados = (estadosRes.data ?? []) as Array<{ estado: EstadoSitio }>;
   const cuenta = (e: EstadoSitio) => estados.filter((x) => x.estado === e).length;
@@ -88,7 +80,9 @@ export default async function WebsPage({
 
   return (
     <>
-      <CabeceraPagina sobretitulo="Web" titulo="Webs de los clientes" />
+      <CabeceraPagina sobretitulo="Web" titulo="Webs de los clientes">
+        {puedeEditar && <Link href="/web/nueva" className={claseBoton}>Crear web</Link>}
+      </CabeceraPagina>
 
       <section aria-label="Resumen" className="mb-space-lg grid grid-cols-1 gap-space-md sm:grid-cols-3">
         <Indicador href={enlace({ estado: 'publicada', mensajes: undefined })} valor={String(cuenta('publicada'))}
@@ -136,6 +130,7 @@ export default async function WebsPage({
               Aquí aparecerán las webs de las empresas cliente: su estado, cuándo se publicaron y los mensajes
               que lleguen por su formulario de contacto.
             </p>
+            {puedeEditar && <Link href="/web/nueva" className={`${claseBoton} mt-space-md`}>Crear la primera web</Link>}
           </div>
         )
       ) : (
@@ -159,7 +154,7 @@ export default async function WebsPage({
                 return (
                   <tr key={s.id} className="border-b border-surface-container-high/40 last:border-0 hover:bg-surface-container-low">
                     <td className="py-space-sm pr-space-md">
-                      <span className="font-title-md text-[14px] font-bold text-on-surface">{s.nombre}</span>
+                      <Link href={`/web/${s.id}`} className="font-title-md text-[14px] font-bold text-secondary hover:underline">{s.nombre}</Link>
                       <span className="block font-mono text-[12px] text-on-surface-variant">/w/{s.direccion}</span>
                     </td>
                     <td className="py-space-sm pr-space-md font-body-md text-[14px] text-on-surface">{s.empresa?.nombre ?? '—'}</td>

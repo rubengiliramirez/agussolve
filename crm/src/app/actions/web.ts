@@ -1,0 +1,365 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+
+import { empresaWeb } from '@/lib/web/borrador';
+import { existePlantilla, paginasDeAlta } from '@/lib/web/plantillas';
+import { validarContenido } from '@/lib/web/secciones';
+import { BUCKET_WEB, esColor, problemaDireccion, rutaLibre } from '@/lib/web/utilidades';
+import { fallo, OK, sesionActual, texto, tieneRol, type Resultado } from '@/lib/sesion';
+import type { DisenoSitio, SeoSitio } from '@/types/web';
+
+/**
+ * Acciones del módulo Web (fase 3: crear la web, sus páginas, diseño y ajustes).
+ *
+ * Usan la sesión de quien trabaja: RLS decide qué puede tocar cada rol y los
+ * triggers de la migración 022 protegen el estado de la web y los límites.
+ * Aquí se comprueban los datos para dar un mensaje claro junto al campo
+ * antes de llegar a Postgres (regla 5: la API decide).
+ */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SIN_PERMISO = 'Solo un comercial o un administrador puede crear y editar webs.';
+const REDES = ['instagram', 'facebook', 'linkedin', 'x', 'youtube', 'tiktok'] as const;
+
+function mensaje(error: { code?: string; message: string }): string {
+  if (error.message.includes('row-level security') || error.code === '42501') return 'No tienes permiso para hacer esto.';
+  if (error.code === '23505') {
+    if (error.message.includes('direccion')) return 'Esa dirección ya la usa otra web. Prueba con otra.';
+    if (error.message.includes('ruta')) return 'Ya hay una página con esa dirección en esta web.';
+    return 'Ya existe un registro con esos datos.';
+  }
+  if (error.code === '23514' || error.code === '23502') return 'Revisa los datos: hay un valor que no es válido.';
+  if (error.code === '23503') return 'Falta un dato relacionado (empresa, plantilla…) o ya no existe.';
+  // Los mensajes de nuestros triggers ya están escritos para el usuario
+  return error.message;
+}
+
+async function sesionWeb() {
+  const sesion = await sesionActual();
+  return {
+    ...sesion,
+    puedeEditar: tieneRol(sesion.perfil, 'admin', 'comercial'),
+    esAdmin: tieneRol(sesion.perfil, 'admin'),
+  };
+}
+
+function revalidarSitio(id: string) {
+  revalidatePath('/web');
+  revalidatePath(`/web/${id}`);
+}
+
+// ===========================================================================
+// DIRECCIÓN DE LA WEB
+// ===========================================================================
+
+/** Para el aviso mientras se escribe: ¿esta dirección vale y está libre? */
+export async function comprobarDireccion(
+  direccion: string, sitioId?: string,
+): Promise<{ disponible: boolean; mensaje: string }> {
+  const problema = problemaDireccion(direccion);
+  if (problema) return { disponible: false, mensaje: problema };
+  const { supabase } = await sesionWeb();
+  let consulta = supabase.from('sitios_web').select('id').eq('direccion', direccion);
+  if (sitioId && UUID.test(sitioId)) consulta = consulta.neq('id', sitioId);
+  const { data } = await consulta.limit(1);
+  return data && data.length
+    ? { disponible: false, mensaje: 'Esa dirección ya la usa otra web.' }
+    : { disponible: true, mensaje: '✓ Dirección libre' };
+}
+
+// ===========================================================================
+// CREAR UNA WEB (asistente de 3 pasos)
+// ===========================================================================
+
+export async function crearSitio(formData: FormData): Promise<Resultado> {
+  const { supabase, perfil, puedeEditar } = await sesionWeb();
+  if (!perfil) return fallo('Sesión caducada.');
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+
+  const empresaId = texto(formData, 'empresa_id');
+  if (!empresaId || !UUID.test(empresaId)) return fallo('Elige la empresa cliente (paso 1).');
+  const plantilla = texto(formData, 'plantilla') ?? '';
+  if (!existePlantilla(plantilla)) return fallo('Elige una plantilla (paso 2).');
+  const nombre = texto(formData, 'nombre') ?? '';
+  if (nombre.length < 2 || nombre.length > 120) return fallo('El nombre de la web necesita entre 2 y 120 caracteres.');
+  const direccion = (texto(formData, 'direccion') ?? '').toLowerCase();
+  const problema = problemaDireccion(direccion);
+  if (problema) return fallo(problema);
+  const colorPrincipal = texto(formData, 'color_principal');
+  const colorAcento = texto(formData, 'color_acento');
+  if (!esColor(colorPrincipal) || !esColor(colorAcento)) return fallo('Elige los dos colores de la web.');
+
+  const [empresaRes, plantillaRes] = await Promise.all([
+    supabase.from('empresas')
+      .select('id, nombre, cif, direccion, codigo_postal, ciudad, provincia, telefono, email_facturacion')
+      .eq('id', empresaId).maybeSingle(),
+    supabase.from('plantillas_web').select('clave, activa').eq('clave', plantilla).maybeSingle(),
+  ]);
+  if (!empresaRes.data) return fallo('No se encuentra la empresa elegida.');
+  if (!plantillaRes.data?.activa) return fallo('Esa plantilla no está disponible ahora mismo. Elige otra.');
+
+  // Páginas y secciones de la plantilla, rellenas con los datos de la empresa
+  const empresa = empresaWeb(empresaRes.data as never);
+  const paginas = paginasDeAlta(plantilla, empresa).map((p, i) => ({
+    titulo: p.titulo, ruta: p.ruta, es_inicio: p.es_inicio, en_menu: p.en_menu, tipo: p.tipo, orden: i + 1,
+    secciones: p.secciones.map((s, j) => {
+      const v = validarContenido(s.tipo, s.contenido);
+      if (!v.ok) throw new Error(`La plantilla ${plantilla} tiene una sección ${s.tipo} no válida: ${JSON.stringify(v.errores)}`);
+      return { tipo: s.tipo, orden: j + 1, contenido: v.contenido };
+    }),
+  }));
+
+  const diseno: DisenoSitio = { color_principal: colorPrincipal, color_acento: colorAcento };
+  const seo: SeoSitio = { titulo: nombre.slice(0, 70), idioma: 'es' };
+  const { data, error } = await supabase.rpc('crear_sitio', {
+    p_datos: { empresa_id: empresaId, plantilla, nombre, direccion, diseno, seo, paginas },
+  });
+  if (error) return fallo(mensaje(error));
+
+  const id = data as unknown as string;
+  revalidatePath('/web');
+  return { ok: true, mensaje: 'Web creada.', href: `/web/${id}`, textoHref: 'Abrir la web' };
+}
+
+// ===========================================================================
+// PÁGINAS
+// ===========================================================================
+
+/** Alta o edición de una página (título, dirección, menú y SEO). */
+export async function guardarPagina(formData: FormData): Promise<Resultado> {
+  const { supabase, perfil, puedeEditar } = await sesionWeb();
+  if (!perfil) return fallo('Sesión caducada.');
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+
+  const id = texto(formData, 'id');
+  const sitioId = texto(formData, 'sitio_id');
+  if (!sitioId || !UUID.test(sitioId)) return fallo('Falta la web.');
+  const titulo = texto(formData, 'titulo') ?? '';
+  if (!titulo || titulo.length > 80) return fallo('El título de la página necesita entre 1 y 80 caracteres.');
+  const seoTitulo = texto(formData, 'seo_titulo');
+  const seoDescripcion = texto(formData, 'seo_descripcion');
+  if (seoTitulo && seoTitulo.length > 70) return fallo('El título para buscadores admite como máximo 70 caracteres.');
+  if (seoDescripcion && seoDescripcion.length > 160) return fallo('La descripción para buscadores admite como máximo 160 caracteres.');
+
+  const { data: existentes } = await supabase.from('paginas_web').select('id, ruta, es_inicio, tipo, orden').eq('sitio_id', sitioId);
+  const paginas = (existentes ?? []) as Array<{ id: string; ruta: string; es_inicio: boolean; tipo: string; orden: number }>;
+  const actual = id ? paginas.find((p) => p.id === id) : null;
+  if (id && !actual) return fallo('No se encuentra la página.');
+
+  // La de inicio no tiene dirección; las legales conservan la suya
+  let ruta = actual?.ruta ?? '';
+  if (!actual?.es_inicio && actual?.tipo !== 'aviso_legal' && actual?.tipo !== 'privacidad') {
+    const pedida = (texto(formData, 'ruta') ?? '').toLowerCase();
+    const ocupadas = paginas.filter((p) => p.id !== id).map((p) => p.ruta);
+    if (pedida) {
+      if (pedida.length > 40 || !/^[a-z0-9](-?[a-z0-9])*$/.test(pedida)) {
+        return fallo('La dirección de la página admite hasta 40 minúsculas sin tilde, números y guiones sueltos (por ejemplo, sobre-nosotros).');
+      }
+      if (ocupadas.includes(pedida)) return fallo(`Ya hay otra página en /${pedida}. Elige otra dirección.`);
+      ruta = pedida;
+    } else {
+      ruta = rutaLibre(titulo, ocupadas);
+    }
+  }
+
+  const datos = {
+    titulo,
+    ruta,
+    en_menu: formData.get('en_menu') === 'on',
+    seo_titulo: seoTitulo,
+    seo_descripcion: seoDescripcion,
+  };
+  const { error } = actual
+    ? await supabase.from('paginas_web').update(datos).eq('id', actual.id)
+    : await supabase.from('paginas_web').insert({
+        ...datos, sitio_id: sitioId, tipo: 'normal', es_inicio: false,
+        orden: Math.max(0, ...paginas.filter((p) => p.tipo === 'normal').map((p) => p.orden)) + 1,
+      });
+  if (error) return fallo(mensaje(error));
+
+  revalidarSitio(sitioId);
+  return { ok: true, mensaje: actual ? '✓ Página guardada.' : `✓ Página «${titulo}» creada en /${ruta}.` };
+}
+
+/** Sube o baja una página en el menú (intercambia su orden con la vecina). */
+export async function moverPagina(id: string, sentido: 'arriba' | 'abajo'): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(id)) return fallo('Página no válida.');
+
+  const { data: pagina } = await supabase.from('paginas_web').select('id, sitio_id').eq('id', id).maybeSingle();
+  if (!pagina) return fallo('No se encuentra la página.');
+  const { data: todas } = await supabase.from('paginas_web').select('id, orden')
+    .eq('sitio_id', pagina.sitio_id).eq('tipo', 'normal').order('orden').order('fecha_creacion');
+  const lista = (todas ?? []) as Array<{ id: string; orden: number }>;
+  const i = lista.findIndex((p) => p.id === id);
+  const j = sentido === 'arriba' ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= lista.length) return OK;
+
+  // Se renumeran todas (1, 2, 3…) para que dos páginas nunca compartan orden
+  [lista[i], lista[j]] = [lista[j], lista[i]];
+  for (const [n, p] of lista.entries()) {
+    const { error } = await supabase.from('paginas_web').update({ orden: n + 1 }).eq('id', p.id);
+    if (error) return fallo(mensaje(error));
+  }
+  revalidarSitio(pagina.sitio_id);
+  return OK;
+}
+
+/** Borra una página y sus secciones. La de inicio y las legales no se borran. */
+export async function borrarPagina(id: string): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(id)) return fallo('Página no válida.');
+
+  const { data: pagina } = await supabase.from('paginas_web').select('id, sitio_id, titulo, es_inicio, tipo').eq('id', id).maybeSingle();
+  if (!pagina) return fallo('No se encuentra la página.');
+  if (pagina.es_inicio) return fallo('La página de inicio no se puede borrar: toda web necesita una.');
+  if (pagina.tipo !== 'normal') return fallo('Las páginas legales se generan solas y no se pueden borrar.');
+
+  const { error } = await supabase.from('paginas_web').delete().eq('id', id);
+  if (error) return fallo(mensaje(error));
+  revalidarSitio(pagina.sitio_id);
+  return { ok: true, mensaje: `✓ Página «${pagina.titulo}» borrada.` };
+}
+
+// ===========================================================================
+// DISEÑO (colores, logo y redes)
+// ===========================================================================
+
+export async function guardarDiseno(formData: FormData): Promise<Resultado> {
+  const { supabase, perfil, puedeEditar } = await sesionWeb();
+  if (!perfil) return fallo('Sesión caducada.');
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+
+  const sitioId = texto(formData, 'sitio_id');
+  if (!sitioId || !UUID.test(sitioId)) return fallo('Falta la web.');
+  const principal = texto(formData, 'color_principal');
+  const acento = texto(formData, 'color_acento');
+  if (!esColor(principal)) return fallo('El color principal debe tener el formato #1f3a5f.');
+  if (!esColor(acento)) return fallo('El color de acento debe tener el formato #2a7d72.');
+
+  const logo = texto(formData, 'logo_recurso_id');
+  if (logo && !UUID.test(logo)) return fallo('El logo no es válido.');
+  if (logo) {
+    const { data } = await supabase.from('recursos_web').select('id').eq('id', logo).eq('sitio_id', sitioId).maybeSingle();
+    if (!data) return fallo('El logo no es de esta web. Súbelo otra vez.');
+  }
+
+  const redes: DisenoSitio['redes'] = {};
+  for (const red of REDES) {
+    const url = texto(formData, `red_${red}`);
+    if (!url) continue;
+    if (!/^https:\/\/[^\s"'<>]+$/i.test(url) || url.length > 300) {
+      return fallo(`El enlace de ${red === 'x' ? 'X' : red[0].toUpperCase() + red.slice(1)} debe empezar por https://`);
+    }
+    redes[red] = url;
+  }
+
+  const diseno: DisenoSitio = { color_principal: principal, color_acento: acento, logo_recurso_id: logo, redes };
+  const { error } = await supabase.from('sitios_web').update({ diseno }).eq('id', sitioId);
+  if (error) return fallo(mensaje(error));
+  revalidarSitio(sitioId);
+  return { ok: true, mensaje: '✓ Diseño guardado.' };
+}
+
+/**
+ * Registra una imagen que el navegador ya ha subido al bucket «web» (como
+ * SubidaArchivo en RRHH: el archivo no pasa por Vercel). Devuelve su id.
+ */
+export async function registrarImagen(datos: {
+  sitio_id: string; ruta: string; nombre_original: string; tipo_mime: string;
+  bytes: number; ancho: number | null; alto: number | null; texto_alternativo: string | null;
+}): Promise<Resultado & { id?: string }> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(datos.sitio_id) || !datos.ruta.startsWith(`${datos.sitio_id}/`)) return fallo('Imagen no válida.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(datos.tipo_mime)) return fallo('Solo se admiten imágenes JPG, PNG o WebP.');
+  if (datos.bytes > 2 * 1024 * 1024) return fallo('La imagen pesa más de 2 MB.');
+
+  const { data, error } = await supabase.from('recursos_web').insert({
+    sitio_id: datos.sitio_id,
+    ruta: datos.ruta,
+    nombre_original: datos.nombre_original.slice(0, 200),
+    tipo_mime: datos.tipo_mime,
+    bytes: datos.bytes,
+    ancho: datos.ancho,
+    alto: datos.alto,
+    texto_alternativo: datos.texto_alternativo?.slice(0, 200) || null,
+  }).select('id').single();
+  if (error) {
+    // Si no se pudo registrar, la imagen subida no sirve: se quita del bucket
+    await supabase.storage.from(BUCKET_WEB).remove([datos.ruta]);
+    return fallo(mensaje(error));
+  }
+  revalidarSitio(datos.sitio_id);
+  return { ok: true, id: data.id as string };
+}
+
+// ===========================================================================
+// AJUSTES
+// ===========================================================================
+
+export async function guardarAjustes(formData: FormData): Promise<Resultado> {
+  const { supabase, perfil, puedeEditar } = await sesionWeb();
+  if (!perfil) return fallo('Sesión caducada.');
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+
+  const sitioId = texto(formData, 'sitio_id');
+  if (!sitioId || !UUID.test(sitioId)) return fallo('Falta la web.');
+  const nombre = texto(formData, 'nombre') ?? '';
+  if (nombre.length < 2 || nombre.length > 120) return fallo('El nombre de la web necesita entre 2 y 120 caracteres.');
+  const direccion = (texto(formData, 'direccion') ?? '').toLowerCase();
+  const problema = problemaDireccion(direccion);
+  if (problema) return fallo(problema);
+  const plantilla = texto(formData, 'plantilla') ?? '';
+  if (!existePlantilla(plantilla)) return fallo('Elige una plantilla.');
+  const suscripcion = texto(formData, 'suscripcion_id');
+  if (suscripcion && !UUID.test(suscripcion)) return fallo('La suscripción no es válida.');
+  const seoTitulo = texto(formData, 'seo_titulo');
+  const seoDescripcion = texto(formData, 'seo_descripcion');
+  if (seoTitulo && seoTitulo.length > 70) return fallo('El título para buscadores admite como máximo 70 caracteres.');
+  if (seoDescripcion && seoDescripcion.length > 160) return fallo('La descripción para buscadores admite como máximo 160 caracteres.');
+
+  const { data: actual } = await supabase.from('sitios_web').select('empresa_id, plantilla').eq('id', sitioId).maybeSingle();
+  if (!actual) return fallo('No se encuentra la web.');
+  if (plantilla !== actual.plantilla) {
+    const { data: p } = await supabase.from('plantillas_web').select('activa').eq('clave', plantilla).maybeSingle();
+    if (!p?.activa) return fallo('Esa plantilla no está disponible ahora mismo.');
+  }
+  if (suscripcion) {
+    const { data: s } = await supabase.from('suscripciones').select('empresa_id').eq('id', suscripcion).maybeSingle();
+    if (!s || s.empresa_id !== actual.empresa_id) return fallo('La suscripción tiene que ser de la misma empresa que la web.');
+  }
+
+  const seo: SeoSitio = { titulo: seoTitulo ?? undefined, descripcion: seoDescripcion ?? undefined, idioma: 'es' };
+  const { error } = await supabase.from('sitios_web').update({
+    nombre, direccion, plantilla, suscripcion_id: suscripcion, seo,
+  }).eq('id', sitioId);
+  if (error) return fallo(mensaje(error));
+  revalidarSitio(sitioId);
+  return { ok: true, mensaje: '✓ Ajustes guardados.' };
+}
+
+// ===========================================================================
+// BORRAR LA WEB (DW15: solo el administrador, con confirmación)
+// ===========================================================================
+
+export async function borrarSitio(id: string): Promise<Resultado> {
+  const { supabase, esAdmin } = await sesionWeb();
+  if (!esAdmin) return fallo('Solo un administrador puede borrar una web.');
+  if (!UUID.test(id)) return fallo('Web no válida.');
+
+  const { data: recursos } = await supabase.from('recursos_web').select('ruta').eq('sitio_id', id);
+  const { data, error } = await supabase.from('sitios_web').delete().eq('id', id).select('nombre');
+  if (error) return fallo(mensaje(error));
+  if (!data?.length) return fallo('No se pudo borrar la web (puede que ya no exista).');
+
+  // Las imágenes del bucket no se van en cascada: se quitan aparte
+  const rutas = (recursos ?? []).map((r) => r.ruta as string);
+  if (rutas.length) await supabase.storage.from(BUCKET_WEB).remove(rutas);
+
+  revalidatePath('/web');
+  return { ok: true, mensaje: `✓ Web «${data[0].nombre}» borrada.`, href: '/web' };
+}

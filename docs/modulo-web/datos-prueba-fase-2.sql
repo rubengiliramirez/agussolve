@@ -54,8 +54,10 @@ select public.publicar_sitio('9e000000-0000-4000-8000-000000000020', 'QA- primer
 
 commit;
 
--- Un cambio después de publicar (en otra transacción, como en el CRM):
--- la lista debe decir «Hay cambios sin publicar»
+-- Un cambio después de publicar: la lista debe decir «Hay cambios sin publicar».
+-- OJO: el SQL Editor de Supabase ejecuta todo el script en una sola transacción
+-- y now() vale lo mismo para la publicación y para este cambio. Para verlo,
+-- ejecuta esta sentencia otra vez, sola, después del script.
 update public.secciones_web set contenido = contenido || '{"subtitulo": "Cambio sin publicar"}'
  where id = '9e000000-0000-4000-8000-000000000031';
 
