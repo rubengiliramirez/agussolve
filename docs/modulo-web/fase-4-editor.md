@@ -40,7 +40,7 @@
   - el resumen de cada sección;
   - una sola `h1` por página en los dos casos (portada al principio y portada más abajo).
 - **`tsc`, `eslint` y `next build`** sin errores.
-- **En el CRM desplegado**, con un administrador y la web «QA- Editor fase 4» (plantilla Comercio, empresa «QA- Panadería Web»):
+- **En el CRM desplegado**, con un administrador y una web QA creada con el asistente («Web de QA- Panadería Web», plantilla Comercio):
 
   | Prueba | Resultado |
   |---|---|
@@ -58,6 +58,8 @@
   - Una imagen opcional que se dejaba vacía (`null`) no pasaba la validación. Ahora `null` cuenta como vacío. Lo detectó la prueba del contenido inicial: afectaba a «Equipo» y «Portada».
   - Si una portada no era la primera sección, la página tenía dos `h1`. Ahora solo la portada que abre la página lleva `h1`; las demás bajan a `h2`.
   - El sobretítulo del editor repetía «web» («Contenido de la web Web de…»).
+  - Las dos primeras correcciones se volvieron a comprobar en el CRM desplegado: la portada movida abajo sale como `h2` y la página tiene un solo `h1`.
+- **Limpieza:** esa web QA y su imagen se borraron al terminar, desde «Borrar web». Siguen las dos webs del script de la fase 2.
 
 **No probado:** los roles comercial y administración en el navegador (solo tengo la sesión de administrador). Las acciones comprueban el rol igual que en la fase 3 y RLS decide en la base de datos.
 
