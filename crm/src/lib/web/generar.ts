@@ -83,8 +83,14 @@ function contenido(ctx: Contexto): HtmlSeguro {
   const previa = ctx.opciones.modo === 'vista-previa';
   return unir([
     empiezaConPortada ? '' : html`<h1 class="titulo-pagina envoltorio">${pagina.titulo}</h1>`,
-    ...pagina.secciones.map((s) => {
-      const pintada = pintorDe(plantilla, s.tipo)(s.contenido, ctx);
+    ...pagina.secciones.map((s, i) => {
+      let pintada = pintorDe(plantilla, s.tipo)(s.contenido, ctx);
+      // Solo la portada que abre la página lleva h1: una portada más abajo
+      // baja a h2 (si no, la página tendría dos h1). El contenido ya va
+      // escapado, así que «<h1» solo puede venir del marcado de la plantilla.
+      if (s.tipo === 'portada' && i > 0) {
+        pintada = sinEscapar(pintada.valor.replace(/<(\/?)h1(?=[\s>])/g, '<$1h2'));
+      }
       if (!previa) return pintada;
       // En la vista previa, cada sección lleva su id para que el editor pueda
       // ir a ella y marcar la que se está editando (sin cambiar el HTML publicado)

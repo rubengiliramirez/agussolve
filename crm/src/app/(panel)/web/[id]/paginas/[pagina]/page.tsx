@@ -39,7 +39,7 @@ export default async function EditorPaginaPage({
         { texto: sitio.nombre, href: `/web/${sitio.id}` },
         { texto: pagina.titulo },
       ]} />
-      <CabeceraPagina sobretitulo={`Contenido de la web ${sitio.nombre}`} titulo={pagina.titulo}>
+      <CabeceraPagina sobretitulo={`Contenido · ${sitio.nombre}`} titulo={pagina.titulo}>
         <Link href={ficha} className="inline-flex min-h-11 items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary hover:bg-surface-container-high">
           ← Volver a la web
         </Link>
