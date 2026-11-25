@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ComponentType, SVGProps } from 'react';
 
-import { IconoModuloAsistente, IconoModuloFacturacion, IconoModuloOportunidades, IconoModuloRrhh, IconoModuloVentas } from '@/components/iconos';
+import {
+  IconoModuloAsistente, IconoModuloFacturacion, IconoModuloOportunidades, IconoModuloRrhh, IconoModuloVentas, IconoModuloWeb,
+} from '@/components/iconos';
 import { moduloDeRuta, puedeAbrirModulo, type Modulo as ClaveModulo } from '@/lib/roles';
 import type { RolUsuario } from '@/types/database';
 
@@ -30,6 +32,7 @@ const MODULOS: Modulo[] = [
   { clave: 'oportunidades', href: '/', titulo: 'Oportunidades', Icono: IconoModuloOportunidades },
   { clave: 'ventas', href: '/ventas', titulo: 'Ventas', Icono: IconoModuloVentas },
   { clave: 'facturacion', href: '/facturacion', titulo: 'Facturación', Icono: IconoModuloFacturacion },
+  { clave: 'web', href: '/web', titulo: 'Web', Icono: IconoModuloWeb },
   { clave: 'rrhh', href: '/rrhh', titulo: 'RRHH', Icono: IconoModuloRrhh },
   { clave: 'asistente', href: '/asistente', titulo: 'Asistente IA', Icono: IconoModuloAsistente },
 ];

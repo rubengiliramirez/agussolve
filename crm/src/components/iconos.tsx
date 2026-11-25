@@ -378,3 +378,16 @@ export function IconoModuloMarketing(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** Web: ventana del navegador con un globo. */
+export function IconoModuloWeb(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 8.5h18" />
+      <path d="M6 6.25h.01M8.5 6.25h.01" />
+      <circle cx="12" cy="14.25" r="3.75" />
+      <path d="M8.25 14.25h7.5M12 10.5c1.1 1 1.6 2.3 1.6 3.75S13.1 17 12 18c-1.1-1-1.6-2.3-1.6-3.75S10.9 11.5 12 10.5Z" />
+    </svg>
+  );
+}

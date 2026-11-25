@@ -16,6 +16,9 @@
 -- solo si quieres aplicar también esta optimización.
 -- ============================================================================
 
+-- Todo o nada: si una política falla (p. ej. no existe con ese nombre), no se aplica ninguna
+begin;
+
 alter policy "agente_conv_propias" on public.agente_conversaciones
   using (((usuario_id = ( SELECT auth.uid())) AND ( SELECT es_cuenta_activa())))
   with check (((usuario_id = ( SELECT auth.uid())) AND (canal <> 'bot_web'::text) AND ( SELECT es_cuenta_activa())));
@@ -149,3 +152,5 @@ alter policy "rrhh_storage_leer_propio" on storage.objects
 
 alter policy "rrhh_storage_subir_firma" on storage.objects
   with check (((bucket_id = 'rrhh'::text) AND ((storage.foldername(name))[1] = 'firmas'::text) AND ((storage.foldername(name))[2] = (( SELECT mi_empleado_id()))::text)));
+
+commit;

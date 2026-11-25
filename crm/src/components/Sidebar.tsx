@@ -9,7 +9,7 @@ import {
   IconoAgenda, IconoAutomatizaciones, IconoCatalogo, IconoContactos, IconoEmpresas,
   IconoEquipo, IconoEstrella, IconoInicio, IconoNomina, IconoPrimerDia, IconoReloj, IconoSeleccion,
   IconoAjustes, IconoCadena, IconoInformes, IconoModuloFacturacion, IconoPedido, IconoPipeline, IconoPresupuesto,
-  IconoResumen, IconoCobro, IconoBanco, IconoSuscripcion, IconoGasto, IconoProveedor, IconoModuloAsistente, IconoRegistro,
+  IconoResumen, IconoCobro, IconoBanco, IconoSuscripcion, IconoGasto, IconoProveedor, IconoModuloAsistente, IconoRegistro, IconoModuloWeb,
 } from '@/components/iconos';
 import { iniciales } from '@/lib/formato';
 import { imagenOptimizada, srcSetOptimizado } from '@/lib/imagen';
@@ -55,6 +55,11 @@ const SECCIONES_FACTURACION: Seccion[] = [
   { href: '/facturacion/informes',      titulo: 'Informes y exportar',   Icono: IconoInformes, roles: ADMINISTRACION },
   { href: '/facturacion/cadena',        titulo: 'Registro de facturas',  Icono: IconoCadena },
   { href: '/facturacion/ajustes',       titulo: 'Ajustes',               Icono: IconoAjustes },
+];
+
+/** Módulo Web: las webs de los clientes. Mensajes y Plantillas llegan en la fase 6. */
+const SECCIONES_WEB: Seccion[] = [
+  { href: '/web', titulo: 'Webs', Icono: IconoModuloWeb },
 ];
 
 /** Asistente IA (fase 7): las conversaciones y el registro de todo lo que hace. */
@@ -119,6 +124,7 @@ export function Sidebar({ nombre, email, rol }: Props) {
   // «Presupuestos» (/ventas) también cuando abres un presupuesto.
   const activa = (href: string) => {
     if (href === '/' || href === '/rrhh' || href === '/asistente') return ruta === href;
+    if (href === '/web') return ruta === '/web' || (ruta.startsWith('/web/') && !ruta.startsWith('/web/mensajes') && !ruta.startsWith('/web/plantillas'));
     if (href === '/ventas') return ruta === '/ventas' || ruta.startsWith('/ventas/presupuestos');
     if (href === '/facturacion') return ruta === '/facturacion' || ruta.startsWith('/facturacion/facturas');
     return ruta === href || ruta.startsWith(`${href}/`);
@@ -133,6 +139,7 @@ export function Sidebar({ nombre, email, rol }: Props) {
     ? gestorRrhh ? SECCIONES_RRHH_ADMIN : SECCIONES_RRHH_PERSONAL
     : modulo === 'ventas' ? SECCIONES_VENTAS
     : modulo === 'facturacion' ? SECCIONES_FACTURACION
+    : modulo === 'web' ? SECCIONES_WEB
     : modulo === 'asistente' ? SECCIONES_ASISTENTE
     : SECCIONES_OPORTUNIDADES;
 

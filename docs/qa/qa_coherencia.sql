@@ -1,0 +1,63 @@
+-- QA AgusSolve · comprobaciones de coherencia (solo lectura)
+with
+fl as (select factura_id, sum(base) b, sum(cuota) c, count(*) n from public.factura_lineas where tipo_linea = 'producto' group by factura_id),
+pl as (select presupuesto_id, sum(base) b, sum(cuota) c, count(*) n from public.presupuesto_lineas where tipo_linea = 'producto' group by presupuesto_id),
+cb as (select factura_id, sum(importe) s from public.cobros group by factura_id),
+chk(orden, comprobacion, filas, ejemplo) as (
+select 1, 'Facturas: total distinto de base + cuota', count(*), min(coalesce(codigo, id::text)) from public.facturas where total <> base_imponible + cuota_impuestos
+union all select 2, 'Facturas: base o cuota distinta de la suma de líneas', count(*), min(coalesce(f.codigo, f.id::text)) from public.facturas f left join fl on fl.factura_id = f.id where f.base_imponible <> coalesce(fl.b, 0) or f.cuota_impuestos <> coalesce(fl.c, 0)
+union all select 3, 'Facturas: importe_cobrado distinto de la suma de cobros', count(*), min(coalesce(f.codigo, f.id::text)) from public.facturas f left join cb on cb.factura_id = f.id where f.importe_cobrado <> coalesce(cb.s, 0)
+union all select 4, 'Facturas emitidas cobradas de más', count(*), min(codigo) from public.facturas where estado = 'emitida' and total > 0 and importe_cobrado > total
+union all select 5, 'Facturas vencidas sin cobrar', count(*), min(codigo) from public.vista_facturas where estado_cobro = 'vencida'
+union all select 6, 'Cobros en borradores o en facturas anuladas', count(*), min(v.codigo) from public.cobros c join public.vista_facturas v on v.id = c.factura_id where v.estado_cobro in ('borrador', 'anulada')
+union all select 7, 'Borradores de factura sin líneas', count(*), min(f.id::text) from public.facturas f left join fl on fl.factura_id = f.id where f.estado = 'borrador' and fl.n is null
+union all select 8, 'Facturas emitidas sin vencimiento', count(*), min(codigo) from public.facturas where estado = 'emitida' and fecha_vencimiento is null
+union all select 9, 'Facturas con vencimiento anterior a la expedición', count(*), min(codigo) from public.facturas where fecha_vencimiento < fecha_expedicion
+union all select 10, 'Huecos en la numeración de facturas', count(*), min(numero::text) from (select numero, numero - lag(numero) over (partition by serie_id order by numero) d from public.facturas where numero is not null) s where d > 1
+union all select 11, 'Presupuestos: total distinto de base + cuota o de las líneas', count(*), min(p.numero) from public.presupuestos p left join pl on pl.presupuesto_id = p.id where p.total <> p.base_imponible + p.cuota_impuestos or p.base_imponible <> coalesce(pl.b, 0) or p.cuota_impuestos <> coalesce(pl.c, 0)
+union all select 12, 'Presupuestos aceptados sin pedido', count(*), min(p.numero) from public.presupuestos p left join public.pedidos_venta v on v.presupuesto_id = p.id where p.estado = 'aceptado' and v.id is null
+union all select 13, 'Pedidos cuyo presupuesto no está aceptado', count(*), min(v.numero) from public.pedidos_venta v join public.presupuestos p on p.id = v.presupuesto_id where p.estado <> 'aceptado'
+union all select 14, 'Pedido distinto de su presupuesto (importe o cliente)', count(*), min(v.numero) from public.pedidos_venta v join public.presupuestos p on p.id = v.presupuesto_id where v.total <> p.total or v.empresa_id <> p.empresa_id
+union all select 15, 'Pedido: importe_facturado distinto de sus facturas emitidas', count(*), min(v.numero) from public.pedidos_venta v left join (select pedido_id, sum(total) s from public.facturas where estado = 'emitida' group by pedido_id) f on f.pedido_id = v.id where v.importe_facturado <> coalesce(f.s, 0)
+union all select 16, 'Pedido: facturas ordinarias (con borradores) por encima del total', count(*), min(v.numero) from public.pedidos_venta v join (select pedido_id, sum(total) s from public.facturas where tipo = 'ordinaria' group by pedido_id) f on f.pedido_id = v.id where f.s > v.total
+union all select 17, 'Factura de un pedido con otro cliente', count(*), min(coalesce(f.codigo, f.id::text)) from public.facturas f join public.pedidos_venta v on v.id = f.pedido_id where f.empresa_id <> v.empresa_id
+union all select 18, 'Presupuesto con empresa distinta a la de su oportunidad', count(*), min(p.numero) from public.presupuestos p join public.oportunidades o on o.id = p.oportunidad_id where o.empresa_id is not null and o.empresa_id <> p.empresa_id
+union all select 19, 'Oportunidades ganadas sin presupuesto aceptado', count(*), min(coalesce(o.titulo, o.empresa)) from public.oportunidades o where o.estado = 'cerrado_ganado' and not exists (select 1 from public.presupuestos p where p.oportunidad_id = o.id and p.estado = 'aceptado')
+union all select 20, 'Oportunidades sin empresa_id o sin contacto_id', count(*), min(coalesce(o.titulo, o.empresa)) from public.oportunidades o where o.empresa_id is null or o.contacto_id is null
+union all select 21, 'Oportunidad: texto de empresa distinto del de su ficha', count(*), min(o.empresa || ' / ' || e.nombre) from public.oportunidades o join public.empresas e on e.id = o.empresa_id where lower(trim(o.empresa)) <> lower(trim(e.nombre))
+union all select 22, 'Candidatos contratados sin ficha', count(*), min(c.email) from public.candidatos c where c.estado = 'contratado' and c.empleado_id is null
+union all select 23, 'Candidato y ficha no enlazados en los dos sentidos', count(*), min(c.email) from public.candidatos c join public.empleados e on e.id = c.empleado_id where e.candidato_id is distinct from c.id
+union all select 24, 'Empleados activos sin correo corporativo', count(*), min(nombre) from public.empleados where estado = 'activo' and email_corporativo is null
+union all select 25, 'Empleados sin tareas del primer día', count(*), min(e.nombre) from public.empleados e where not exists (select 1 from public.tareas_onboarding t where t.empleado_id = e.id)
+union all select 26, 'Fichajes con salida anterior o igual a la entrada', count(*), min(id::text) from public.fichajes where salida is not null and salida <= entrada
+union all select 27, 'Fichajes abiertos de días pasados', count(*), min(e.nombre || ' ' || (f.entrada at time zone 'Europe/Madrid')::date) from public.fichajes f join public.empleados e on e.id = f.empleado_id where f.salida is null and (f.entrada at time zone 'Europe/Madrid')::date < (now() at time zone 'Europe/Madrid')::date
+union all select 28, 'Fichajes de más de 16 horas', count(*), min(e.nombre || ' ' || f.entrada::date) from public.fichajes f join public.empleados e on e.id = f.empleado_id where f.salida - f.entrada > interval '16 hours'
+union all select 29, 'Vacaciones solapadas (pendientes o aprobadas)', count(*), min(e.nombre || ' ' || a.fecha_inicio) from public.vacaciones a join public.vacaciones b on a.empleado_id = b.empleado_id and a.id < b.id and a.fecha_inicio <= b.fecha_fin and b.fecha_inicio <= a.fecha_fin join public.empleados e on e.id = a.empleado_id where a.estado::text in ('pendiente', 'aprobada') and b.estado::text in ('pendiente', 'aprobada')
+union all select 30, 'Vacaciones pendientes cuyo inicio ya pasó', count(*), min(e.nombre || ' ' || v.fecha_inicio || '→' || v.fecha_fin) from public.vacaciones v join public.empleados e on e.id = v.empleado_id where v.estado::text = 'pendiente' and v.fecha_inicio < current_date
+union all select 31, 'Evaluaciones fuera de 1-5', count(*), null from public.evaluaciones where puntuacion not between 1 and 5
+union all select 32, 'Evaluaciones duplicadas en un trimestre', count(*), null from (select empleado_id, anio, trimestre from public.evaluaciones group by 1, 2, 3 having count(*) > 1) d
+union all select 33, 'Evaluaciones de trimestres anteriores al alta', count(*), min(e.nombre || ' T' || v.trimestre || ' ' || v.anio) from public.evaluaciones v join public.empleados e on e.id = v.empleado_id where make_date(v.anio, v.trimestre * 3, 1) + interval '1 month' <= e.fecha_alta
+union all select 34, 'Nóminas cuyo PDF no está en Storage', count(*), min(n.pdf_path) from public.nominas n where not exists (select 1 from storage.objects o where o.name = n.pdf_path)
+union all select 35, 'Nóminas firmadas sin firma o sin PDF firmado', count(*), min(n.id::text) from public.nominas n where n.firmada_en is not null and (n.firma_path is null or n.pdf_firmado_path is null)
+union all select 36, 'Nóminas firmadas antes de subirse', count(*), min(n.id::text) from public.nominas n where n.firmada_en < n.fecha_subida
+union all select 37, 'Nóminas de meses anteriores al alta', count(*), min(e.nombre || ' ' || n.mes || '/' || n.anio) from public.nominas n join public.empleados e on e.id = n.empleado_id where make_date(n.anio, n.mes, 1) + interval '1 month' <= e.fecha_alta
+union all select 38, 'Empleados con el mismo correo personal', count(*), min(x) from (select lower(email_personal) x from public.empleados where email_personal is not null group by 1 having count(*) > 1) d
+union all select 39, 'Contactos con el mismo correo', count(*), min(x) from (select lower(trim(email)) x from public.contactos where email is not null group by 1 having count(*) > 1) d
+union all select 40, 'Empresas con el mismo CIF', count(*), min(x) from (select upper(regexp_replace(cif, '[^A-Za-z0-9]', '', 'g')) x from public.empresas where coalesce(cif, '') <> '' group by 1 having count(*) > 1) d
+union all select 41, 'Proveedores con el mismo NIF', count(*), min(x) from (select upper(regexp_replace(nif, '[^A-Za-z0-9]', '', 'g')) x from public.proveedores where nif is not null group by 1 having count(*) > 1) d
+union all select 42, 'Números de factura repetidos', count(*), min(x) from (select codigo x from public.facturas where codigo is not null group by 1 having count(*) > 1) d
+union all select 43, 'Empresas con CIF de formato no válido', count(*), min(cif) from public.empresas where coalesce(cif, '') <> '' and upper(cif) !~ '^[A-Z0-9][0-9]{7}[A-Z0-9]$'
+union all select 44, 'Contactos con correo no válido', count(*), min(email) from public.contactos where email is not null and email !~* '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'
+union all select 45, 'Empleados con correo personal no válido', count(*), min(email_personal) from public.empleados where email_personal is not null and email_personal !~* '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'
+union all select 46, 'Gastos: total distinto de base + IVA - retención', count(*), min(numero_proveedor) from public.facturas_recibidas where total <> base_imponible + cuota_iva - retencion
+union all select 47, 'Gastos con importes negativos', count(*), min(numero_proveedor) from public.facturas_recibidas where base_imponible < 0 or total < 0
+union all select 48, 'Gastos con fecha de factura futura', count(*), min(numero_proveedor) from public.facturas_recibidas where fecha_expedicion > current_date
+union all select 49, 'Gastos pagados antes de su fecha de factura', count(*), min(numero_proveedor) from public.facturas_recibidas where fecha_pago < fecha_expedicion
+union all select 50, 'Consumos que apuntan a una factura que no existe', count(*), null from public.consumos c left join public.facturas f on f.id = c.factura_id where c.factura_id is not null and f.id is null
+union all select 51, 'Tablas de public sin RLS', count(*), string_agg(c.relname, ', ') from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity
+union all select 52, 'Tablas de public con RLS y sin ninguna política', count(*), string_agg(c.relname, ', ') from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname)
+union all select 53, 'Movimientos de banco conciliados sin documento', count(*), min(m.concepto) from public.movimientos_banco m where m.estado::text = 'conciliado' and not exists (select 1 from public.cobros c where c.movimiento_banco_id = m.id) and not exists (select 1 from public.facturas_recibidas r where r.movimiento_banco_id = m.id)
+union all select 54, 'Contactos creados desde el CRM marcados como origen landing', count(*), min(c.email) from public.contactos c join public.oportunidades o on o.contacto_id = c.id where o.origen = 'crm' and c.origen = 'landing'
+union all select 55, 'Interacciones «formulario_web» de oportunidades creadas en el CRM', count(*), min(o.empresa) from public.interacciones i join public.oportunidades o on o.id = i.oportunidad_id where i.tipo::text = 'formulario_web' and o.origen = 'crm'
+)
+select * from chk order by orden;

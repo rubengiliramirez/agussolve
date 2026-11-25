@@ -5,12 +5,14 @@ import type { RolUsuario } from '@/types/database';
  * RLS (migración 014): aquí solo sirve para no enseñar pantallas vacías.
  * Quien decide de verdad qué datos ve cada uno es la base de datos.
  */
-export type Modulo = 'oportunidades' | 'ventas' | 'facturacion' | 'rrhh' | 'asistente';
+export type Modulo = 'oportunidades' | 'ventas' | 'facturacion' | 'web' | 'rrhh' | 'asistente';
 
 export const ROLES_MODULO: Record<Modulo, RolUsuario[]> = {
   oportunidades: ['admin', 'comercial', 'administracion'],
   ventas:        ['admin', 'comercial', 'administracion'],
   facturacion:   ['admin', 'comercial', 'administracion'],
+  // Web (DW8): administración solo consulta; RLS no le deja cambiar nada
+  web:           ['admin', 'comercial', 'administracion'],
   rrhh:          ['admin', 'comercial', 'administracion', 'rrhh', 'empleado'],
   asistente:     ['admin', 'comercial', 'administracion', 'rrhh', 'empleado'],
 };
@@ -29,6 +31,7 @@ const RUTAS_COMUNES = ['/perfil', '/nueva-contrasena', '/auth', '/api', '/presup
 const PREFIJOS: Array<[string, Modulo]> = [
   ['/ventas', 'ventas'],
   ['/facturacion', 'facturacion'],
+  ['/web', 'web'],
   ['/rrhh', 'rrhh'],
   ['/asistente', 'asistente'],
 ];
