@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } f
 import {
   anadirSeccion, borrarSeccion, cambiarVisibilidadSeccion, guardarSeccion, ordenarSecciones,
 } from '@/app/actions/web';
-import { claseBoton, claseBotonSec } from '@/components/ui';
+import { claseBoton, claseBotonSec, claseElegible, claseElegida } from '@/components/ui';
 import { CamposSeccion, idCampo } from '@/components/web/FormularioSeccion';
 import type { RecursoEditor } from '@/components/web/SelectorImagen';
 import { VistaPrevia } from '@/components/web/VistaPrevia';
@@ -284,8 +284,8 @@ export function EditorPagina({
                 onDrop={(e) => { e.preventDefault(); soltarSobre(s.id); }}
                 onDragEnd={() => setArrastrada(null)}
                 className={[
-                  'rounded-lg p-2 ring-1',
-                  activa ? 'bg-surface-container-highest ring-secondary' : 'bg-surface-container-lowest ring-surface-container-high',
+                  'rounded-lg p-2',
+                  activa ? claseElegida : claseElegible,
                   arrastrada === s.id ? 'opacity-50' : '',
                   puedeEditar ? 'cursor-grab' : '',
                 ].join(' ')}>

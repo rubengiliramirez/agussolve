@@ -102,7 +102,7 @@ export function FormularioDiseno({
             {([['principal', principal, setPrincipal, 'color principal'], ['acento', acento, setAcento, 'color de acento']] as const).map(
               ([clave, valor, cambiar, nombre]) => (
                 <div key={clave} className="space-y-1">
-                  <label htmlFor={`d-color-${clave}`} className="font-label-md text-[13px] font-bold text-primary">
+                  <label htmlFor={`d-color-${clave}`} className="block font-label-md text-[13px] font-bold text-primary">
                     {clave === 'principal' ? 'Principal (cabecera, portada y pie)' : 'Acento (botones y detalles)'}
                   </label>
                   <div className="flex items-center gap-2">
@@ -128,7 +128,7 @@ export function FormularioDiseno({
             ) : (
               <p className="font-body-sm text-[13px] text-on-surface-variant">Sin logo: en la cabecera sale el nombre de la empresa.</p>
             )}
-            <label htmlFor="d-logo" className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
+            <label htmlFor="d-logo" className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary transition-colors hover:bg-surface-container-high">
               {logoActual ? 'Cambiar logo' : 'Subir logo'}
             </label>
             <input id="d-logo" type="file" accept={TIPOS_IMAGEN.join(',')} onChange={alElegirLogo} className="sr-only" aria-describedby="d-logo-ayuda" />
@@ -143,7 +143,7 @@ export function FormularioDiseno({
             <p className="font-body-sm text-[12px] text-on-surface-variant">Salen en el pie de la web. Deja vacías las que no use.</p>
             {REDES.map(([red, nombre]) => (
               <div key={red} className="space-y-1">
-                <label htmlFor={`d-red-${red}`} className="font-label-md text-[13px] font-bold text-primary">{nombre}</label>
+                <label htmlFor={`d-red-${red}`} className="block font-label-md text-[13px] font-bold text-primary">{nombre}</label>
                 <input id={`d-red-${red}`} name={`red_${red}`} type="url" defaultValue={diseno.redes?.[red] ?? ''}
                   placeholder={`https://${red === 'x' ? 'x' : red}.com/…`} maxLength={300} className={claseInput} />
               </div>

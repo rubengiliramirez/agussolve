@@ -7,7 +7,7 @@ import { guardarEmpresa } from '@/app/actions/crm';
 import { comprobarDireccion, crearSitio } from '@/app/actions/web';
 import { CamposEmpresa } from '@/components/CamposEmpresa';
 import { FormularioModal } from '@/components/FormularioModal';
-import { claseBoton, claseBotonSec, claseInput } from '@/components/ui';
+import { claseBoton, claseBotonSec, claseElegible, claseElegida, claseInput } from '@/components/ui';
 import { Miniatura } from '@/components/web/Miniatura';
 import { VistaPrevia } from '@/components/web/VistaPrevia';
 import { portadaDeEjemplo } from '@/lib/web/ejemplo';
@@ -187,8 +187,9 @@ export function AsistenteNuevaWeb({
       {paso === 0 && (
         <fieldset className="space-y-space-md">
           <legend className="sr-only">Empresa cliente</legend>
-          <div className="space-y-1">
-            <label htmlFor="buscar-empresa" className="font-label-md text-[13px] font-bold text-primary">Empresa cliente *</label>
+          {/* !mt-0: la leyenda oculta cuenta como primer hijo y space-y añadiría hueco */}
+          <div className="!mt-0 space-y-1">
+            <label htmlFor="buscar-empresa" className="block font-label-md text-[13px] font-bold text-primary">Empresa cliente *</label>
             <input id="buscar-empresa" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Escribe el nombre, el CIF o la ciudad…" className={`${claseInput} max-w-md`} autoComplete="off" />
             <p className="font-body-sm text-[12px] text-on-surface-variant">La web se crea con los datos de su ficha: nombre, teléfono, correo y dirección.</p>
@@ -196,18 +197,19 @@ export function AsistenteNuevaWeb({
           {visibles.length === 0 ? (
             <p className="font-body-sm text-[13px] text-on-surface-variant">Ninguna empresa coincide con «{busqueda}».</p>
           ) : (
-            <ul className="grid max-h-[26rem] grid-cols-1 gap-space-sm overflow-y-auto sm:grid-cols-2">
+            // p-1: el borde de las tarjetas es una sombra y overflow lo recortaría en los extremos
+            <ul className="-m-1 grid max-h-[26rem] grid-cols-1 gap-space-sm overflow-y-auto p-1 pr-2 sm:grid-cols-2">
               {visibles.map((e) => (
                 <li key={e.id}>
                   <label className={[
-                    'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg p-space-sm ring-1',
-                    e.id === empresaId ? 'bg-primary-fixed ring-primary' : 'bg-surface-container-lowest ring-surface-container-high hover:bg-surface-container-low',
+                    'flex h-full min-h-11 cursor-pointer items-start gap-3 rounded-lg p-space-sm',
+                    e.id === empresaId ? claseElegida : claseElegible,
                   ].join(' ')}>
                     <input type="radio" name="empresa" value={e.id} checked={e.id === empresaId}
-                      onChange={() => setEmpresaId(e.id)} className="mt-1 h-4 w-4" />
-                    <span>
-                      <span className="block font-body-md text-[14px] font-semibold text-on-surface">{e.nombre}</span>
-                      <span className="block font-body-sm text-[12px] text-on-surface-variant">
+                      onChange={() => setEmpresaId(e.id)} className="mt-1 h-4 w-4 shrink-0 accent-secondary" />
+                    <span className="min-w-0">
+                      <span className="block truncate font-body-md text-[14px] font-semibold text-on-surface" title={e.nombre}>{e.nombre}</span>
+                      <span className="block truncate font-body-sm text-[12px] text-on-surface-variant">
                         {[e.cif ? `CIF ${e.cif}` : 'Sin CIF', e.ciudad].filter(Boolean).join(' · ')}
                       </span>
                     </span>
@@ -242,13 +244,13 @@ export function AsistenteNuevaWeb({
             {plantillas.map((p) => (
               <li key={p.clave}>
                 <label className={[
-                  'block cursor-pointer overflow-hidden rounded-xl ring-2',
-                  p.clave === plantilla ? 'ring-primary' : 'ring-surface-container-high hover:ring-outline-variant',
+                  'flex h-full cursor-pointer flex-col overflow-hidden rounded-xl transition-colors',
+                  p.clave === plantilla ? claseElegida : claseElegible,
                 ].join(' ')}>
                   {miniaturas[p.clave] && <Miniatura html={miniaturas[p.clave]} alto={200} />}
-                  <span className="flex items-start gap-3 bg-surface-container-lowest p-space-md">
+                  <span className="flex flex-1 items-start gap-3 p-space-md">
                     <input type="radio" name="plantilla" value={p.clave} checked={p.clave === plantilla}
-                      onChange={() => setPlantilla(p.clave)} className="mt-1 h-4 w-4" />
+                      onChange={() => setPlantilla(p.clave)} className="mt-1 h-4 w-4 shrink-0 accent-secondary" />
                     <span>
                       <span className="block font-title-md text-[15px] font-bold text-primary">{p.nombre}</span>
                       <span className="block font-body-sm text-[12px] font-semibold text-on-surface-variant">{p.sector}</span>
@@ -266,12 +268,12 @@ export function AsistenteNuevaWeb({
         <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="space-y-space-md">
             <div className="space-y-1">
-              <label htmlFor="nombre-web" className="font-label-md text-[13px] font-bold text-primary">Nombre de la web *</label>
+              <label htmlFor="nombre-web" className="block font-label-md text-[13px] font-bold text-primary">Nombre de la web *</label>
               <input id="nombre-web" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} required className={claseInput} />
               <p className="font-body-sm text-[12px] text-on-surface-variant">Para el CRM y la pestaña del navegador.</p>
             </div>
             <div className="space-y-1">
-              <label htmlFor="direccion-web" className="font-label-md text-[13px] font-bold text-primary">Dirección *</label>
+              <label htmlFor="direccion-web" className="block font-label-md text-[13px] font-bold text-primary">Dirección *</label>
               <div className="flex items-center gap-1">
                 <span className="shrink-0 font-mono text-[12px] text-on-surface-variant">/w/</span>
                 <input id="direccion-web" value={direccion} maxLength={40} required aria-describedby="direccion-estado"
@@ -287,7 +289,7 @@ export function AsistenteNuevaWeb({
             <div className="grid grid-cols-2 gap-space-md">
               {(['principal', 'acento'] as const).map((clave) => (
                 <div key={clave} className="space-y-1">
-                  <label htmlFor={`color-${clave}`} className="font-label-md text-[13px] font-bold text-primary">
+                  <label htmlFor={`color-${clave}`} className="block font-label-md text-[13px] font-bold text-primary">
                     Color {clave === 'principal' ? 'principal' : 'de acento'}
                   </label>
                   <div className="flex items-center gap-2">

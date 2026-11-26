@@ -7,7 +7,9 @@ import {
 import { FormularioModal } from '@/components/FormularioModal';
 import { MenuAcciones } from '@/components/MenuAcciones';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
-import { CabeceraPagina, Campo, ChipEstado, claseInput, claseTh, MigasPan, Tarjeta, TituloSeccion } from '@/components/ui';
+import {
+  CabeceraPagina, Campo, ChipEstado, claseElegible, claseElegida, claseInput, claseTh, MigasPan, Tarjeta, TituloSeccion,
+} from '@/components/ui';
 import { BibliotecaImagenes } from '@/components/web/BibliotecaImagenes';
 import { CamposPagina } from '@/components/web/CamposPagina';
 import { FormularioDiseno } from '@/components/web/FormularioDiseno';
@@ -126,9 +128,8 @@ export default async function FichaWebPage({
 
   return (
     <>
-      <MigasPan items={[{ texto: 'Web', href: '/web' }, { texto: 'Webs', href: '/web' }, { texto: sitio.nombre }]} />
+      <MigasPan items={[{ texto: 'Web', href: '/web' }, { texto: sitio.nombre }]} />
       <CabeceraPagina sobretitulo={`Web de ${sitio.empresa.nombre}`} titulo={sitio.nombre}>
-        <div className="flex flex-wrap items-center gap-space-sm">
         {sitio.estado === 'publicada' && (
           <a href={urlWeb} target="_blank" rel="noopener"
             className="inline-flex min-h-11 items-center rounded-lg px-3 font-label-md text-[14px] font-bold text-secondary hover:bg-surface-container-low">
@@ -163,7 +164,6 @@ export default async function FichaWebPage({
             />
           </MenuAcciones>
         )}
-        </div>
       </CabeceraPagina>
 
       {/* Estado y avisos que llevan a la acción (ficha 17) */}
@@ -344,7 +344,7 @@ export default async function FichaWebPage({
                   const enLaWeb = v.numero === sitio.version_publicada && sitio.estado === 'publicada';
                   const vista = v.numero === versionVista?.numero;
                   return (
-                    <li key={v.id} className={`rounded-lg p-space-sm ring-1 ${vista ? 'bg-surface-container-low ring-secondary' : 'ring-surface-container-high'}`}>
+                    <li key={v.id} className={`rounded-lg p-space-sm ${vista ? claseElegida : claseElegible}`}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <Link href={enlace({ version: String(v.numero), vpagina: undefined })} aria-current={vista ? 'true' : undefined}
                           className="font-title-md text-[14px] font-bold text-secondary hover:underline">

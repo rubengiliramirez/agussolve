@@ -30,7 +30,7 @@ export function idCampo(ruta: string): string {
   return `c-${ruta.replace(/[^a-z0-9]+/gi, '-')}`;
 }
 
-const claseEtiqueta = 'font-label-md text-[13px] font-bold text-primary';
+const claseEtiqueta = 'block font-label-md text-[13px] font-bold text-primary';
 const claseAyuda = 'font-body-sm text-[12px] text-on-surface-variant';
 const claseError = 'font-body-sm text-[12px] font-semibold text-error';
 
@@ -111,7 +111,7 @@ export function CamposSeccion({ campos, valor, onChange, errores, ruta = '', rec
             <div key={r} className="space-y-1">
               <label className="flex min-h-11 items-center gap-2 font-body-md text-[14px] text-on-surface">
                 <input id={id} type="checkbox" checked={valor[campo.nombre] === true}
-                  onChange={(e) => cambiar(campo.nombre, e.target.checked)} aria-describedby={describe} className="h-5 w-5" />
+                  onChange={(e) => cambiar(campo.nombre, e.target.checked)} aria-describedby={describe} className="h-5 w-5 shrink-0 accent-secondary" />
                 {campo.etiqueta}
               </label>
               {ayuda}

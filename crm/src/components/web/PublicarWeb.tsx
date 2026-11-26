@@ -56,7 +56,7 @@ export function PublicarWeb({
     <>
       <button type="button" onClick={abrir} className={claseBoton}>{textoBoton}</button>
       <dialog ref={dialogo} aria-labelledby="publicar-titulo"
-        className="w-[min(40rem,calc(100vw-2rem))] rounded-xl bg-surface-container-lowest p-0 shadow-tier-1 backdrop:bg-black/40">
+        className="w-[min(40rem,calc(100vw-2rem))] rounded-xl bg-surface-container-lowest p-0 shadow-flyout backdrop:bg-black/40">
         <div className="space-y-space-md p-space-lg">
           <h2 id="publicar-titulo" className="font-title-md text-[18px] font-bold text-primary">{titulo}</h2>
 
@@ -107,7 +107,7 @@ export function PublicarWeb({
               )}
 
               <div className="space-y-1">
-                <label htmlFor="publicar-nota" className="font-label-md text-[13px] font-bold text-primary">
+                <label htmlFor="publicar-nota" className="block font-label-md text-[13px] font-bold text-primary">
                   {esAdmin ? 'Nota de la versión (opcional)' : 'Nota para el administrador (opcional)'}
                 </label>
                 <textarea id="publicar-nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={300} rows={2}

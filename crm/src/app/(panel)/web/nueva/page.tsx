@@ -13,7 +13,7 @@ export default async function NuevaWebPage({ searchParams }: { searchParams: Pro
   const puedeEditar = tieneRol(perfil, 'admin', 'comercial');
   const { empresa } = await searchParams;
 
-  const migas = <MigasPan items={[{ texto: 'Web', href: '/web' }, { texto: 'Webs', href: '/web' }, { texto: 'Nueva web' }]} />;
+  const migas = <MigasPan items={[{ texto: 'Web', href: '/web' }, { texto: 'Nueva web' }]} />;
 
   if (!puedeEditar) {
     return (

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { Filtros, Indicador } from '@/components/facturacion/Indicador';
-import { CabeceraPagina, ChipEstado, claseBoton, claseInput, claseTh, Tarjeta, Vacio } from '@/components/ui';
+import { CabeceraPagina, ChipEstado, claseBoton, claseBotonSec, claseInput, claseTh, Tarjeta, Vacio } from '@/components/ui';
 import { fecha } from '@/lib/formato';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import { coincide } from '@/lib/web/utilidades';
@@ -106,9 +106,7 @@ export default async function WebsPage({
         {soloConMensajes && <input type="hidden" name="mensajes" value="1" />}
         <input name="q" type="search" maxLength={60} defaultValue={busqueda} aria-label="Buscar webs"
           placeholder="Buscar por web, dirección o cliente…" className={`${claseInput} max-w-sm`} />
-        <button type="submit" className="min-h-11 rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
-          Buscar
-        </button>
+        <button type="submit" className={claseBotonSec}>Buscar</button>
         {hayFiltro && (
           <Link href="/web" className="self-center font-label-md text-[13px] text-secondary hover:underline">Quitar filtros</Link>
         )}

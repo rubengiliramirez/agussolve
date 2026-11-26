@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 
 import { guardarTextoAlternativo } from '@/app/actions/web';
-import { claseBoton, claseBotonSec, claseInput } from '@/components/ui';
+import { claseBoton, claseBotonSec, claseElegible, claseElegida, claseInput } from '@/components/ui';
 import { subirImagenWeb, TIPOS_IMAGEN } from '@/lib/web/subida';
 
 /** Imagen de la biblioteca tal y como la usa el editor. */
@@ -114,7 +114,7 @@ export function SelectorImagen({
         ) : (
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-0 flex-1">
-              <label htmlFor={`${id}-alt`} className="font-label-md text-[12px] font-bold text-primary">Texto alternativo</label>
+              <label htmlFor={`${id}-alt`} className="block font-label-md text-[12px] font-bold text-primary">Texto alternativo</label>
               <input id={`${id}-alt`} value={altEdicion} maxLength={200} onChange={(e) => setAltEdicion(e.target.value)}
                 placeholder="Qué se ve: «Mostrador con pan recién hecho»" className={claseInput} />
             </div>
@@ -130,7 +130,7 @@ export function SelectorImagen({
       )}
 
       <dialog ref={dialogo} aria-labelledby={`${id}-dialogo`}
-        className="w-[min(46rem,calc(100vw-2rem))] rounded-xl bg-surface-container-lowest p-0 shadow-tier-1 backdrop:bg-black/40">
+        className="w-[min(46rem,calc(100vw-2rem))] rounded-xl bg-surface-container-lowest p-0 shadow-flyout backdrop:bg-black/40">
         <div className="space-y-space-md p-space-lg">
           <div className="flex items-start justify-between gap-space-md">
             <h2 id={`${id}-dialogo`} className="font-title-md text-[17px] font-bold text-primary">Elegir imagen: {etiqueta.replace(/ \*$/, '')}</h2>
@@ -139,10 +139,10 @@ export function SelectorImagen({
 
           <fieldset className="space-y-2 rounded-lg bg-surface-container-low p-space-md">
             <legend className="px-1 font-label-md text-[13px] font-bold text-primary">Subir una nueva</legend>
-            <label htmlFor={`${id}-alt-nuevo`} className="font-label-md text-[12px] font-bold text-primary">Texto alternativo (qué se ve)</label>
+            <label htmlFor={`${id}-alt-nuevo`} className="block font-label-md text-[12px] font-bold text-primary">Texto alternativo (qué se ve)</label>
             <input id={`${id}-alt-nuevo`} value={altNuevo} maxLength={200} onChange={(e) => setAltNuevo(e.target.value)}
               placeholder="Mostrador con pan recién hecho" className={claseInput} />
-            <label htmlFor={`${id}-archivo`} className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">
+            <label htmlFor={`${id}-archivo`} className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary transition-colors hover:bg-surface-container-high">
               Elegir archivo y subir
             </label>
             <input id={`${id}-archivo`} type="file" accept={TIPOS_IMAGEN.join(',')} onChange={subir} className="sr-only" />
@@ -157,11 +157,11 @@ export function SelectorImagen({
             {recursos.length === 0 ? (
               <p className="font-body-sm text-[13px] text-on-surface-variant">Todavía no hay imágenes. Sube la primera arriba.</p>
             ) : (
-              <ul className="grid max-h-[50vh] grid-cols-2 gap-space-sm overflow-y-auto sm:grid-cols-3">
+              <ul className="-m-1 grid max-h-[50vh] grid-cols-2 gap-space-sm overflow-y-auto p-1 pr-2 sm:grid-cols-3">
                 {recursos.map((r) => (
                   <li key={r.id}>
                     <button type="button" onClick={() => elegir(r)} aria-pressed={r.id === valor}
-                      className={`block w-full overflow-hidden rounded-lg text-left ring-1 hover:ring-2 hover:ring-secondary ${r.id === valor ? 'ring-4 ring-secondary' : 'ring-surface-container-high'}`}>
+                      className={`block w-full overflow-hidden rounded-lg text-left ${r.id === valor ? claseElegida : claseElegible}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={r.url} alt="" className="h-28 w-full object-cover" />
                       <span className="block truncate px-2 py-1 font-body-sm text-[12px] text-on-surface">

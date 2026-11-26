@@ -123,7 +123,7 @@ export function BibliotecaImagenes({
                 </p>
                 {editando?.id === r.id ? (
                   <div className="space-y-1">
-                    <label htmlFor={`b-alt-${r.id}`} className="font-label-md text-[12px] font-bold text-primary">Texto alternativo</label>
+                    <label htmlFor={`b-alt-${r.id}`} className="block font-label-md text-[12px] font-bold text-primary">Texto alternativo</label>
                     <input id={`b-alt-${r.id}`} value={editando.texto} maxLength={200} autoFocus
                       onChange={(e) => setEditando({ id: r.id, texto: e.target.value })}
                       onKeyDown={(e) => { if (e.key === 'Enter') guardarAlt(); if (e.key === 'Escape') setEditando(null); }}

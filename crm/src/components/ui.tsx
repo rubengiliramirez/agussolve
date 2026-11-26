@@ -86,7 +86,7 @@ export function Campo({
 }: { etiqueta: string; nombre: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={nombre} className="font-label-md text-[13px] font-bold text-primary">
+      <label htmlFor={nombre} className="block font-label-md text-[13px] font-bold text-primary">
         {etiqueta}
       </label>
       {children}
@@ -102,6 +102,14 @@ export const claseBoton =
 
 export const claseBotonSec =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-surface-container-highest px-4 py-2.5 font-label-md text-[14px] font-bold text-primary transition-colors hover:bg-surface-container-high';
+
+/**
+ * Tarjetas que se eligen (radios, listas con un elemento abierto). La elegida
+ * se marca con el verde de marca: un borde navy sobre blanco se lee como negro.
+ */
+export const claseElegible =
+  'bg-surface-container-lowest ring-1 ring-surface-container-high transition-colors hover:bg-surface-container-low hover:ring-outline-variant';
+export const claseElegida = 'bg-brand-emerald-tint ring-2 ring-brand-teal';
 
 /** Tonos de los chips de prioridad, compartidos por tareas y oportunidades. */
 export const TONO_PRIORIDAD: Record<string, string> = {

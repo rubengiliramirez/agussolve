@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { CabeceraPagina, MigasPan } from '@/components/ui';
+import { CabeceraPagina, claseBotonSec, MigasPan } from '@/components/ui';
 import { EditorPagina } from '@/components/web/EditorPagina';
 import { sesionActual, tieneRol } from '@/lib/sesion';
 import { cargarBorrador } from '@/lib/web/borrador';
@@ -40,7 +40,7 @@ export default async function EditorPaginaPage({
         { texto: pagina.titulo },
       ]} />
       <CabeceraPagina sobretitulo={`Contenido · ${sitio.nombre}`} titulo={pagina.titulo}>
-        <Link href={ficha} className="inline-flex min-h-11 items-center rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary hover:bg-surface-container-high">
+        <Link href={ficha} className={claseBotonSec}>
           ← Volver a la web
         </Link>
       </CabeceraPagina>

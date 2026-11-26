@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { borrarMensaje, marcarNoLeido } from '@/app/actions/web';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
-import { claseBotonSec, Tarjeta, Vacio } from '@/components/ui';
+import { claseBotonSec, claseElegible, claseElegida, Tarjeta, Vacio } from '@/components/ui';
 import { MarcarLeido } from '@/components/web/MarcarLeido';
 import { fechaHora } from '@/lib/formato';
 
@@ -46,8 +46,8 @@ export function ListaMensajes({
                 <li key={m.id}>
                   <Link href={enlace(m.id)} aria-current={activo ? 'true' : undefined}
                     className={[
-                      'block rounded-xl p-space-md ring-1 transition-colors',
-                      activo ? 'bg-surface-container-highest ring-secondary' : 'bg-surface-container-lowest ring-surface-container-high hover:bg-surface-container-low',
+                      'block rounded-xl p-space-md',
+                      activo ? claseElegida : claseElegible,
                     ].join(' ')}>
                     <span className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className={`font-title-md text-[14px] text-primary ${m.leido ? 'font-semibold' : 'font-bold'}`}>

@@ -1,5 +1,5 @@
 import { Filtros } from '@/components/facturacion/Indicador';
-import { CabeceraPagina, claseInput, MigasPan, Paginacion, paginaDe, POR_PAGINA } from '@/components/ui';
+import { CabeceraPagina, claseBotonSec, claseInput, MigasPan, Paginacion, paginaDe, POR_PAGINA } from '@/components/ui';
 import { ListaMensajes, type FilaMensaje } from '@/components/web/ListaMensajes';
 import { sesionActual, tieneRol } from '@/lib/sesion';
 
@@ -90,7 +90,7 @@ export default async function MensajesWebPage({
             {webs.map((w) => <option key={w.id} value={w.id}>{w.nombre}</option>)}
           </select>
         </div>
-        <button type="submit" className="min-h-11 rounded-lg bg-surface-container-highest px-4 font-label-md text-[14px] font-bold text-primary">Filtrar</button>
+        <button type="submit" className={claseBotonSec}>Filtrar</button>
       </form>
       <Filtros etiqueta="Filtrar por estado" opciones={ESTADOS} actual={estado}
         enlace={(valor) => enlace({ estado: valor || undefined, pagina: undefined, mensaje: undefined })} />
