@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 
 import { clienteAnonimo } from '@/lib/supabase/anonimo';
+import { avisoContacto } from '@/lib/web/contacto';
 import { html } from '@/lib/web/html';
 import { generarPagina } from '@/lib/web/generar';
 import { imagenesDeVersion } from '@/lib/web/publicacion';
@@ -54,7 +55,7 @@ function paginaAviso(titulo: string, texto: string, enlace?: { href: string; tex
 }
 
 export async function GET(
-  _peticion: Request,
+  peticion: Request,
   { params }: { params: Promise<{ direccion: string; ruta?: string[] }> },
 ) {
   const { direccion: bruta, ruta = [] } = await params;
@@ -73,6 +74,7 @@ export async function GET(
   const base = `/w/${direccion}`;
   const pagina = generarPagina(inst, ruta.map((r) => decodeURIComponent(r)).join('/'), {
     imagenes: imagenesDeVersion(inst), modo: 'publica', base,
+    avisoContacto: avisoContacto(new URL(peticion.url).searchParams.get('contacto')),
   });
   if (!pagina) {
     return respuesta(paginaAviso('Página no encontrada', `La página que buscas no está en la web de ${inst.empresa.nombre}.`, { href: base, texto: 'Ir al inicio' }), 404);

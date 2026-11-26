@@ -141,8 +141,12 @@ function formulario(ctx: Contexto): HtmlSeguro {
     <div class="campo casilla"><input id="c-acepta" name="acepta_privacidad" type="checkbox" value="si" required>
       <label for="c-acepta">He leído y acepto la ${privacidad ? html`<a href="${ctx.enlace(`/${privacidad.ruta}`)}">política de privacidad</a>` : 'política de privacidad'} *</label></div>
     <button class="boton" type="submit">Enviar mensaje</button>`;
-  return html`<form class="formulario" method="post" action="/api/web/contacto">
+  // Tras enviar, /api/web/contacto vuelve a esta página con el resultado (sin JavaScript)
+  const aviso = ctx.opciones.avisoContacto;
+  return html`<form class="formulario" id="formulario" method="post" action="/api/web/contacto">
     <input type="hidden" name="direccion" value="${ctx.instantanea.sitio.direccion}">
+    <input type="hidden" name="pagina" value="${ctx.pagina.ruta}">
+    ${aviso ? html`<p class="nota aviso-${aviso.tipo}" role="${aviso.tipo === 'ok' ? 'status' : 'alert'}">${aviso.tipo === 'ok' ? '✓ ' : '! '}${aviso.texto}</p>` : ''}
     ${previa ? html`<p class="nota">Vista previa: el formulario funcionará cuando la web esté publicada.</p><fieldset disabled>${campos}</fieldset>` : campos}
   </form>`;
 }
@@ -254,6 +258,7 @@ address{font-style:normal;font-size:1.125rem;margin-bottom:1.5rem}
 .casilla label{font-weight:400}
 .trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .nota{background:var(--suave);border-left:4px solid var(--ca);padding:.75rem 1rem;margin:0;font-size:.95rem}
+.aviso-ok{border-left-color:#1e7a46;font-weight:700}.aviso-error{border-left-color:#b3261e;font-weight:700}
 .pendiente{background:#fff3cd;color:#5c4400;padding:0 .25rem}
 .legal{max-width:48rem}
 .legal h2{margin-top:2rem}

@@ -12,6 +12,7 @@ import { BibliotecaImagenes } from '@/components/web/BibliotecaImagenes';
 import { CamposPagina } from '@/components/web/CamposPagina';
 import { FormularioDiseno } from '@/components/web/FormularioDiseno';
 import { FormularioEnLinea } from '@/components/web/FormularioEnLinea';
+import { ListaMensajes, type FilaMensaje } from '@/components/web/ListaMensajes';
 import { PublicarWeb } from '@/components/web/PublicarWeb';
 import { VistaPrevia } from '@/components/web/VistaPrevia';
 import { fecha } from '@/lib/formato';
@@ -32,6 +33,7 @@ const PESTANAS = [
   { valor: 'diseno', titulo: 'Diseño' },
   { valor: 'imagenes', titulo: 'Imágenes' },
   { valor: 'versiones', titulo: 'Versiones' },
+  { valor: 'mensajes', titulo: 'Mensajes' },
   { valor: 'ajustes', titulo: 'Ajustes' },
 ] as const;
 type Pestana = (typeof PESTANAS)[number]['valor'];
@@ -47,7 +49,7 @@ export default async function FichaWebPage({
   params, searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ pestana?: string; pagina?: string; version?: string; vpagina?: string }>;
+  searchParams: Promise<{ pestana?: string; pagina?: string; version?: string; vpagina?: string; mensaje?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -65,7 +67,8 @@ export default async function FichaWebPage({
   const [versionesRes, mensajesRes, suscripcionesRes, plantillasRes, publicadaRes] = await Promise.all([
     supabase.from('versiones_web').select('id, numero, nota, fecha, autor:perfiles(nombre_completo)')
       .eq('sitio_id', id).order('numero', { ascending: false }),
-    supabase.from('mensajes_web').select('id', { count: 'exact', head: true }).eq('sitio_id', id),
+    supabase.from('mensajes_web').select('id, sitio_id, nombre, email, telefono, mensaje, leido, fecha', { count: 'exact' })
+      .eq('sitio_id', id).order('fecha', { ascending: false }).limit(pestana === 'mensajes' ? 100 : 1),
     pestana === 'ajustes'
       ? supabase.from('suscripciones').select('id, descripcion, estado').eq('empresa_id', sitio.empresa.id).order('fecha_creacion', { ascending: false })
       : Promise.resolve({ data: [] }),
@@ -83,6 +86,8 @@ export default async function FichaWebPage({
   const numVersiones = versiones.length;
   const instPublicada = (publicadaRes.data as { instantanea: Instantanea } | null)?.instantanea ?? null;
   const numMensajes = mensajesRes.count ?? 0;
+  const mensajes = ((mensajesRes.data ?? []) as unknown as FilaMensaje[]).map((m) => ({ ...m, sitio: { nombre: sitio.nombre, direccion: sitio.direccion } }));
+  const mensajeAbierto = pestana === 'mensajes' ? mensajes.find((m) => m.id === p.mensaje) ?? null : null;
 
   const normales = paginas.filter((x) => x.tipo === 'normal');
   const legales = paginas.filter((x) => x.tipo !== 'normal');
@@ -390,6 +395,27 @@ export default async function FichaWebPage({
             );
           })()}
         </div>
+      )}
+
+      {pestana === 'mensajes' && (
+        puedeEditar ? (
+          <>
+            <p className="mb-space-md font-body-sm text-[13px] text-on-surface-variant">
+              Lo que escriben los visitantes en el formulario de contacto de esta web.{' '}
+              {numMensajes > 100 && 'Aquí salen los 100 últimos. '}
+              <Link href={`/web/mensajes?web=${sitio.id}`} className="font-bold text-secondary underline">Abrir en la bandeja de mensajes</Link>
+            </p>
+            <ListaMensajes
+              mensajes={mensajes} abierto={mensajeAbierto} esAdmin={esAdmin} conWeb={false}
+              enlace={(m) => enlace({ mensaje: m ?? undefined })}
+              vacio="Todavía no ha llegado ningún mensaje por el formulario de contacto de esta web."
+            />
+          </>
+        ) : (
+          <p className="max-w-2xl rounded-xl bg-surface-container p-space-md font-body-sm text-[13px] text-on-surface-variant">
+            Los mensajes del formulario de contacto los gestionan el equipo comercial y los administradores.
+          </p>
+        )
       )}
 
       {pestana === 'ajustes' && (

@@ -90,7 +90,7 @@ export default async function WebsPage({
         <Indicador href={enlace({ estado: 'borrador', mensajes: undefined })} valor={String(cuenta('borrador'))}
           titulo="Borradores" nota="Todavía no se han publicado" />
         {puedeEditar && (
-          <Indicador href={enlace({ estado: undefined, mensajes: '1' })} valor={String(totalNoLeidos)}
+          <Indicador href="/web/mensajes?estado=sin-leer" valor={String(totalNoLeidos)}
             titulo="Mensajes sin leer" nota="Del formulario de contacto" aviso={totalNoLeidos > 0} />
         )}
       </section>

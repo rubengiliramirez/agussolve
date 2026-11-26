@@ -59,7 +59,9 @@ const SECCIONES_FACTURACION: Seccion[] = [
 
 /** Módulo Web: las webs de los clientes. Mensajes y Plantillas llegan en la fase 6. */
 const SECCIONES_WEB: Seccion[] = [
-  { href: '/web', titulo: 'Webs', Icono: IconoModuloWeb },
+  { href: '/web',            titulo: 'Webs',       Icono: IconoModuloWeb },
+  { href: '/web/mensajes',   titulo: 'Mensajes',   Icono: IconoContactos },
+  { href: '/web/plantillas', titulo: 'Plantillas', Icono: IconoCatalogo },
 ];
 
 /** Asistente IA (fase 7): las conversaciones y el registro de todo lo que hace. */

@@ -74,6 +74,8 @@ export interface OpcionesGeneracion {
   base?: string;
   /** Solo en la vista previa: sección que se está editando (se marca con un borde). */
   resaltar?: string;
+  /** Solo en la web pública: resultado del último envío del formulario de contacto. */
+  avisoContacto?: { tipo: 'ok' | 'error'; texto: string };
 }
 
 /** Lo que recibe cada función de pintado. */

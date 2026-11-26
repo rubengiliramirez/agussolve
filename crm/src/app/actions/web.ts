@@ -729,3 +729,71 @@ export async function restaurarVersion(versionId: string): Promise<Resultado> {
     href: `/web/${sitioId}?pestana=paginas`, textoHref: 'Revisar el borrador',
   };
 }
+
+// ===========================================================================
+// MENSAJES DEL FORMULARIO (fase 6: DW7)
+// ===========================================================================
+
+/** Marca un mensaje como leído o como no leído (admin y comercial, RLS). */
+export async function marcarMensaje(id: string, leido: boolean): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo('Solo un comercial o un administrador puede gestionar los mensajes.');
+  if (!UUID.test(id)) return fallo('Mensaje no válido.');
+  const { data, error } = await supabase.from('mensajes_web').update({ leido }).eq('id', id).select('sitio_id');
+  if (error) return fallo(mensaje(error));
+  if (!data?.length) return fallo('No se encuentra el mensaje.');
+  revalidatePath('/web/mensajes');
+  revalidatePath('/web');
+  revalidatePath(`/web/${data[0].sitio_id}`);
+  return { ok: true, mensaje: leido ? '✓ Marcado como leído.' : '✓ Marcado como no leído.' };
+}
+
+/**
+ * «Marcar como no leído» y cerrar el mensaje: si siguiera abierto, abrirlo lo
+ * volvería a marcar como leído. `volver` es la lista de donde venía.
+ */
+export async function marcarNoLeido(id: string, volver: string): Promise<Resultado> {
+  const r = await marcarMensaje(id, false);
+  if (!r.ok) return r;
+  const destino = volver.startsWith('/web') && !volver.startsWith('//') ? volver : '/web/mensajes';
+  return { ...r, href: destino };
+}
+
+/** Borra un mensaje (solo el administrador, DW8; RLS lo vuelve a comprobar). */
+export async function borrarMensaje(id: string, volver: string): Promise<Resultado> {
+  const { supabase, esAdmin } = await sesionWeb();
+  if (!esAdmin) return fallo('Solo un administrador puede borrar mensajes.');
+  if (!UUID.test(id)) return fallo('Mensaje no válido.');
+  const { data, error } = await supabase.from('mensajes_web').delete().eq('id', id).select('sitio_id');
+  if (error) return fallo(mensaje(error));
+  if (!data?.length) return fallo('No se encuentra el mensaje.');
+  revalidatePath('/web');
+  revalidatePath(`/web/${data[0].sitio_id}`);
+  const destino = volver.startsWith('/web') && !volver.startsWith('//') ? volver : '/web/mensajes';
+  return { ok: true, mensaje: '✓ Mensaje borrado.', href: destino };
+}
+
+// ===========================================================================
+// PLANTILLAS (fase 6: pantalla 6)
+// ===========================================================================
+
+/**
+ * Activa o desactiva una plantilla del catálogo (solo admin; RLS de
+ * plantillas_web también). Desactivarla solo la quita del asistente y de
+ * Ajustes: las webs que ya la usan siguen funcionando igual.
+ */
+export async function cambiarPlantilla(clave: string, activa: boolean): Promise<Resultado> {
+  const { supabase, esAdmin } = await sesionWeb();
+  if (!esAdmin) return fallo('Solo un administrador puede activar o desactivar plantillas.');
+  if (!existePlantilla(clave)) return fallo('Esa plantilla no existe.');
+  if (!activa) {
+    const { count } = await supabase.from('plantillas_web').select('clave', { count: 'exact', head: true }).eq('activa', true);
+    if ((count ?? 0) <= 1) return fallo('Tiene que quedar al menos una plantilla activa para poder crear webs.');
+  }
+  const { data, error } = await supabase.from('plantillas_web').update({ activa }).eq('clave', clave).select('nombre');
+  if (error) return fallo(mensaje(error));
+  if (!data?.length) return fallo('No se encuentra la plantilla.');
+  revalidatePath('/web/plantillas');
+  revalidatePath('/web/nueva');
+  return { ok: true, mensaje: activa ? `✓ «${data[0].nombre}» activada.` : `✓ «${data[0].nombre}» desactivada: ya no se ofrece al crear webs.` };
+}
