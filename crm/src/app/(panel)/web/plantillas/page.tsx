@@ -1,6 +1,7 @@
 import { cambiarPlantilla } from '@/app/actions/web';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
 import { CabeceraPagina, ChipEstado, MigasPan, Tarjeta } from '@/components/ui';
+import { Miniatura } from '@/components/web/Miniatura';
 import { comprobar, sesionActual, tieneRol } from '@/lib/sesion';
 import { portadaDeEjemplo } from '@/lib/web/ejemplo';
 import { existePlantilla } from '@/lib/web/plantillas';
@@ -50,12 +51,8 @@ export default async function PlantillasWebPage() {
           const usadaPor = n === 0 ? 'Ninguna web la usa' : n === 1 ? '1 web la usa' : `${n} webs la usan`;
           return (
             <li key={p.clave}>
-              <Tarjeta className="h-full overflow-hidden p-0">
-                <div className="pointer-events-none relative h-[220px] overflow-hidden bg-surface-container" aria-hidden>
-                  <iframe title="" tabIndex={-1} sandbox="" loading="lazy"
-                    srcDoc={portadaDeEjemplo(p.clave, EMPRESA_EJEMPLO, 'Tu empresa', 'ejemplo')}
-                    style={{ width: 1280, height: 880, transform: 'scale(0.25)', transformOrigin: 'top left', border: 0 }} />
-                </div>
+              <Tarjeta className="h-full overflow-hidden !p-0">
+                <Miniatura html={portadaDeEjemplo(p.clave, EMPRESA_EJEMPLO, 'Tu empresa', 'ejemplo')} />
                 <div className="space-y-space-sm p-space-md">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-title-md text-[16px] font-bold text-primary">{p.nombre}</h2>

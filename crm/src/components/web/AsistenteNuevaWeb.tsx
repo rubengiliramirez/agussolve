@@ -8,6 +8,7 @@ import { comprobarDireccion, crearSitio } from '@/app/actions/web';
 import { CamposEmpresa } from '@/components/CamposEmpresa';
 import { FormularioModal } from '@/components/FormularioModal';
 import { claseBoton, claseBotonSec, claseInput } from '@/components/ui';
+import { Miniatura } from '@/components/web/Miniatura';
 import { VistaPrevia } from '@/components/web/VistaPrevia';
 import { portadaDeEjemplo } from '@/lib/web/ejemplo';
 import { plantillaDe } from '@/lib/web/plantillas';
@@ -244,12 +245,7 @@ export function AsistenteNuevaWeb({
                   'block cursor-pointer overflow-hidden rounded-xl ring-2',
                   p.clave === plantilla ? 'ring-primary' : 'ring-surface-container-high hover:ring-outline-variant',
                 ].join(' ')}>
-                  <div className="pointer-events-none relative h-[200px] overflow-hidden bg-surface-container" aria-hidden>
-                    {miniaturas[p.clave] && (
-                      <iframe title="" tabIndex={-1} sandbox="" srcDoc={miniaturas[p.clave]} loading="lazy"
-                        style={{ width: 1280, height: 800, transform: 'scale(0.25)', transformOrigin: 'top left', border: 0 }} />
-                    )}
-                  </div>
+                  {miniaturas[p.clave] && <Miniatura html={miniaturas[p.clave]} alto={200} />}
                   <span className="flex items-start gap-3 bg-surface-container-lowest p-space-md">
                     <input type="radio" name="plantilla" value={p.clave} checked={p.clave === plantilla}
                       onChange={() => setPlantilla(p.clave)} className="mt-1 h-4 w-4" />

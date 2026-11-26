@@ -258,7 +258,7 @@ address{font-style:normal;font-size:1.125rem;margin-bottom:1.5rem}
 .casilla label{font-weight:400}
 .trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .nota{background:var(--suave);border-left:4px solid var(--ca);padding:.75rem 1rem;margin:0;font-size:.95rem}
-.aviso-ok{border-left-color:#1e7a46;font-weight:700}.aviso-error{border-left-color:#b3261e;font-weight:700}
+#formulario{scroll-margin-top:2rem}.aviso-ok{border-left-color:#1e7a46;font-weight:700}.aviso-error{border-left-color:#b3261e;font-weight:700}
 .pendiente{background:#fff3cd;color:#5c4400;padding:0 .25rem}
 .legal{max-width:48rem}
 .legal h2{margin-top:2rem}
