@@ -114,10 +114,13 @@ export function AsistenteNuevaWeb({
   }, [empresas, nombreEmpresaNueva]);
 
   // Valores por defecto a partir de la empresa y la plantilla (ficha 12)
+  // Solo al cambiar de empresa: tocar la dirección no puede borrar el nombre ya escrito
   useEffect(() => {
     if (!empresa) return;
     setNombre(`Web de ${empresa.nombre}`.slice(0, 120));
-    if (!direccionTocada) setDireccion(aSlug(empresa.nombre));
+  }, [empresa]);
+  useEffect(() => {
+    if (empresa && !direccionTocada) setDireccion(aSlug(empresa.nombre));
   }, [empresa, direccionTocada]);
 
   useEffect(() => {

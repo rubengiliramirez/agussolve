@@ -532,7 +532,9 @@ export async function guardarTextoAlternativo(id: string, texto: string): Promis
   return { ok: true, mensaje: limpio ? '✓ Texto alternativo guardado.' : 'Texto alternativo quitado.' };
 }
 
-/** Dónde se usa una imagen: en el logo o en qué secciones (para no borrarla en uso). */
+const EN_PUBLICADA = 'la versión publicada';
+
+/** Dónde se usa una imagen: en el logo, en qué páginas o en la versión publicada (para no borrarla en uso). */
 async function usosDeImagen(supabase: Supabase, sitioId: string, recursoId: string): Promise<string[]> {
   const [{ data: sitio }, { data: paginas }] = await Promise.all([
     supabase.from('sitios_web').select('diseno, version_publicada').eq('id', sitioId).maybeSingle(),
@@ -559,7 +561,7 @@ async function usosDeImagen(supabase: Supabase, sitioId: string, recursoId: stri
     const inst = version?.instantanea as Instantanea | undefined;
     const enPublicada = !!inst && (inst.sitio?.diseno?.logo_recurso_id === recursoId
       || inst.paginas.some((p) => p.secciones.some((s) => imagenesDe(s.tipo, s.contenido).includes(recursoId))));
-    if (enPublicada) usos.push('la versión publicada (vuelve a publicar sin ella para poder borrarla)');
+    if (enPublicada) usos.push(EN_PUBLICADA);
   }
   return usos;
 }
@@ -573,9 +575,14 @@ export async function borrarImagen(id: string): Promise<Resultado> {
   if (!recurso) return fallo('No se encuentra la imagen.');
 
   const usos = await usosDeImagen(supabase, recurso.sitio_id as string, id);
-  if (usos.length) {
-    const lista = usos.length > 1 ? `${usos.slice(0, -1).join(', ')} y ${usos[usos.length - 1]}` : usos[0];
-    return fallo(`No se puede borrar: se usa en ${lista}. Cámbiala allí primero.`);
+  const enPublicada = usos.includes(EN_PUBLICADA);
+  const enBorrador = usos.filter((u) => u !== EN_PUBLICADA);
+  if (enBorrador.length) {
+    const lista = enBorrador.length > 1 ? `${enBorrador.slice(0, -1).join(', ')} y ${enBorrador[enBorrador.length - 1]}` : enBorrador[0];
+    return fallo(`No se puede borrar: se usa en ${lista}. Cámbiala allí primero${enPublicada ? ' y vuelve a publicar' : ''}.`);
+  }
+  if (enPublicada) {
+    return fallo('No se puede borrar: la web publicada todavía la enseña. Vuelve a publicar sin ella y podrás borrarla.');
   }
 
   const { error } = await supabase.from('recursos_web').delete().eq('id', id);
