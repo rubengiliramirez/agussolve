@@ -23,7 +23,7 @@ export function Miniatura({ html, alto = 220 }: { html: string; alto?: number })
 
   return (
     <div ref={caja} className="pointer-events-none relative overflow-hidden bg-surface-container" style={{ height: alto }} aria-hidden>
-      <iframe title="" tabIndex={-1} sandbox="" srcDoc={html} loading="lazy"
+      <iframe title="" tabIndex={-1} sandbox="" srcDoc={html} loading="lazy" scrolling="no"
         style={{ width: ANCHO, height: alto / escala, transform: `scale(${escala})`, transformOrigin: 'top left', border: 0 }} />
     </div>
   );

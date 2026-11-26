@@ -15,7 +15,7 @@ import { FormularioEnLinea } from '@/components/web/FormularioEnLinea';
 import { ListaMensajes, type FilaMensaje } from '@/components/web/ListaMensajes';
 import { PublicarWeb } from '@/components/web/PublicarWeb';
 import { VistaPrevia } from '@/components/web/VistaPrevia';
-import { fecha } from '@/lib/formato';
+import { fecha, plural } from '@/lib/formato';
 import { sesionActual, tieneRol } from '@/lib/sesion';
 import { cargarBorrador } from '@/lib/web/borrador';
 import { generarPagina } from '@/lib/web/generar';
@@ -120,7 +120,7 @@ export default async function FichaWebPage({
   const confirmarBorrado = [
     `¿Borrar la web «${sitio.nombre}»?`,
     sitio.estado === 'publicada' ? `Está publicada en ${urlWeb} y dejará de verse.` : '',
-    `También se borrarán sus ${paginas.length} páginas, ${numVersiones} versiones, ${numMensajes} mensajes y sus imágenes.`,
+    `También se borrarán ${plural(paginas.length, 'página')}, ${plural(numVersiones, 'versión', 'versiones')}, ${plural(numMensajes, 'mensaje')} y sus imágenes.`,
     'No se puede deshacer.',
   ].filter(Boolean).join(' ');
 
