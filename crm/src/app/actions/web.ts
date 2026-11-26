@@ -1,12 +1,14 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
-import { empresaWeb } from '@/lib/web/borrador';
+import { cargarBorrador, empresaWeb } from '@/lib/web/borrador';
 import { existePlantilla, paginasDeAlta } from '@/lib/web/plantillas';
+import { comprobarPublicacion } from '@/lib/web/publicacion';
 import { contenidoInicial, esTipoSeccion, imagenesDe, validarContenido } from '@/lib/web/secciones';
 import { BUCKET_WEB, esColor, problemaDireccion, rutaLibre } from '@/lib/web/utilidades';
 import { fallo, OK, sesionActual, texto, tieneRol, type Resultado } from '@/lib/sesion';
+import type { Instantanea } from '@/lib/web/tipos';
 import type { DisenoSitio, SeccionWeb, SeoSitio, TipoSeccion } from '@/types/web';
 
 /**
@@ -47,6 +49,11 @@ async function sesionWeb() {
 function revalidarSitio(id: string) {
   revalidatePath('/web');
   revalidatePath(`/web/${id}`);
+}
+
+/** La web pública guarda en caché cada versión con la etiqueta web:<dirección> (DW5). */
+function revalidarWebPublica(...direcciones: Array<string | null | undefined>) {
+  for (const d of direcciones) if (d) revalidateTag(`web:${d}`);
 }
 
 // ===========================================================================
@@ -322,7 +329,7 @@ export async function guardarAjustes(formData: FormData): Promise<Resultado> {
   if (seoTitulo && seoTitulo.length > 70) return fallo('El título para buscadores admite como máximo 70 caracteres.');
   if (seoDescripcion && seoDescripcion.length > 160) return fallo('La descripción para buscadores admite como máximo 160 caracteres.');
 
-  const { data: actual } = await supabase.from('sitios_web').select('empresa_id, plantilla').eq('id', sitioId).maybeSingle();
+  const { data: actual } = await supabase.from('sitios_web').select('empresa_id, plantilla, direccion').eq('id', sitioId).maybeSingle();
   if (!actual) return fallo('No se encuentra la web.');
   if (plantilla !== actual.plantilla) {
     const { data: p } = await supabase.from('plantillas_web').select('activa').eq('clave', plantilla).maybeSingle();
@@ -339,6 +346,8 @@ export async function guardarAjustes(formData: FormData): Promise<Resultado> {
   }).eq('id', sitioId);
   if (error) return fallo(mensaje(error));
   revalidarSitio(sitioId);
+  // La web publicada se busca por su dirección: la vieja deja de responder y la nueva empieza
+  if (direccion !== actual.direccion) revalidarWebPublica(actual.direccion as string, direccion);
   return { ok: true, mensaje: '✓ Ajustes guardados.' };
 }
 
@@ -352,7 +361,7 @@ export async function borrarSitio(id: string): Promise<Resultado> {
   if (!UUID.test(id)) return fallo('Web no válida.');
 
   const { data: recursos } = await supabase.from('recursos_web').select('ruta').eq('sitio_id', id);
-  const { data, error } = await supabase.from('sitios_web').delete().eq('id', id).select('nombre');
+  const { data, error } = await supabase.from('sitios_web').delete().eq('id', id).select('nombre, direccion');
   if (error) return fallo(mensaje(error));
   if (!data?.length) return fallo('No se pudo borrar la web (puede que ya no exista).');
 
@@ -360,6 +369,7 @@ export async function borrarSitio(id: string): Promise<Resultado> {
   const rutas = (recursos ?? []).map((r) => r.ruta as string);
   if (rutas.length) await supabase.storage.from(BUCKET_WEB).remove(rutas);
 
+  revalidarWebPublica(data[0].direccion as string);
   revalidatePath('/web');
   return { ok: true, mensaje: `✓ Web «${data[0].nombre}» borrada.`, href: '/web' };
 }
@@ -525,7 +535,7 @@ export async function guardarTextoAlternativo(id: string, texto: string): Promis
 /** Dónde se usa una imagen: en el logo o en qué secciones (para no borrarla en uso). */
 async function usosDeImagen(supabase: Supabase, sitioId: string, recursoId: string): Promise<string[]> {
   const [{ data: sitio }, { data: paginas }] = await Promise.all([
-    supabase.from('sitios_web').select('diseno').eq('id', sitioId).maybeSingle(),
+    supabase.from('sitios_web').select('diseno, version_publicada').eq('id', sitioId).maybeSingle(),
     supabase.from('paginas_web').select('id, titulo').eq('sitio_id', sitioId),
   ]);
   const usos: string[] = [];
@@ -541,6 +551,15 @@ async function usosDeImagen(supabase: Supabase, sitioId: string, recursoId: stri
         if (!usos.includes(uso)) usos.push(uso);
       }
     }
+  }
+  // La versión publicada también la usa hasta que se vuelva a publicar sin ella
+  if (sitio?.version_publicada) {
+    const { data: version } = await supabase.from('versiones_web').select('instantanea')
+      .eq('sitio_id', sitioId).eq('numero', sitio.version_publicada as number).maybeSingle();
+    const inst = version?.instantanea as Instantanea | undefined;
+    const enPublicada = !!inst && (inst.sitio?.diseno?.logo_recurso_id === recursoId
+      || inst.paginas.some((p) => p.secciones.some((s) => imagenesDe(s.tipo, s.contenido).includes(recursoId))));
+    if (enPublicada) usos.push('la versión publicada (vuelve a publicar sin ella para poder borrarla)');
   }
   return usos;
 }
@@ -564,4 +583,142 @@ export async function borrarImagen(id: string): Promise<Resultado> {
   await supabase.storage.from(BUCKET_WEB).remove([recurso.ruta as string]);
   revalidatePath(`/web/${recurso.sitio_id}`);
   return { ok: true, mensaje: '✓ Imagen borrada.' };
+}
+
+// ===========================================================================
+// PUBLICAR (fase 5: DW6, DW8, DW13)
+// ===========================================================================
+
+const NOTA_MAXIMA = 300;
+
+/**
+ * Publica el borrador como una versión nueva. Solo el administrador (DW8):
+ * lo comprueba aquí, en publicar_sitio() y en el trigger de sitios_web.
+ * Antes vuelve a pasar las comprobaciones de la ficha: con un bloqueo no se publica.
+ */
+export async function publicarSitio(sitioId: string, nota: string): Promise<Resultado> {
+  const { supabase, esAdmin } = await sesionWeb();
+  if (!esAdmin) return fallo('Solo un administrador puede publicar. Usa «Solicitar publicación».');
+  if (!UUID.test(sitioId)) return fallo('Web no válida.');
+  const limpia = nota.trim();
+  if (limpia.length > NOTA_MAXIMA) return fallo(`La nota admite como máximo ${NOTA_MAXIMA} caracteres.`);
+
+  const borrador = await cargarBorrador(supabase, sitioId);
+  if (!borrador) return fallo('No se encuentra la web.');
+  const { bloqueos } = comprobarPublicacion(borrador.instantanea, borrador.imagenes, !!borrador.sitio.suscripcion_id);
+  if (bloqueos.length) {
+    return fallo(bloqueos.length === 1 ? `No se puede publicar: ${bloqueos[0].texto}` : `No se puede publicar: hay ${bloqueos.length} cosas por arreglar.`);
+  }
+
+  const { data: numero, error } = await supabase.rpc('publicar_sitio', { p_sitio: sitioId, p_nota: limpia || null });
+  if (error) return fallo(mensaje(error));
+
+  // Las solicitudes de publicación pendientes de esta web quedan hechas
+  await supabase.from('tareas').update({ estado: 'completada' })
+    .eq('estado', 'pendiente').like('titulo', 'Publicar la web%').like('descripcion', `%/web/${sitioId}%`);
+
+  revalidarWebPublica(borrador.sitio.direccion);
+  revalidarSitio(sitioId);
+  revalidatePath('/agenda');
+  revalidatePath('/');
+  return {
+    ok: true, mensaje: `✓ Versión ${numero} publicada.`,
+    href: `/w/${borrador.sitio.direccion}`, textoHref: 'Ver la web publicada',
+  };
+}
+
+/**
+ * El comercial no publica: pide la publicación (DW8). Se crea una tarea para
+ * el administrador, que enlaza a la web. Si ya hay una pendiente, no se repite.
+ */
+export async function solicitarPublicacion(sitioId: string, nota: string): Promise<Resultado> {
+  const { supabase, perfil, puedeEditar, esAdmin } = await sesionWeb();
+  if (!perfil) return fallo('Sesión caducada.');
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (esAdmin) return fallo('Como administrador puedes publicar directamente.');
+  if (!UUID.test(sitioId)) return fallo('Web no válida.');
+  const limpia = nota.trim();
+  if (limpia.length > NOTA_MAXIMA) return fallo(`La nota admite como máximo ${NOTA_MAXIMA} caracteres.`);
+
+  const { data: sitio } = await supabase.from('sitios_web').select('id, nombre, empresa_id').eq('id', sitioId).maybeSingle();
+  if (!sitio) return fallo('No se encuentra la web.');
+
+  const { data: pendiente } = await supabase.from('tareas').select('id')
+    .eq('estado', 'pendiente').like('titulo', 'Publicar la web%').like('descripcion', `%/web/${sitioId}%`).limit(1);
+  if (pendiente?.length) return { ok: true, mensaje: 'Ya hay una solicitud pendiente para esta web: el administrador la tiene en sus tareas.' };
+
+  const { data: admin } = await supabase.from('perfiles').select('id')
+    .eq('rol', 'admin').eq('activo', true).order('fecha_creacion').limit(1);
+
+  const { error } = await supabase.from('tareas').insert({
+    titulo: `Publicar la web «${sitio.nombre}»`.slice(0, 200),
+    descripcion: [
+      `${perfil.nombre_completo ?? 'Un comercial'} pide publicar los cambios de la web.`,
+      limpia ? `Nota: ${limpia}` : '',
+      `Revisar y publicar en /web/${sitioId}`,
+    ].filter(Boolean).join('\n'),
+    tipo: 'otro',
+    prioridad: 'media',
+    empresa_id: sitio.empresa_id as string,
+    asignado_a: (admin?.[0]?.id as string | undefined) ?? null,
+    creado_por: perfil.id,
+  });
+  if (error) return fallo(mensaje(error));
+  revalidatePath('/agenda');
+  revalidatePath('/');
+  return { ok: true, mensaje: '✓ Solicitud enviada: el administrador la verá en sus tareas.' };
+}
+
+/** Retira la web de internet sin borrarla (solo admin). */
+export async function archivarSitio(id: string): Promise<Resultado> {
+  const { supabase, esAdmin } = await sesionWeb();
+  if (!esAdmin) return fallo('Solo un administrador puede archivar una web.');
+  if (!UUID.test(id)) return fallo('Web no válida.');
+  const { data: sitio } = await supabase.from('sitios_web').select('direccion').eq('id', id).maybeSingle();
+  if (!sitio) return fallo('No se encuentra la web.');
+  const { error } = await supabase.rpc('archivar_sitio', { p_sitio: id });
+  if (error) return fallo(mensaje(error));
+  revalidarWebPublica(sitio.direccion as string);
+  revalidarSitio(id);
+  return { ok: true, mensaje: '✓ Web archivada: ya no se ve en internet.' };
+}
+
+/**
+ * Saca una web archivada para volver a editarla. Queda como borrador (no se
+ * ve en internet) hasta que el administrador la publique otra vez.
+ */
+export async function recuperarSitio(id: string): Promise<Resultado> {
+  const { supabase, esAdmin } = await sesionWeb();
+  if (!esAdmin) return fallo('Solo un administrador puede recuperar una web archivada.');
+  if (!UUID.test(id)) return fallo('Web no válida.');
+  const { data, error } = await supabase.from('sitios_web').update({ estado: 'borrador' })
+    .eq('id', id).eq('estado', 'archivada').select('id');
+  if (error) return fallo(mensaje(error));
+  if (!data?.length) return fallo('La web no está archivada.');
+  revalidarSitio(id);
+  return { ok: true, mensaje: '✓ Web recuperada como borrador. Publícala cuando esté lista.' };
+}
+
+/**
+ * Copia una versión al borrador (DW13). No publica: lo que ve el visitante no
+ * cambia hasta volver a publicar. restaurar_version() lo hace todo o nada.
+ */
+export async function restaurarVersion(versionId: string): Promise<Resultado> {
+  const { supabase, puedeEditar } = await sesionWeb();
+  if (!puedeEditar) return fallo(SIN_PERMISO);
+  if (!UUID.test(versionId)) return fallo('Versión no válida.');
+  const { data: version } = await supabase.from('versiones_web').select('numero, sitio_id').eq('id', versionId).maybeSingle();
+  if (!version) return fallo('No se encuentra la versión.');
+  const { data: sitio } = await supabase.from('sitios_web').select('estado').eq('id', version.sitio_id as string).maybeSingle();
+  if (sitio?.estado === 'archivada') return fallo('La web está archivada. Recupérala antes de restaurar una versión.');
+
+  const { error } = await supabase.rpc('restaurar_version', { p_version: versionId });
+  if (error) return fallo(mensaje(error));
+  const sitioId = version.sitio_id as string;
+  revalidatePath(`/web/${sitioId}`, 'layout');
+  return {
+    ok: true,
+    mensaje: `✓ Versión ${version.numero} copiada al borrador. La web publicada no cambia hasta que se publique.`,
+    href: `/web/${sitioId}?pestana=paginas`, textoHref: 'Revisar el borrador',
+  };
 }

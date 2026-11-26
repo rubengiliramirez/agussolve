@@ -41,7 +41,7 @@ function contexto(inst: Instantanea, pagina: PaginaInstantanea, opciones: Opcion
       // En la vista previa los enlaces no navegan: el iframe no debe salir del CRM
       if (opciones.modo === 'vista-previa') return '#';
       const seguro = enlaceSeguro(destino);
-      if (seguro.startsWith('/')) return seguro === '/' ? `${base}/` : `${base}${seguro}`;
+      if (seguro.startsWith('/')) return seguro === '/' ? base : `${base}${seguro}`;
       return seguro;
     },
     imagen: (id) => (typeof id === 'string' && opciones.imagenes[id]) || null,

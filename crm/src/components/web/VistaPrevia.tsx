@@ -19,8 +19,8 @@ const ANCHO_MOVIL = 390;
  * pero el CRM puede leer su documento para ir a la sección que se edita.
  */
 export function VistaPrevia({
-  html, titulo, alto = 640, desplazarA,
-}: { html: string; titulo: string; alto?: number; desplazarA?: string | null }) {
+  html, titulo, alto = 640, desplazarA, nota = 'Es el borrador: los enlaces y el formulario no funcionan aquí.',
+}: { html: string; titulo: string; alto?: number; desplazarA?: string | null; nota?: string }) {
   const [dispositivo, setDispositivo] = useState<'escritorio' | 'movil'>('escritorio');
   const contenedor = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(800);
@@ -93,7 +93,7 @@ export function VistaPrevia({
         </div>
       </div>
       <p className="mt-1 font-body-sm text-[12px] text-on-surface-variant">
-        Es el borrador: los enlaces y el formulario no funcionan aquí.
+        {nota}
       </p>
     </div>
   );

@@ -49,6 +49,11 @@ export interface Instantanea {
   };
   empresa: EmpresaWeb;
   paginas: PaginaInstantanea[];
+  /**
+   * Solo en las versiones publicadas (migración 024): las imágenes de la web
+   * congeladas al publicar. El visitante no puede leer recursos_web.
+   */
+  imagenes?: Record<string, { ruta: string; alt: string; ancho?: number | null; alto?: number | null }>;
 }
 
 /** Imagen ya resuelta: de un id de recursos_web a su URL y su texto alternativo. */

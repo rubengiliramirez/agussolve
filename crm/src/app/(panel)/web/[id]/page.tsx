@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { borrarPagina, borrarSitio, guardarAjustes, guardarPagina, moverPagina } from '@/app/actions/web';
+import {
+  archivarSitio, borrarPagina, borrarSitio, guardarAjustes, guardarPagina, moverPagina, recuperarSitio, restaurarVersion,
+} from '@/app/actions/web';
 import { FormularioModal } from '@/components/FormularioModal';
 import { MenuAcciones } from '@/components/MenuAcciones';
 import { BotonAccion } from '@/components/ventas/acciones-cliente';
@@ -10,6 +12,7 @@ import { BibliotecaImagenes } from '@/components/web/BibliotecaImagenes';
 import { CamposPagina } from '@/components/web/CamposPagina';
 import { FormularioDiseno } from '@/components/web/FormularioDiseno';
 import { FormularioEnLinea } from '@/components/web/FormularioEnLinea';
+import { PublicarWeb } from '@/components/web/PublicarWeb';
 import { VistaPrevia } from '@/components/web/VistaPrevia';
 import { fecha } from '@/lib/formato';
 import { sesionActual, tieneRol } from '@/lib/sesion';
@@ -17,6 +20,8 @@ import { cargarBorrador } from '@/lib/web/borrador';
 import { generarPagina } from '@/lib/web/generar';
 import { datosLegalesQueFaltan } from '@/lib/web/legal';
 import { existePlantilla } from '@/lib/web/plantillas';
+import { cambiaronDatosLegales, comprobarPublicacion, imagenesDeVersion } from '@/lib/web/publicacion';
+import type { Instantanea } from '@/lib/web/tipos';
 import { urlRecurso } from '@/lib/web/utilidades';
 import { ESTADO_SITIO, tieneCambiosSinPublicar } from '@/types/web';
 
@@ -26,6 +31,7 @@ const PESTANAS = [
   { valor: 'paginas', titulo: 'Páginas' },
   { valor: 'diseno', titulo: 'Diseño' },
   { valor: 'imagenes', titulo: 'Imágenes' },
+  { valor: 'versiones', titulo: 'Versiones' },
   { valor: 'ajustes', titulo: 'Ajustes' },
 ] as const;
 type Pestana = (typeof PESTANAS)[number]['valor'];
@@ -41,7 +47,7 @@ export default async function FichaWebPage({
   params, searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ pestana?: string; pagina?: string }>;
+  searchParams: Promise<{ pestana?: string; pagina?: string; version?: string; vpagina?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -56,8 +62,9 @@ export default async function FichaWebPage({
   if (!borrador) notFound();
   const { sitio, paginas, secciones, recursos, instantanea, imagenes } = borrador;
 
-  const [versionesRes, mensajesRes, suscripcionesRes, plantillasRes] = await Promise.all([
-    supabase.from('versiones_web').select('id', { count: 'exact', head: true }).eq('sitio_id', id),
+  const [versionesRes, mensajesRes, suscripcionesRes, plantillasRes, publicadaRes] = await Promise.all([
+    supabase.from('versiones_web').select('id, numero, nota, fecha, autor:perfiles(nombre_completo)')
+      .eq('sitio_id', id).order('numero', { ascending: false }),
     supabase.from('mensajes_web').select('id', { count: 'exact', head: true }).eq('sitio_id', id),
     pestana === 'ajustes'
       ? supabase.from('suscripciones').select('id, descripcion, estado').eq('empresa_id', sitio.empresa.id).order('fecha_creacion', { ascending: false })
@@ -65,8 +72,16 @@ export default async function FichaWebPage({
     pestana === 'ajustes'
       ? supabase.from('plantillas_web').select('clave, nombre, activa').order('orden')
       : Promise.resolve({ data: [] }),
+    // La versión que ve el visitante: para saber si los datos legales han cambiado desde entonces
+    sitio.version_publicada
+      ? supabase.from('versiones_web').select('instantanea').eq('sitio_id', id).eq('numero', sitio.version_publicada).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
-  const numVersiones = versionesRes.count ?? 0;
+  const versiones = (versionesRes.data ?? []) as unknown as Array<{
+    id: string; numero: number; nota: string | null; fecha: string; autor: { nombre_completo: string } | null;
+  }>;
+  const numVersiones = versiones.length;
+  const instPublicada = (publicadaRes.data as { instantanea: Instantanea } | null)?.instantanea ?? null;
   const numMensajes = mensajesRes.count ?? 0;
 
   const normales = paginas.filter((x) => x.tipo === 'normal');
@@ -80,6 +95,20 @@ export default async function FichaWebPage({
 
   const faltanLegales = datosLegalesQueFaltan(instantanea.empresa);
   const cambiosSinPublicar = sitio.estado === 'publicada' && tieneCambiosSinPublicar(sitio);
+  const legalesCambiados = sitio.estado === 'publicada' && !!instPublicada && cambiaronDatosLegales(instPublicada.empresa, instantanea.empresa);
+  const comprobacion = comprobarPublicacion(instantanea, imagenes, !!sitio.suscripcion_id, sitio.empresa.id);
+  // Hay algo que publicar si nunca se publicó, si está como borrador o si cambió algo desde la última versión
+  const hayQuePublicar = sitio.estado === 'borrador' || cambiosSinPublicar || legalesCambiados;
+  const siguienteVersion = (versiones[0]?.numero ?? 0) + 1;
+
+  // Pestaña Versiones: la versión que se está mirando (por defecto, la publicada)
+  const numeroVista = Number.parseInt(p.version ?? '', 10) || sitio.version_publicada || versiones[0]?.numero || 0;
+  const versionVista = pestana === 'versiones' ? versiones.find((v) => v.numero === numeroVista) ?? null : null;
+  const instVista = versionVista
+    ? versionVista.numero === sitio.version_publicada && instPublicada
+      ? instPublicada
+      : ((await supabase.from('versiones_web').select('instantanea').eq('id', versionVista.id).maybeSingle()).data?.instantanea as Instantanea | undefined) ?? null
+    : null;
   const sinSuscripcion = sitio.estado === 'publicada' && !sitio.suscripcion_id;
   const urlWeb = `/w/${sitio.direccion}`;
 
@@ -94,8 +123,34 @@ export default async function FichaWebPage({
     <>
       <MigasPan items={[{ texto: 'Web', href: '/web' }, { texto: 'Webs', href: '/web' }, { texto: sitio.nombre }]} />
       <CabeceraPagina sobretitulo={`Web de ${sitio.empresa.nombre}`} titulo={sitio.nombre}>
+        <div className="flex flex-wrap items-center gap-space-sm">
+        {sitio.estado === 'publicada' && (
+          <a href={urlWeb} target="_blank" rel="noopener"
+            className="inline-flex min-h-11 items-center rounded-lg px-3 font-label-md text-[14px] font-bold text-secondary hover:bg-surface-container-low">
+            Ver web publicada ↗
+          </a>
+        )}
+        {puedeEditar && sitio.estado !== 'archivada' && (hayQuePublicar ? (
+          <PublicarWeb
+            sitioId={sitio.id} esAdmin={esAdmin} comprobacion={comprobacion} siguienteVersion={siguienteVersion}
+            textoBoton={esAdmin ? (sitio.version_publicada ? 'Publicar cambios' : 'Publicar web') : 'Solicitar publicación'}
+          />
+        ) : (
+          <span className="font-body-sm text-[13px] font-semibold text-on-secondary-fixed-variant">✓ Publicada y al día</span>
+        ))}
         {esAdmin && (
           <MenuAcciones>
+            {sitio.estado === 'publicada' && (
+              <BotonAccion
+                accion={archivarSitio.bind(null, sitio.id)}
+                texto="Archivar web" textoPendiente="Archivando…" peligroso
+                confirmar={`¿Archivar «${sitio.nombre}»? Dejará de verse en ${urlWeb} hasta que se recupere y se publique otra vez. No se borra nada.`}
+                textoConfirmar="Archivar web"
+              />
+            )}
+            {sitio.estado === 'archivada' && (
+              <BotonAccion accion={recuperarSitio.bind(null, sitio.id)} texto="Recuperar como borrador" textoPendiente="Recuperando…" />
+            )}
             <BotonAccion
               accion={borrarSitio.bind(null, sitio.id)}
               texto="Borrar web" textoPendiente="Borrando…" peligroso irAlTerminar
@@ -103,6 +158,7 @@ export default async function FichaWebPage({
             />
           </MenuAcciones>
         )}
+        </div>
       </CabeceraPagina>
 
       {/* Estado y avisos que llevan a la acción (ficha 17) */}
@@ -113,8 +169,18 @@ export default async function FichaWebPage({
           Plantilla {sitio.plantilla.charAt(0).toUpperCase() + sitio.plantilla.slice(1)} · {sitio.version_publicada ? `versión ${sitio.version_publicada} publicada el ${fecha(sitio.fecha_publicacion)}` : 'sin publicar todavía'}
         </span>
       </div>
-      {(cambiosSinPublicar || faltanLegales.length > 0 || sinSuscripcion) && (
+      {(cambiosSinPublicar || faltanLegales.length > 0 || sinSuscripcion || legalesCambiados || sitio.estado === 'archivada') && (
         <ul className="mb-space-lg space-y-space-sm">
+          {sitio.estado === 'archivada' && (
+            <li className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-[13px] text-on-surface ring-1 ring-outline-variant">
+              ▪ Archivada: no se ve en internet y no se puede editar.{esAdmin ? ' Para cambiarla, «Más acciones › Recuperar como borrador».' : ' Solo un administrador puede recuperarla.'}
+            </li>
+          )}
+          {legalesCambiados && (
+            <li className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-[13px] text-on-surface ring-1 ring-outline-variant">
+              ! Los datos legales de {sitio.empresa.nombre} han cambiado desde que se publicó: vuelve a publicar para actualizar el aviso legal y la privacidad.
+            </li>
+          )}
           {cambiosSinPublicar && (
             <li className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-[13px] text-on-surface ring-1 ring-outline-variant">
               ! Hay cambios sin publicar: los visitantes siguen viendo la versión {sitio.version_publicada}.
@@ -255,6 +321,75 @@ export default async function FichaWebPage({
             ancho: r.ancho, alto: r.alto, bytes: r.bytes,
           }))}
         />
+      )}
+
+      {pestana === 'versiones' && (
+        <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+          <Tarjeta>
+            <TituloSeccion>Versiones publicadas</TituloSeccion>
+            <p className="mb-space-md font-body-sm text-[12px] text-on-surface-variant">
+              Cada vez que se publica se guarda una copia que ya no cambia. «Restaurar» la copia al borrador para seguir
+              desde ahí: la web publicada no cambia hasta que se vuelva a publicar.
+            </p>
+            {versiones.length === 0 ? (
+              <p className="font-body-sm text-[13px] text-on-surface-variant">Todavía no se ha publicado ninguna versión.</p>
+            ) : (
+              <ol className="space-y-space-sm">
+                {versiones.map((v) => {
+                  const enLaWeb = v.numero === sitio.version_publicada && sitio.estado === 'publicada';
+                  const vista = v.numero === versionVista?.numero;
+                  return (
+                    <li key={v.id} className={`rounded-lg p-space-sm ring-1 ${vista ? 'bg-surface-container-low ring-secondary' : 'ring-surface-container-high'}`}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <Link href={enlace({ version: String(v.numero), vpagina: undefined })} aria-current={vista ? 'true' : undefined}
+                          className="font-title-md text-[14px] font-bold text-secondary hover:underline">
+                          Versión {v.numero}
+                        </Link>
+                        {enLaWeb && <ChipEstado estado={{ titulo: 'En la web', simbolo: '●', tono: ESTADO_SITIO.publicada.tono }} />}
+                      </div>
+                      <p className="font-body-sm text-[12px] text-on-surface-variant">
+                        {fecha(v.fecha)}{v.autor ? ` · ${v.autor.nombre_completo}` : ''}
+                      </p>
+                      {v.nota && <p className="mt-1 font-body-sm text-[13px] text-on-surface">«{v.nota}»</p>}
+                      {puedeEditar && sitio.estado !== 'archivada' && (
+                        <div className="mt-1">
+                          <BotonAccion
+                            accion={restaurarVersion.bind(null, v.id)}
+                            texto="Restaurar al borrador" textoPendiente="Restaurando…"
+                            confirmar={`¿Copiar la versión ${v.numero} al borrador? Se perderán los cambios del borrador que no estén publicados, incluidas las secciones ocultas. La web publicada no cambia.`}
+                            textoConfirmar={`Restaurar versión ${v.numero}`}
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Tarjeta>
+          {versionVista && instVista && (() => {
+            const paginasVista = instVista.paginas;
+            const rutaVista = paginasVista.some((x) => x.ruta === p.vpagina) ? p.vpagina! : '';
+            return (
+              <div className="xl:sticky xl:top-space-md xl:self-start">
+                <nav aria-label={`Páginas de la versión ${versionVista.numero}`} className="mb-space-sm flex flex-wrap gap-1">
+                  {paginasVista.map((x) => (
+                    <Link key={x.id} href={enlace({ version: String(versionVista.numero), vpagina: x.ruta || undefined })}
+                      aria-current={x.ruta === rutaVista ? 'page' : undefined}
+                      className={`inline-flex min-h-11 items-center rounded-lg px-3 font-label-md text-[13px] font-bold ${x.ruta === rutaVista ? 'bg-surface-container-highest text-primary' : 'text-secondary hover:bg-surface-container-low'}`}>
+                      {x.titulo}
+                    </Link>
+                  ))}
+                </nav>
+                <VistaPrevia
+                  html={generarPagina(instVista, rutaVista, { imagenes: { ...imagenes, ...imagenesDeVersion(instVista) }, modo: 'vista-previa' }) ?? ''}
+                  titulo={`versión ${versionVista.numero}`}
+                  nota={`Versión ${versionVista.numero} tal y como se publicó. Los enlaces y el formulario no funcionan aquí.`}
+                />
+              </div>
+            );
+          })()}
+        </div>
       )}
 
       {pestana === 'ajustes' && (

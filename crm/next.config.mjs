@@ -15,6 +15,28 @@ const cabecerasSeguridad = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
 
+/**
+ * Webs públicas de los clientes (/w/…, módulo Web). Es HTML generado por el
+ * CRM, sin JavaScript: se prohíbe cualquier script y solo se cargan imágenes
+ * del bucket de Supabase. El formulario de contacto solo puede enviar al CRM.
+ * Va después de las cabeceras generales: si dos reglas ponen la misma
+ * cabecera, gana la última.
+ */
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+const cabecerasWebPublica = [
+  {
+    key: 'Content-Security-Policy',
+    value: [
+      "default-src 'none'",
+      "style-src 'unsafe-inline'",
+      `img-src 'self' data: ${supabase}`,
+      "form-action 'self'",
+      "base-uri 'none'",
+      "frame-ancestors 'none'",
+    ].join('; '),
+  },
+];
+
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -30,7 +52,10 @@ const nextConfig = {
     optimizePackageImports: ['recharts'],
   },
   async headers() {
-    return [{ source: '/:path*', headers: cabecerasSeguridad }];
+    return [
+      { source: '/:path*', headers: cabecerasSeguridad },
+      { source: '/w/:path*', headers: cabecerasWebPublica },
+    ];
   },
 };
 
