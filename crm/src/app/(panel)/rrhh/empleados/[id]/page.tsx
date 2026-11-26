@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import { FichaEmpleado } from '@/components/FichaEmpleado';
+import { SelectorModulo } from '@/components/SelectorModulo';
 import { sesionRrhh } from '@/lib/rrhh';
 import { clienteSupabase } from '@/lib/sesion';
 import type { Empleado } from '@/types/rrhh';
@@ -26,9 +27,12 @@ export default async function FichaEmpleadoPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <Link href="/rrhh/empleados" className="mb-space-sm inline-block font-label-md text-[13px] text-secondary hover:underline">
-        ← Empleados
-      </Link>
+      <div className="mb-space-sm flex flex-wrap items-center justify-between gap-space-sm">
+        <Link href="/rrhh/empleados" className="font-label-md text-[13px] text-secondary hover:underline">
+          ← Empleados
+        </Link>
+        <SelectorModulo />
+      </div>
       <FichaEmpleado empleado={data as Empleado} />
     </>
   );

@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { SelectorModulo } from '@/components/SelectorModulo';
+
 /** Primitivas visuales compartidas, derivadas de DESIGN.md. */
 
 export function Tarjeta({
@@ -37,7 +39,10 @@ export function CabeceraPagina({
           {titulo}
         </h1>
       </div>
-      {children}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-space-sm">
+        {children}
+        <SelectorModulo />
+      </div>
     </header>
   );
 }
